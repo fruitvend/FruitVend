@@ -106,7 +106,7 @@ export default function Orders() {
           <h1 className="text-4xl font-bold text-white mb-4">
             Your Orders
           </h1>
-          <p className="text-xl text-green-100">
+          <p className="text-xl text-white font-medium">
             Track your fruit orders and manage deliveries
           </p>
         </div>

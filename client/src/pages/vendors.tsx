@@ -33,7 +33,7 @@ export default function Vendors() {
           <h1 className="text-4xl font-bold text-white mb-4">
             Find Local Fruit Vendors
           </h1>
-          <p className="text-xl text-green-100">
+          <p className="text-xl text-white font-medium">
             Connect with trusted local growers and vendors in your area
           </p>
         </div>

@@ -71,7 +71,7 @@ export default function TeamWorkspace() {
           <h1 className="text-4xl font-bold text-white mb-4">
             Team Collaboration
           </h1>
-          <p className="text-xl text-green-100">
+          <p className="text-xl text-white font-medium">
             Plan and coordinate fruit orders with your team, family, or community group
           </p>
         </div>
