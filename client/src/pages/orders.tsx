@@ -117,7 +117,7 @@ export default function Orders() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {ordersLoading ? (
             <div className="text-center py-8">
-              <p className="text-gray-600">Loading your orders...</p>
+              <p className="text-gray-800">Loading your orders...</p>
             </div>
           ) : !orders || orders.length === 0 ? (
             <div className="text-center py-16">
@@ -125,7 +125,7 @@ export default function Orders() {
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 No orders yet
               </h3>
-              <p className="text-gray-600 mb-6">
+              <p className="text-gray-800 mb-6">
                 Start shopping to place your first order
               </p>
               <Button 
@@ -145,7 +145,7 @@ export default function Orders() {
                         <CardTitle className="text-lg">
                           Order #{order.id.slice(-8).toUpperCase()}
                         </CardTitle>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <p className="text-sm text-gray-800 mt-1">
                           Placed on {new Date(order.createdAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -164,11 +164,11 @@ export default function Orders() {
                           <p className="font-medium text-gray-900">
                             Total: ${order.totalAmount}
                           </p>
-                          <p className="text-sm text-gray-600">
+                          <p className="text-sm text-gray-800">
                             Delivery: {order.deliveryType}
                           </p>
                           {order.deliveryDate && (
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-gray-800">
                               Scheduled: {new Date(order.deliveryDate).toLocaleDateString()}
                               {order.deliveryTimeSlot && ` • ${order.deliveryTimeSlot}`}
                             </p>

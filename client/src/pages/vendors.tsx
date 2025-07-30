@@ -47,7 +47,7 @@ export default function Vendors() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">
                 No vendors found
               </h2>
-              <p className="text-gray-600">
+              <p className="text-gray-800">
                 Be the first to register as a vendor in your area!
               </p>
             </div>
@@ -64,20 +64,20 @@ export default function Vendors() {
                         <h3 className="text-lg font-semibold text-gray-900 truncate">
                           {vendor.businessName}
                         </h3>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <p className="text-sm text-gray-800 mt-1">
                           {vendor.description || "Fresh local produce"}
                         </p>
                         <div className="flex items-center mt-2">
                           <Star className="h-4 w-4 text-fruit-yellow fill-current" />
-                          <span className="text-sm text-gray-600 ml-1">
+                          <span className="text-sm text-gray-800 ml-1">
                             {vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)
                           </span>
                         </div>
-                        <p className="text-sm text-gray-500 mt-1 flex items-center">
+                        <p className="text-sm text-gray-700 mt-1 flex items-center">
                           <MapPin className="h-3 w-3 mr-1" />
                           {vendor.address}
                         </p>
-                        <div className="flex items-center mt-2 space-x-4 text-xs text-gray-500">
+                        <div className="flex items-center mt-2 space-x-4 text-xs text-gray-700">
                           <div className="flex items-center">
                             <Clock className="h-3 w-3 mr-1" />
                             <span>Open today</span>
