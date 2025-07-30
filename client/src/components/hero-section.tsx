@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search } from "lucide-react";
+
+export default function HeroSection() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [location, setLocation] = useState("");
+  const [radius, setRadius] = useState("10");
+
+  const handleSearch = () => {
+    console.log("Searching for:", { searchQuery, location, radius });
+    // TODO: Implement search functionality
+  };
+
+  return (
+    <section className="relative bg-gradient-to-r from-fresh-green to-deep-green py-16 lg:py-24">
+      <div className="absolute inset-0 bg-black bg-opacity-20"></div>
+      <div 
+        className="absolute inset-0 bg-cover bg-center opacity-30"
+        style={{
+          backgroundImage: "url('https://images.unsplash.com/photo-1542838132-92c53300491e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=800')"
+        }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-fresh-green/80 to-deep-green/80"></div>
+      
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <h1 className="text-4xl lg:text-6xl font-bold text-white mb-6">
+            Fresh Fruits from 
+            <span className="text-fruit-yellow block">Local Growers</span>
+          </h1>
+          <p className="text-xl text-green-100 mb-8 max-w-3xl mx-auto">
+            Discover the freshest fruits from local growers and vendors in your area. 
+            Support your community while enjoying the best seasonal produce.
+          </p>
+          
+          {/* Search Bar */}
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="relative">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    What are you looking for?
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder="Apples, Oranges, Berries..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="focus:ring-2 focus:ring-fresh-green focus:border-transparent"
+                  />
+                </div>
+                <div className="relative">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Location
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder="Enter your location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="focus:ring-2 focus:ring-fresh-green focus:border-transparent"
+                  />
+                </div>
+                <div className="relative">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Radius
+                  </label>
+                  <Select value={radius} onValueChange={setRadius}>
+                    <SelectTrigger className="focus:ring-2 focus:ring-fresh-green focus:border-transparent">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5 miles</SelectItem>
+                      <SelectItem value="10">10 miles</SelectItem>
+                      <SelectItem value="25">25 miles</SelectItem>
+                      <SelectItem value="50">50 miles</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button 
+                onClick={handleSearch}
+                className="w-full mt-4 bg-fresh-green hover:bg-deep-green text-white font-semibold py-3 px-6"
+                size="lg"
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Find Fresh Fruits
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

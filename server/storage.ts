@@ -1,0 +1,330 @@
+import {
+  users,
+  vendors,
+  categories,
+  products,
+  teams,
+  teamMemberships,
+  orders,
+  orderItems,
+  cartItems,
+  type User,
+  type UpsertUser,
+  type Vendor,
+  type InsertVendor,
+  type Category,
+  type InsertCategory,
+  type Product,
+  type InsertProduct,
+  type Team,
+  type InsertTeam,
+  type TeamMembership,
+  type InsertTeamMembership,
+  type Order,
+  type InsertOrder,
+  type OrderItem,
+  type InsertOrderItem,
+  type CartItem,
+  type InsertCartItem,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Vendor operations
+  createVendor(vendor: InsertVendor): Promise<Vendor>;
+  getVendor(id: string): Promise<Vendor | undefined>;
+  getVendorsByLocation(latitude: number, longitude: number, radius: number): Promise<Vendor[]>;
+  getAllVendors(): Promise<Vendor[]>;
+  updateVendor(id: string, vendor: Partial<InsertVendor>): Promise<Vendor>;
+  
+  // Category operations
+  createCategory(category: InsertCategory): Promise<Category>;
+  getAllCategories(): Promise<Category[]>;
+  
+  // Product operations
+  createProduct(product: InsertProduct): Promise<Product>;
+  getProduct(id: string): Promise<Product | undefined>;
+  getProductsByVendor(vendorId: string): Promise<Product[]>;
+  getProductsByCategory(categoryId: string): Promise<Product[]>;
+  getFeaturedProducts(): Promise<Product[]>;
+  updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  
+  // Team operations
+  createTeam(team: InsertTeam): Promise<Team>;
+  getTeam(id: string): Promise<Team | undefined>;
+  getTeamsByUser(userId: string): Promise<Team[]>;
+  updateTeam(id: string, team: Partial<InsertTeam>): Promise<Team>;
+  
+  // Team membership operations
+  addTeamMember(membership: InsertTeamMembership): Promise<TeamMembership>;
+  getTeamMembers(teamId: string): Promise<TeamMembership[]>;
+  removeTeamMember(teamId: string, userId: string): Promise<void>;
+  
+  // Order operations
+  createOrder(order: InsertOrder): Promise<Order>;
+  getOrder(id: string): Promise<Order | undefined>;
+  getOrdersByUser(userId: string): Promise<Order[]>;
+  getOrdersByVendor(vendorId: string): Promise<Order[]>;
+  getOrdersByTeam(teamId: string): Promise<Order[]>;
+  updateOrderStatus(id: string, status: string): Promise<Order>;
+  
+  // Order item operations
+  addOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
+  getOrderItems(orderId: string): Promise<OrderItem[]>;
+  
+  // Cart operations
+  addToCart(cartItem: InsertCartItem): Promise<CartItem>;
+  getCartItems(userId: string, teamId?: string): Promise<CartItem[]>;
+  updateCartItem(id: string, quantity: number): Promise<CartItem>;
+  removeFromCart(id: string): Promise<void>;
+  clearCart(userId: string, teamId?: string): Promise<void>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Vendor operations
+  async createVendor(vendor: InsertVendor): Promise<Vendor> {
+    const [newVendor] = await db.insert(vendors).values(vendor).returning();
+    return newVendor;
+  }
+
+  async getVendor(id: string): Promise<Vendor | undefined> {
+    const [vendor] = await db.select().from(vendors).where(eq(vendors.id, id));
+    return vendor;
+  }
+
+  async getVendorsByLocation(latitude: number, longitude: number, radius: number): Promise<Vendor[]> {
+    // For now, return all vendors. In production, implement proper geo-search
+    return await db.select().from(vendors).where(eq(vendors.isActive, true));
+  }
+
+  async getAllVendors(): Promise<Vendor[]> {
+    return await db.select().from(vendors).where(eq(vendors.isActive, true));
+  }
+
+  async updateVendor(id: string, vendor: Partial<InsertVendor>): Promise<Vendor> {
+    const [updatedVendor] = await db
+      .update(vendors)
+      .set({ ...vendor, updatedAt: new Date() })
+      .where(eq(vendors.id, id))
+      .returning();
+    return updatedVendor;
+  }
+
+  // Category operations
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const [newCategory] = await db.insert(categories).values(category).returning();
+    return newCategory;
+  }
+
+  async getAllCategories(): Promise<Category[]> {
+    return await db.select().from(categories);
+  }
+
+  // Product operations
+  async createProduct(product: InsertProduct): Promise<Product> {
+    const [newProduct] = await db.insert(products).values(product).returning();
+    return newProduct;
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
+  }
+
+  async getProductsByVendor(vendorId: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.vendorId, vendorId));
+  }
+
+  async getProductsByCategory(categoryId: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.categoryId, categoryId));
+  }
+
+  async getFeaturedProducts(): Promise<Product[]> {
+    return await db.select().from(products).limit(8).orderBy(desc(products.createdAt));
+  }
+
+  async updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product> {
+    const [updatedProduct] = await db
+      .update(products)
+      .set({ ...product, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    return updatedProduct;
+  }
+
+  // Team operations
+  async createTeam(team: InsertTeam): Promise<Team> {
+    const [newTeam] = await db.insert(teams).values(team).returning();
+    return newTeam;
+  }
+
+  async getTeam(id: string): Promise<Team | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.id, id));
+    return team;
+  }
+
+  async getTeamsByUser(userId: string): Promise<Team[]> {
+    return await db
+      .select({ teams })
+      .from(teams)
+      .innerJoin(teamMemberships, eq(teams.id, teamMemberships.teamId))
+      .where(eq(teamMemberships.userId, userId))
+      .then(rows => rows.map(row => row.teams));
+  }
+
+  async updateTeam(id: string, team: Partial<InsertTeam>): Promise<Team> {
+    const [updatedTeam] = await db
+      .update(teams)
+      .set({ ...team, updatedAt: new Date() })
+      .where(eq(teams.id, id))
+      .returning();
+    return updatedTeam;
+  }
+
+  // Team membership operations
+  async addTeamMember(membership: InsertTeamMembership): Promise<TeamMembership> {
+    const [newMembership] = await db.insert(teamMemberships).values(membership).returning();
+    return newMembership;
+  }
+
+  async getTeamMembers(teamId: string): Promise<TeamMembership[]> {
+    return await db.select().from(teamMemberships).where(eq(teamMemberships.teamId, teamId));
+  }
+
+  async removeTeamMember(teamId: string, userId: string): Promise<void> {
+    await db
+      .delete(teamMemberships)
+      .where(and(eq(teamMemberships.teamId, teamId), eq(teamMemberships.userId, userId)));
+  }
+
+  // Order operations
+  async createOrder(order: InsertOrder): Promise<Order> {
+    const [newOrder] = await db.insert(orders).values(order).returning();
+    return newOrder;
+  }
+
+  async getOrder(id: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order;
+  }
+
+  async getOrdersByUser(userId: string): Promise<Order[]> {
+    return await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
+  }
+
+  async getOrdersByVendor(vendorId: string): Promise<Order[]> {
+    return await db.select().from(orders).where(eq(orders.vendorId, vendorId)).orderBy(desc(orders.createdAt));
+  }
+
+  async getOrdersByTeam(teamId: string): Promise<Order[]> {
+    return await db.select().from(orders).where(eq(orders.teamId, teamId)).orderBy(desc(orders.createdAt));
+  }
+
+  async updateOrderStatus(id: string, status: string): Promise<Order> {
+    const [updatedOrder] = await db
+      .update(orders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    return updatedOrder;
+  }
+
+  // Order item operations
+  async addOrderItem(orderItem: InsertOrderItem): Promise<OrderItem> {
+    const [newOrderItem] = await db.insert(orderItems).values(orderItem).returning();
+    return newOrderItem;
+  }
+
+  async getOrderItems(orderId: string): Promise<OrderItem[]> {
+    return await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  }
+
+  // Cart operations
+  async addToCart(cartItem: InsertCartItem): Promise<CartItem> {
+    // Check if item already exists in cart
+    const existing = await db
+      .select()
+      .from(cartItems)
+      .where(
+        and(
+          eq(cartItems.userId, cartItem.userId),
+          eq(cartItems.productId, cartItem.productId),
+          cartItem.teamId ? eq(cartItems.teamId, cartItem.teamId) : sql`team_id IS NULL`
+        )
+      );
+
+    if (existing.length > 0) {
+      // Update quantity
+      const [updatedItem] = await db
+        .update(cartItems)
+        .set({ 
+          quantity: existing[0].quantity + cartItem.quantity,
+          updatedAt: new Date()
+        })
+        .where(eq(cartItems.id, existing[0].id))
+        .returning();
+      return updatedItem;
+    } else {
+      // Add new item
+      const [newCartItem] = await db.insert(cartItems).values(cartItem).returning();
+      return newCartItem;
+    }
+  }
+
+  async getCartItems(userId: string, teamId?: string): Promise<CartItem[]> {
+    const condition = teamId 
+      ? and(eq(cartItems.userId, userId), eq(cartItems.teamId, teamId))
+      : and(eq(cartItems.userId, userId), sql`team_id IS NULL`);
+    
+    return await db.select().from(cartItems).where(condition);
+  }
+
+  async updateCartItem(id: string, quantity: number): Promise<CartItem> {
+    const [updatedItem] = await db
+      .update(cartItems)
+      .set({ quantity, updatedAt: new Date() })
+      .where(eq(cartItems.id, id))
+      .returning();
+    return updatedItem;
+  }
+
+  async removeFromCart(id: string): Promise<void> {
+    await db.delete(cartItems).where(eq(cartItems.id, id));
+  }
+
+  async clearCart(userId: string, teamId?: string): Promise<void> {
+    const condition = teamId 
+      ? and(eq(cartItems.userId, userId), eq(cartItems.teamId, teamId))
+      : and(eq(cartItems.userId, userId), sql`team_id IS NULL`);
+    
+    await db.delete(cartItems).where(condition);
+  }
+}
+
+export const storage = new DatabaseStorage();

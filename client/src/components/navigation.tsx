@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/useCart";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Apple, MapPin, ShoppingCart, Menu, X } from "lucide-react";
+
+export default function Navigation() {
+  const [location] = useLocation();
+  const { user, isAuthenticated } = useAuth();
+  const { itemCount, toggleCart } = useCart();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLogout = () => {
+    window.location.href = "/api/logout";
+  };
+
+  const navItems = [
+    { path: "/", label: "Marketplace", key: "marketplace" },
+    { path: "/vendors", label: "Find Vendors", key: "vendors" },
+    { path: "/team", label: "Team Workspace", key: "team" },
+    { path: "/orders", label: "My Orders", key: "orders" },
+  ];
+
+  const isActive = (path: string) => {
+    if (path === "/" && location === "/") return true;
+    if (path !== "/" && location.startsWith(path)) return true;
+    return false;
+  };
+
+  if (!isAuthenticated) return null;
+
+  return (
+    <nav className="bg-white shadow-sm border-b">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex items-center">
+            <Link href="/" className="flex-shrink-0 flex items-center">
+              <Apple className="h-8 w-8 text-fresh-green mr-2" />
+              <span className="font-bold text-xl text-gray-900">FruitVend</span>
+            </Link>
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:ml-8 md:flex md:space-x-8">
+              {navItems.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.path}
+                  className={`px-3 py-2 text-sm font-medium transition-colors ${
+                    isActive(item.path)
+                      ? "text-fresh-green border-b-2 border-fresh-green"
+                      : "text-gray-500 hover:text-fresh-green"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-4">
+            {/* Location Display */}
+            <div className="hidden md:flex items-center text-sm text-gray-600">
+              <MapPin className="h-4 w-4 text-fresh-green mr-1" />
+              <span>{user?.location || "Set Location"}</span>
+            </div>
+            
+            {/* Cart Button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="relative p-2"
+              onClick={toggleCart}
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {itemCount > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 bg-fruit-red text-white text-xs">
+                  {itemCount}
+                </Badge>
+              )}
+            </Button>
+            
+            {/* Profile & Logout */}
+            <div className="flex items-center space-x-2">
+              {user?.profileImageUrl && (
+                <img
+                  src={user.profileImageUrl}
+                  alt="Profile"
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              )}
+              <div className="hidden md:block">
+                <span className="text-sm text-gray-600">
+                  {user?.firstName || user?.email}
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                Logout
+              </Button>
+            </div>
+            
+            {/* Mobile menu button */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="md:hidden"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
+        </div>
+        
+        {/* Mobile Navigation */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t">
+            <div className="px-2 pt-2 pb-3 space-y-1">
+              {navItems.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.path}
+                  className={`block px-3 py-2 text-base font-medium transition-colors ${
+                    isActive(item.path)
+                      ? "text-fresh-green bg-gray-50"
+                      : "text-gray-500 hover:text-fresh-green hover:bg-gray-50"
+                  }`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}

@@ -1,0 +1,21 @@
+import Navigation from "@/components/navigation";
+import HeroSection from "@/components/hero-section";
+import FeaturedCategories from "@/components/featured-categories";
+import MapAndVendors from "@/components/map-vendors";
+import FeaturedProducts from "@/components/featured-products";
+import Footer from "@/components/footer";
+import CartSidebar from "@/components/cart-sidebar";
+
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      <HeroSection />
+      <FeaturedCategories />
+      <MapAndVendors />
+      <FeaturedProducts />
+      <Footer />
+      <CartSidebar />
+    </div>
+  );
+}

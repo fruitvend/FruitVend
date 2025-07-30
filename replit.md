@@ -1,0 +1,140 @@
+# FruitVend - Local Fruit Marketplace
+
+## Overview
+
+FruitVend is a modern web application that connects consumers with local fruit growers and vendors. The platform enables users to discover fresh produce in their area, manage team purchases, and maintain vendor profiles. Built with a full-stack TypeScript architecture, the application emphasizes location-based services and community-driven commerce.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: Zustand for local state (cart management) and TanStack React Query for server state
+- **UI Framework**: Radix UI components with shadcn/ui design system
+- **Styling**: Tailwind CSS with custom fruit-themed color palette
+- **Build Tool**: Vite for development and production builds
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js framework
+- **Language**: TypeScript with ES modules
+- **Authentication**: Replit Auth (OIDC-based) with session management
+- **Session Storage**: PostgreSQL-backed sessions using connect-pg-simple
+- **API Design**: RESTful endpoints with centralized error handling
+
+### Database & ORM
+- **Database**: PostgreSQL (configured for Neon serverless)
+- **ORM**: Drizzle ORM with schema-first approach
+- **Migrations**: Drizzle Kit for database schema management
+- **Connection**: Connection pooling with @neondatabase/serverless
+
+## Key Components
+
+### Authentication System
+- **Provider**: Replit Auth integration with OpenID Connect
+- **Session Management**: Server-side sessions stored in PostgreSQL
+- **Authorization**: Route-level protection with authentication middleware
+- **User Management**: Automatic user creation and profile management
+
+### Core Business Entities
+- **Users**: Profile management with location data
+- **Vendors**: Business profiles with geolocation capabilities
+- **Products**: Inventory management with categorization
+- **Categories**: Product classification system
+- **Orders**: Purchase tracking and order history
+- **Cart**: Session-based shopping cart functionality
+- **Teams**: Collaborative purchasing for organizations
+
+### Location Services
+- **Geolocation**: Browser-based location detection
+- **Vendor Discovery**: Radius-based vendor search
+- **Address Management**: Geocoding integration capability
+
+### UI Component System
+- **Design System**: shadcn/ui with Radix UI primitives
+- **Theming**: CSS custom properties with light/dark mode support
+- **Icons**: Lucide React icon library
+- **Forms**: React Hook Form with Zod validation
+- **Responsive Design**: Mobile-first approach with Tailwind breakpoints
+
+## Data Flow
+
+### Authentication Flow
+1. User accesses protected route
+2. Middleware checks session validity
+3. Redirect to Replit Auth if unauthenticated
+4. OIDC callback creates/updates user session
+5. User profile stored in PostgreSQL
+
+### Product Discovery Flow
+1. User provides location (manual or geolocation)
+2. Frontend queries vendors within specified radius
+3. Backend performs geospatial queries using PostGIS functions
+4. Results filtered and paginated for display
+5. Product catalog loaded for discovered vendors
+
+### Shopping Cart Flow
+1. Cart state managed locally with Zustand
+2. Cart items synchronized with backend API
+3. Authentication required for cart persistence
+4. Order creation combines cart items with user/vendor data
+
+### Team Management Flow
+1. Users can create or join teams
+2. Team members can collaborate on purchases
+3. Shared cart functionality for team orders
+4. Role-based permissions for team management
+
+## External Dependencies
+
+### Core Runtime Dependencies
+- **@neondatabase/serverless**: PostgreSQL connection management
+- **@tanstack/react-query**: Server state management and caching
+- **drizzle-orm**: Type-safe database operations
+- **express**: Web server framework
+- **passport**: Authentication middleware
+
+### UI/UX Dependencies
+- **@radix-ui/***: Accessible UI primitives
+- **tailwindcss**: Utility-first CSS framework
+- **lucide-react**: Icon library
+- **wouter**: Lightweight React router
+- **zustand**: State management
+
+### Development Dependencies
+- **vite**: Build tool and development server
+- **typescript**: Type checking and compilation
+- **drizzle-kit**: Database migration tool
+
+### Authentication Dependencies
+- **openid-client**: OIDC authentication
+- **connect-pg-simple**: PostgreSQL session store
+- **express-session**: Session middleware
+
+## Deployment Strategy
+
+### Build Process
+- **Frontend**: Vite builds React application to `dist/public`
+- **Backend**: esbuild bundles Express server to `dist/index.js`
+- **Database**: Drizzle migrations applied via `drizzle-kit`
+
+### Environment Configuration
+- **DATABASE_URL**: PostgreSQL connection string (required)
+- **SESSION_SECRET**: Session encryption key
+- **REPL_ID**: Replit environment identifier
+- **ISSUER_URL**: OIDC provider endpoint
+
+### Production Setup
+- **Server**: Single Express server serves both API and static files
+- **Database**: PostgreSQL with connection pooling
+- **Sessions**: Persistent session storage in database
+- **Static Assets**: Served directly by Express in production
+
+### Development Workflow
+- **Hot Reload**: Vite HMR for frontend development
+- **API Proxy**: Vite dev server proxies API requests to Express
+- **Database**: Local PostgreSQL or remote Neon instance
+- **Type Safety**: Shared TypeScript types between frontend/backend
