@@ -90,7 +90,7 @@ export default function TeamWorkspace() {
 
           {teamsLoading ? (
             <div className="text-center py-8">
-              <p className="text-gray-800">Loading your teams...</p>
+              <p className="text-black font-medium">Loading your teams...</p>
             </div>
           ) : !teams || teams.length === 0 ? (
             <div className="text-center py-16">
@@ -98,7 +98,7 @@ export default function TeamWorkspace() {
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 No teams yet
               </h3>
-              <p className="text-gray-800 mb-6">
+              <p className="text-black font-medium mb-6">
                 Create your first team to start collaborating on fruit orders
               </p>
               <Button className="bg-fresh-green hover:bg-deep-green">
@@ -114,7 +114,7 @@ export default function TeamWorkspace() {
                     <div className="flex items-start justify-between">
                       <div>
                         <CardTitle className="text-lg">{team.name}</CardTitle>
-                        <p className="text-sm text-gray-800 mt-1">
+                        <p className="text-sm text-black font-medium mt-1">
                           {team.description}
                         </p>
                       </div>
@@ -126,11 +126,11 @@ export default function TeamWorkspace() {
                   <CardContent>
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-800">Type</span>
-                        <span className="capitalize text-gray-900">{team.type}</span>
+                        <span className="text-black font-medium">Type</span>
+                        <span className="capitalize text-black font-semibold">{team.type}</span>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-800">Status</span>
+                        <span className="text-black font-medium">Status</span>
                         <span className={`px-2 py-1 rounded-full text-xs ${
                           team.isActive 
                             ? 'bg-green-100 text-green-800' 
