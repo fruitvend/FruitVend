@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "wouter";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -6,7 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, DollarSign, Package, Star, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ShoppingCart, DollarSign, Package, Star, Plus, Crown } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
 export default function VendorDashboard() {
@@ -126,6 +128,38 @@ export default function VendorDashboard() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Subscription Status */}
+          <Card className="mb-8 border-l-4 border-l-purple-500">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Crown className="h-5 w-5 text-purple-600" />
+                  <CardTitle>Subscription Plan</CardTitle>
+                </div>
+                <Badge variant="outline" className="bg-gray-100">
+                  Free Tier
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 mb-4">
+                Unlock premium features to grow your fruit business with advanced tools and priority placement.
+              </p>
+              <div className="flex flex-wrap gap-2 mb-4">
+                <Badge variant="secondary">✓ Basic listings</Badge>
+                <Badge variant="outline">⚡ Priority placement (Premium)</Badge>
+                <Badge variant="outline">📊 Analytics dashboard (Premium)</Badge>
+                <Badge variant="outline">📤 Bulk upload (Premium)</Badge>
+              </div>
+              <Link href="/subscription">
+                <Button className="bg-purple-600 hover:bg-purple-700 text-white">
+                  <Crown className="h-4 w-4 mr-2" />
+                  Upgrade to Premium
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Inventory Management */}

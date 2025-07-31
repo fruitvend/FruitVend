@@ -8,6 +8,8 @@ import {
   orders,
   orderItems,
   cartItems,
+  subscriptionPlans,
+  vendorSubscriptions,
   type User,
   type UpsertUser,
   type Vendor,
@@ -26,6 +28,10 @@ import {
   type InsertOrderItem,
   type CartItem,
   type InsertCartItem,
+  type SubscriptionPlan,
+  type InsertSubscriptionPlan,
+  type VendorSubscription,
+  type InsertVendorSubscription,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -83,6 +89,18 @@ export interface IStorage {
   updateCartItem(id: string, quantity: number): Promise<CartItem>;
   removeFromCart(id: string): Promise<void>;
   clearCart(userId: string, teamId?: string): Promise<void>;
+  
+  // Subscription plan operations
+  createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
+  getAllSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  getSubscriptionPlan(id: string): Promise<SubscriptionPlan | undefined>;
+  updateSubscriptionPlan(id: string, plan: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan>;
+  
+  // Vendor subscription operations
+  createVendorSubscription(subscription: InsertVendorSubscription): Promise<VendorSubscription>;
+  getVendorSubscription(vendorId: string): Promise<VendorSubscription | undefined>;
+  updateVendorSubscription(id: string, subscription: Partial<InsertVendorSubscription>): Promise<VendorSubscription>;
+  cancelVendorSubscription(vendorId: string): Promise<VendorSubscription>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -324,6 +342,66 @@ export class DatabaseStorage implements IStorage {
       : and(eq(cartItems.userId, userId), sql`team_id IS NULL`);
     
     await db.delete(cartItems).where(condition);
+  }
+
+  // Subscription plan operations
+  async createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
+    const [newPlan] = await db.insert(subscriptionPlans).values(plan).returning();
+    return newPlan;
+  }
+
+  async getAllSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    return await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
+  }
+
+  async getSubscriptionPlan(id: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, id));
+    return plan;
+  }
+
+  async updateSubscriptionPlan(id: string, plan: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan> {
+    const [updatedPlan] = await db
+      .update(subscriptionPlans)
+      .set({ ...plan, updatedAt: new Date() })
+      .where(eq(subscriptionPlans.id, id))
+      .returning();
+    return updatedPlan;
+  }
+
+  // Vendor subscription operations
+  async createVendorSubscription(subscription: InsertVendorSubscription): Promise<VendorSubscription> {
+    const [newSubscription] = await db.insert(vendorSubscriptions).values(subscription).returning();
+    return newSubscription;
+  }
+
+  async getVendorSubscription(vendorId: string): Promise<VendorSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(vendorSubscriptions)
+      .where(eq(vendorSubscriptions.vendorId, vendorId));
+    return subscription;
+  }
+
+  async updateVendorSubscription(id: string, subscription: Partial<InsertVendorSubscription>): Promise<VendorSubscription> {
+    const [updatedSubscription] = await db
+      .update(vendorSubscriptions)
+      .set({ ...subscription, updatedAt: new Date() })
+      .where(eq(vendorSubscriptions.id, id))
+      .returning();
+    return updatedSubscription;
+  }
+
+  async cancelVendorSubscription(vendorId: string): Promise<VendorSubscription> {
+    const [canceledSubscription] = await db
+      .update(vendorSubscriptions)
+      .set({ 
+        status: 'canceled',
+        canceledAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(vendorSubscriptions.vendorId, vendorId))
+      .returning();
+    return canceledSubscription;
   }
 }
 

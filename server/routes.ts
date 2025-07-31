@@ -2,6 +2,14 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import Stripe from "stripe";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16",
+});
 import { 
   insertVendorSchema,
   insertCategorySchema,
@@ -10,7 +18,9 @@ import {
   insertTeamMembershipSchema,
   insertOrderSchema,
   insertOrderItemSchema,
-  insertCartItemSchema
+  insertCartItemSchema,
+  insertSubscriptionPlanSchema,
+  insertVendorSubscriptionSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -294,6 +304,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error clearing cart:", error);
       res.status(500).json({ message: "Failed to clear cart" });
+    }
+  });
+
+  // Subscription plans routes
+  app.get('/api/subscription-plans', async (req, res) => {
+    try {
+      const plans = await storage.getAllSubscriptionPlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ message: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.post('/api/subscription-plans', async (req, res) => {
+    try {
+      const planData = insertSubscriptionPlanSchema.parse(req.body);
+      const plan = await storage.createSubscriptionPlan(planData);
+      res.status(201).json(plan);
+    } catch (error) {
+      console.error("Error creating subscription plan:", error);
+      res.status(500).json({ message: "Failed to create subscription plan" });
+    }
+  });
+
+  // Vendor subscription routes
+  app.get('/api/vendor-subscription/:vendorId', isAuthenticated, async (req, res) => {
+    try {
+      const { vendorId } = req.params;
+      const subscription = await storage.getVendorSubscription(vendorId);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching vendor subscription:", error);
+      res.status(500).json({ message: "Failed to fetch vendor subscription" });
+    }
+  });
+
+  // Stripe subscription routes
+  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const { planId, vendorId } = req.body;
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.email) {
+        return res.status(400).json({ message: "User email required" });
+      }
+
+      const plan = await storage.getSubscriptionPlan(planId);
+      if (!plan) {
+        return res.status(404).json({ message: "Subscription plan not found" });
+      }
+
+      // Check if vendor already has active subscription
+      const existingSubscription = await storage.getVendorSubscription(vendorId);
+      if (existingSubscription && existingSubscription.status === 'active') {
+        return res.status(400).json({ message: "Vendor already has an active subscription" });
+      }
+
+      // Create or retrieve Stripe customer
+      let customerId = existingSubscription?.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          metadata: { vendorId, userId }
+        });
+        customerId = customer.id;
+      }
+
+      // Create Stripe subscription
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{ price: plan.stripePriceId }],
+        payment_behavior: 'default_incomplete',
+        expand: ['latest_invoice.payment_intent'],
+      });
+
+      // Store subscription in database
+      const vendorSubscription = await storage.createVendorSubscription({
+        vendorId,
+        planId,
+        stripeCustomerId: customerId,
+        stripeSubscriptionId: subscription.id,
+        status: subscription.status,
+        currentPeriodStart: new Date(subscription.current_period_start * 1000),
+        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+      });
+
+      res.json({
+        subscriptionId: subscription.id,
+        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+        subscription: vendorSubscription
+      });
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: "Failed to create subscription" });
+    }
+  });
+
+  app.post('/api/cancel-subscription', isAuthenticated, async (req, res) => {
+    try {
+      const { vendorId } = req.body;
+      
+      const subscription = await storage.getVendorSubscription(vendorId);
+      if (!subscription) {
+        return res.status(404).json({ message: "Subscription not found" });
+      }
+
+      // Cancel in Stripe
+      if (subscription.stripeSubscriptionId) {
+        await stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+      }
+
+      // Update in database
+      const canceledSubscription = await storage.cancelVendorSubscription(vendorId);
+      res.json(canceledSubscription);
+    } catch (error) {
+      console.error("Error canceling subscription:", error);
+      res.status(500).json({ message: "Failed to cancel subscription" });
     }
   });
 

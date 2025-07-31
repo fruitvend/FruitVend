@@ -38,6 +38,41 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Subscription plans table
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  interval: varchar("interval").notNull(), // month, year
+  stripeProductId: varchar("stripe_product_id"),
+  stripePriceId: varchar("stripe_price_id"),
+  features: jsonb("features"), // Array of features
+  maxProducts: integer("max_products"),
+  maxImages: integer("max_images"),
+  analyticsAccess: boolean("analytics_access").default(false),
+  priorityPlacement: boolean("priority_placement").default(false),
+  bulkUpload: boolean("bulk_upload").default(false),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Vendor subscriptions table
+export const vendorSubscriptions = pgTable("vendor_subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  vendorId: varchar("vendor_id").references(() => vendors.id),
+  planId: varchar("plan_id").references(() => subscriptionPlans.id),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
+  status: varchar("status").notNull(), // active, canceled, past_due, incomplete, trialing
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  canceledAt: timestamp("canceled_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Vendors table
 export const vendors = pgTable("vendors", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -157,10 +192,20 @@ export const usersRelations = relations(users, ({ many }) => ({
   cartItems: many(cartItems),
 }));
 
+export const subscriptionPlansRelations = relations(subscriptionPlans, ({ many }) => ({
+  subscriptions: many(vendorSubscriptions),
+}));
+
+export const vendorSubscriptionsRelations = relations(vendorSubscriptions, ({ one }) => ({
+  vendor: one(vendors, { fields: [vendorSubscriptions.vendorId], references: [vendors.id] }),
+  plan: one(subscriptionPlans, { fields: [vendorSubscriptions.planId], references: [subscriptionPlans.id] }),
+}));
+
 export const vendorsRelations = relations(vendors, ({ one, many }) => ({
   user: one(users, { fields: [vendors.userId], references: [users.id] }),
   products: many(products),
   orders: many(orders),
+  subscription: one(vendorSubscriptions),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -206,6 +251,8 @@ export const cartItemsRelations = relations(cartItems, ({ one }) => ({
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertVendorSubscriptionSchema = createInsertSchema(vendorSubscriptions).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVendorSchema = createInsertSchema(vendors).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertCategorySchema = createInsertSchema(categories).omit({ id: true, createdAt: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
@@ -218,6 +265,10 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: tru
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type InsertVendorSubscription = z.infer<typeof insertVendorSubscriptionSchema>;
+export type VendorSubscription = typeof vendorSubscriptions.$inferSelect;
 export type InsertVendor = z.infer<typeof insertVendorSchema>;
 export type Vendor = typeof vendors.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
