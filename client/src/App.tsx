@@ -14,6 +14,8 @@ import VendorDashboard from "@/pages/vendor-dashboard";
 import Subscription from "@/pages/subscription";
 import FeeManagement from "@/pages/fee-management";
 import VendorRegistration from "@/pages/vendor-registration";
+import VendorSupport from "@/pages/vendor-support";
+import SellerResources from "@/pages/seller-resources";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,6 +34,8 @@ function Router() {
           <Route path="/subscription" component={Subscription} />
           <Route path="/fee-management" component={FeeManagement} />
           <Route path="/vendor-registration" component={VendorRegistration} />
+          <Route path="/vendor-support" component={VendorSupport} />
+          <Route path="/seller-resources" component={SellerResources} />
         </>
       )}
       <Route component={NotFound} />

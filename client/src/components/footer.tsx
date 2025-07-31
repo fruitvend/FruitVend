@@ -122,17 +122,17 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#" className="text-gray-300 hover:text-fresh-green transition-colors">
+                <a href="/seller-resources" className="text-gray-300 hover:text-fresh-green transition-colors">
                   Seller Resources
                 </a>
               </li>
               <li>
-                <a href="#" className="text-gray-300 hover:text-fresh-green transition-colors">
+                <a href="/fee-management" className="text-gray-300 hover:text-fresh-green transition-colors">
                   Fee Structure
                 </a>
               </li>
               <li>
-                <a href="#" className="text-gray-300 hover:text-fresh-green transition-colors">
+                <a href="/vendor-support" className="text-gray-300 hover:text-fresh-green transition-colors">
                   Vendor Support
                 </a>
               </li>
