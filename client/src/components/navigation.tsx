@@ -4,7 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Apple, MapPin, ShoppingCart, Menu, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown } from "lucide-react";
 
 export default function Navigation() {
   const [location] = useLocation();
@@ -42,7 +43,7 @@ export default function Navigation() {
             </Link>
             
             {/* Desktop Navigation */}
-            <div className="hidden md:ml-8 md:flex md:space-x-8">
+            <div className="hidden md:ml-8 md:flex md:space-x-8 md:items-center">
               {navItems.map((item) => (
                 <Link
                   key={item.key}
@@ -56,6 +57,44 @@ export default function Navigation() {
                   {item.label}
                 </Link>
               ))}
+              
+              {/* Admin/Vendor Menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    className={`px-3 py-2 text-sm font-medium transition-colors ${
+                      (location.includes('/vendor-dashboard') || location.includes('/fee-management') || location.includes('/subscription')) 
+                        ? "text-fresh-green border-b-2 border-fresh-green" : "text-gray-500 hover:text-fresh-green"
+                    }`}
+                  >
+                    <Settings className="h-4 w-4 mr-1" />
+                    Manage
+                    <ChevronDown className="h-3 w-3 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link href="/vendor-dashboard" className="flex items-center w-full">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Vendor Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/subscription" className="flex items-center w-full">
+                      <Apple className="h-4 w-4 mr-2" />
+                      Subscription Plans
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/fee-management" className="flex items-center w-full">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Fee Management
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
           

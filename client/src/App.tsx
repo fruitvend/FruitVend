@@ -12,6 +12,7 @@ import TeamWorkspace from "@/pages/team-workspace";
 import Orders from "@/pages/orders";
 import VendorDashboard from "@/pages/vendor-dashboard";
 import Subscription from "@/pages/subscription";
+import FeeManagement from "@/pages/fee-management";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/orders" component={Orders} />
           <Route path="/vendor-dashboard" component={VendorDashboard} />
           <Route path="/subscription" component={Subscription} />
+          <Route path="/fee-management" component={FeeManagement} />
         </>
       )}
       <Route component={NotFound} />

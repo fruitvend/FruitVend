@@ -73,6 +73,22 @@ export const vendorSubscriptions = pgTable("vendor_subscriptions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Fee structure table
+export const feeStructure = pgTable("fee_structure", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  feeType: varchar("fee_type").notNull(), // 'transaction', 'listing', 'premium_feature', 'payment_processing'
+  feeName: varchar("fee_name").notNull(),
+  feeRate: decimal("fee_rate", { precision: 5, scale: 4 }), // Percentage rate (e.g., 0.0299 for 2.99%)
+  fixedFee: decimal("fixed_fee", { precision: 10, scale: 2 }), // Fixed fee amount in dollars
+  minFee: decimal("min_fee", { precision: 10, scale: 2 }), // Minimum fee amount
+  maxFee: decimal("max_fee", { precision: 10, scale: 2 }), // Maximum fee amount
+  subscriptionTier: varchar("subscription_tier"), // 'basic', 'professional', 'premium', or NULL for all tiers
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Vendors table
 export const vendors = pgTable("vendors", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -261,6 +277,7 @@ export const insertTeamMembershipSchema = createInsertSchema(teamMemberships).om
 export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -285,3 +302,5 @@ export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
+export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
+export type FeeStructure = typeof feeStructure.$inferSelect;

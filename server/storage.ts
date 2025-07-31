@@ -10,6 +10,7 @@ import {
   cartItems,
   subscriptionPlans,
   vendorSubscriptions,
+  feeStructure,
   type User,
   type UpsertUser,
   type Vendor,
@@ -32,6 +33,8 @@ import {
   type InsertSubscriptionPlan,
   type VendorSubscription,
   type InsertVendorSubscription,
+  type FeeStructure,
+  type InsertFeeStructure,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -101,6 +104,13 @@ export interface IStorage {
   getVendorSubscription(vendorId: string): Promise<VendorSubscription | undefined>;
   updateVendorSubscription(id: string, subscription: Partial<InsertVendorSubscription>): Promise<VendorSubscription>;
   cancelVendorSubscription(vendorId: string): Promise<VendorSubscription>;
+  
+  // Fee structure operations
+  createFeeStructure(fee: InsertFeeStructure): Promise<FeeStructure>;
+  getFeeStructure(): Promise<FeeStructure[]>;
+  updateFeeStructure(id: string, fee: Partial<InsertFeeStructure>): Promise<FeeStructure>;
+  deleteFeeStructure(id: string): Promise<void>;
+  calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -402,6 +412,91 @@ export class DatabaseStorage implements IStorage {
       .where(eq(vendorSubscriptions.vendorId, vendorId))
       .returning();
     return canceledSubscription;
+  }
+
+  // Fee structure operations
+  async createFeeStructure(fee: InsertFeeStructure): Promise<FeeStructure> {
+    const [newFee] = await db.insert(feeStructure).values(fee).returning();
+    return newFee;
+  }
+
+  async getFeeStructure(): Promise<FeeStructure[]> {
+    return await db.select().from(feeStructure).where(eq(feeStructure.isActive, true));
+  }
+
+  async updateFeeStructure(id: string, fee: Partial<InsertFeeStructure>): Promise<FeeStructure> {
+    const [updatedFee] = await db
+      .update(feeStructure)
+      .set({ ...fee, updatedAt: new Date() })
+      .where(eq(feeStructure.id, id))
+      .returning();
+    return updatedFee;
+  }
+
+  async deleteFeeStructure(id: string): Promise<void> {
+    await db.update(feeStructure)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(feeStructure.id, id));
+  }
+
+  async calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string): Promise<any> {
+    // Get vendor subscription if not provided
+    let tier = subscriptionTier;
+    if (!tier) {
+      const subscription = await this.getVendorSubscription(vendorId);
+      if (subscription) {
+        const plan = await this.getSubscriptionPlan(subscription.planId);
+        tier = plan?.name.toLowerCase();
+      } else {
+        tier = 'basic'; // Default to basic if no subscription
+      }
+    }
+
+    // Get applicable fees
+    const fees = await db.select().from(feeStructure)
+      .where(and(
+        eq(feeStructure.isActive, true),
+        eq(feeStructure.subscriptionTier, tier)
+      ));
+
+    let totalFees = 0;
+    const feeBreakdown: any[] = [];
+
+    for (const fee of fees) {
+      let feeAmount = 0;
+      
+      if (fee.feeType === 'transaction') {
+        // Calculate percentage + fixed fee
+        const percentageFee = orderAmount * parseFloat(fee.feeRate || '0');
+        feeAmount = percentageFee + parseFloat(fee.fixedFee || '0');
+        
+        // Apply min/max limits
+        if (fee.minFee && feeAmount < parseFloat(fee.minFee)) {
+          feeAmount = parseFloat(fee.minFee);
+        }
+        if (fee.maxFee && feeAmount > parseFloat(fee.maxFee)) {
+          feeAmount = parseFloat(fee.maxFee);
+        }
+      } else if (fee.fixedFee) {
+        feeAmount = parseFloat(fee.fixedFee);
+      }
+
+      if (feeAmount > 0) {
+        totalFees += feeAmount;
+        feeBreakdown.push({
+          name: fee.feeName,
+          type: fee.feeType,
+          amount: feeAmount,
+          description: fee.description
+        });
+      }
+    }
+
+    return {
+      totalFees: Math.round(totalFees * 100) / 100, // Round to 2 decimal places
+      feeBreakdown,
+      subscriptionTier: tier
+    };
   }
 }
 

@@ -251,12 +251,24 @@ export default function Subscription() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {JSON.parse(plan.features as string).map((feature: string, index: number) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                    <span className="text-sm">{feature}</span>
-                  </div>
-                ))}
+                {(() => {
+                  try {
+                    const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
+                    return features.map((feature: string, index: number) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                        <span className="text-sm">{feature}</span>
+                      </div>
+                    ));
+                  } catch (e) {
+                    return (
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                        <span className="text-sm">{plan.features}</span>
+                      </div>
+                    );
+                  }
+                })()}
               </div>
             </CardContent>
             <CardFooter>

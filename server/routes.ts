@@ -20,7 +20,8 @@ import {
   insertOrderItemSchema,
   insertCartItemSchema,
   insertSubscriptionPlanSchema,
-  insertVendorSubscriptionSchema
+  insertVendorSubscriptionSchema,
+  insertFeeStructureSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -423,6 +424,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error canceling subscription:", error);
       res.status(500).json({ message: "Failed to cancel subscription" });
+    }
+  });
+
+  // Fee structure routes
+  app.get("/api/fee-structure", async (req, res) => {
+    try {
+      const fees = await storage.getFeeStructure();
+      res.json(fees);
+    } catch (error) {
+      console.error("Error fetching fee structure:", error);
+      res.status(500).json({ message: "Failed to fetch fee structure" });
+    }
+  });
+
+  app.post("/api/fee-structure", isAuthenticated, async (req, res) => {
+    try {
+      const feeData = insertFeeStructureSchema.parse(req.body);
+      const fee = await storage.createFeeStructure(feeData);
+      res.json(fee);
+    } catch (error) {
+      console.error("Error creating fee structure:", error);
+      res.status(500).json({ message: "Failed to create fee structure" });
+    }
+  });
+
+  app.put("/api/fee-structure/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const feeData = insertFeeStructureSchema.parse(req.body);
+      const fee = await storage.updateFeeStructure(id, feeData);
+      res.json(fee);
+    } catch (error) {
+      console.error("Error updating fee structure:", error);
+      res.status(500).json({ message: "Failed to update fee structure" });
+    }
+  });
+
+  app.delete("/api/fee-structure/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteFeeStructure(id);
+      res.json({ message: "Fee structure deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting fee structure:", error);
+      res.status(500).json({ message: "Failed to delete fee structure" });
+    }
+  });
+
+  // Calculate fees for an order
+  app.post("/api/calculate-fees", async (req, res) => {
+    try {
+      const { orderAmount, vendorId, subscriptionTier } = req.body;
+      const fees = await storage.calculateOrderFees(orderAmount, vendorId, subscriptionTier);
+      res.json(fees);
+    } catch (error) {
+      console.error("Error calculating fees:", error);
+      res.status(500).json({ message: "Failed to calculate fees" });
     }
   });
 

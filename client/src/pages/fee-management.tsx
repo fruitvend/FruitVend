@@ -1,0 +1,532 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Navigation from "@/components/navigation";
+import Footer from "@/components/footer";
+import { DollarSign, Percent, Settings, Plus, Edit, Trash2, Calculator } from "lucide-react";
+import type { FeeStructure } from "@shared/schema";
+
+export default function FeeManagement() {
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingFee, setEditingFee] = useState<FeeStructure | null>(null);
+  const [feeForm, setFeeForm] = useState({
+    feeType: '',
+    feeName: '',
+    feeRate: '',
+    fixedFee: '',
+    minFee: '',
+    maxFee: '',
+    subscriptionTier: '',
+    description: ''
+  });
+  const [calculatorForm, setCalculatorForm] = useState({
+    orderAmount: '',
+    vendorId: '',
+    subscriptionTier: 'basic'
+  });
+  const [calculatedFees, setCalculatedFees] = useState(null);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: fees = [], isLoading } = useQuery({
+    queryKey: ['/api/fee-structure'],
+  });
+
+  const createFeeMutation = useMutation({
+    mutationFn: async (feeData: any) => {
+      const response = await apiRequest("POST", "/api/fee-structure", feeData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/fee-structure'] });
+      setIsCreateDialogOpen(false);
+      resetForm();
+      toast({
+        title: "Success",
+        description: "Fee structure created successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateFeeMutation = useMutation({
+    mutationFn: async ({ id, feeData }: { id: string; feeData: any }) => {
+      const response = await apiRequest("PUT", `/api/fee-structure/${id}`, feeData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/fee-structure'] });
+      setEditingFee(null);
+      resetForm();
+      toast({
+        title: "Success",
+        description: "Fee structure updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteFeeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/fee-structure/${id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/fee-structure'] });
+      toast({
+        title: "Success",
+        description: "Fee structure deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const calculateFeesMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/calculate-fees", data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setCalculatedFees(data);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetForm = () => {
+    setFeeForm({
+      feeType: '',
+      feeName: '',
+      feeRate: '',
+      fixedFee: '',
+      minFee: '',
+      maxFee: '',
+      subscriptionTier: '',
+      description: ''
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const feeData = {
+      ...feeForm,
+      feeRate: feeForm.feeRate ? parseFloat(feeForm.feeRate) / 100 : null, // Convert percentage to decimal
+      fixedFee: feeForm.fixedFee ? parseFloat(feeForm.fixedFee) : null,
+      minFee: feeForm.minFee ? parseFloat(feeForm.minFee) : null,
+      maxFee: feeForm.maxFee ? parseFloat(feeForm.maxFee) : null,
+      subscriptionTier: feeForm.subscriptionTier || null
+    };
+
+    if (editingFee) {
+      updateFeeMutation.mutate({ id: editingFee.id, feeData });
+    } else {
+      createFeeMutation.mutate(feeData);
+    }
+  };
+
+  const handleEdit = (fee: FeeStructure) => {
+    setEditingFee(fee);
+    setFeeForm({
+      feeType: fee.feeType,
+      feeName: fee.feeName,
+      feeRate: fee.feeRate ? (parseFloat(fee.feeRate) * 100).toString() : '', // Convert decimal to percentage
+      fixedFee: fee.fixedFee || '',
+      minFee: fee.minFee || '',
+      maxFee: fee.maxFee || '',
+      subscriptionTier: fee.subscriptionTier || '',
+      description: fee.description || ''
+    });
+  };
+
+  const handleCalculateFees = () => {
+    calculateFeesMutation.mutate({
+      orderAmount: parseFloat(calculatorForm.orderAmount),
+      vendorId: calculatorForm.vendorId || 'sample-vendor',
+      subscriptionTier: calculatorForm.subscriptionTier
+    });
+  };
+
+  const getFeeTypeColor = (feeType: string) => {
+    switch (feeType) {
+      case 'transaction': return 'bg-blue-100 text-blue-800';
+      case 'listing': return 'bg-green-100 text-green-800';
+      case 'premium_feature': return 'bg-purple-100 text-purple-800';
+      case 'payment_processing': return 'bg-orange-100 text-orange-800';
+      case 'payout': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getTierColor = (tier: string | null) => {
+    if (!tier) return 'bg-gray-100 text-gray-800';
+    switch (tier.toLowerCase()) {
+      case 'basic': return 'bg-slate-100 text-slate-800';
+      case 'professional': return 'bg-blue-100 text-blue-800';
+      case 'premium': return 'bg-yellow-100 text-yellow-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-gray-900 mb-8">Loading...</h1>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-fresh-green to-deep-green py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Fee Structure Management
+          </h1>
+          <p className="text-xl text-gray-700">
+            Configure platform fees, transaction rates, and subscription pricing
+          </p>
+        </div>
+      </section>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Tabs defaultValue="structure" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="structure">Fee Structure</TabsTrigger>
+            <TabsTrigger value="calculator">Fee Calculator</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="structure" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Current Fee Structure</h2>
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-fresh-green hover:bg-deep-green">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Fee
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>{editingFee ? 'Edit Fee Structure' : 'Create Fee Structure'}</DialogTitle>
+                    <DialogDescription>
+                      Configure platform fees and transaction rates
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="feeType">Fee Type</Label>
+                        <Select value={feeForm.feeType} onValueChange={(value) => setFeeForm({ ...feeForm, feeType: value })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select fee type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="transaction">Transaction</SelectItem>
+                            <SelectItem value="listing">Listing</SelectItem>
+                            <SelectItem value="premium_feature">Premium Feature</SelectItem>
+                            <SelectItem value="payment_processing">Payment Processing</SelectItem>
+                            <SelectItem value="payout">Payout</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="feeName">Fee Name</Label>
+                        <Input
+                          id="feeName"
+                          value={feeForm.feeName}
+                          onChange={(e) => setFeeForm({ ...feeForm, feeName: e.target.value })}
+                          placeholder="e.g., Basic Transaction Fee"
+                          required
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="feeRate">Fee Rate (%)</Label>
+                        <Input
+                          id="feeRate"
+                          type="number"
+                          step="0.01"
+                          value={feeForm.feeRate}
+                          onChange={(e) => setFeeForm({ ...feeForm, feeRate: e.target.value })}
+                          placeholder="2.99"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="fixedFee">Fixed Fee ($)</Label>
+                        <Input
+                          id="fixedFee"
+                          type="number"
+                          step="0.01"
+                          value={feeForm.fixedFee}
+                          onChange={(e) => setFeeForm({ ...feeForm, fixedFee: e.target.value })}
+                          placeholder="0.30"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="minFee">Minimum Fee ($)</Label>
+                        <Input
+                          id="minFee"
+                          type="number"
+                          step="0.01"
+                          value={feeForm.minFee}
+                          onChange={(e) => setFeeForm({ ...feeForm, minFee: e.target.value })}
+                          placeholder="0.30"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="maxFee">Maximum Fee ($)</Label>
+                        <Input
+                          id="maxFee"
+                          type="number"
+                          step="0.01"
+                          value={feeForm.maxFee}
+                          onChange={(e) => setFeeForm({ ...feeForm, maxFee: e.target.value })}
+                          placeholder="25.00"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="subscriptionTier">Subscription Tier</Label>
+                      <Select value={feeForm.subscriptionTier} onValueChange={(value) => setFeeForm({ ...feeForm, subscriptionTier: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All tiers" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All tiers</SelectItem>
+                          <SelectItem value="basic">Basic</SelectItem>
+                          <SelectItem value="professional">Professional</SelectItem>
+                          <SelectItem value="premium">Premium</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        value={feeForm.description}
+                        onChange={(e) => setFeeForm({ ...feeForm, description: e.target.value })}
+                        placeholder="Describe when this fee applies"
+                      />
+                    </div>
+
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => {
+                        setIsCreateDialogOpen(false);
+                        setEditingFee(null);
+                        resetForm();
+                      }}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={createFeeMutation.isPending || updateFeeMutation.isPending}>
+                        {editingFee ? 'Update' : 'Create'} Fee
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            <div className="grid gap-4">
+              {fees.map((fee: FeeStructure) => (
+                <Card key={fee.id}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          {fee.feeType === 'transaction' && <DollarSign className="h-5 w-5" />}
+                          {fee.feeType === 'listing' && <Settings className="h-5 w-5" />}
+                          {fee.feeType === 'premium_feature' && <Settings className="h-5 w-5" />}
+                          {fee.feeType === 'payment_processing' && <Percent className="h-5 w-5" />}
+                          {fee.feeType === 'payout' && <DollarSign className="h-5 w-5" />}
+                          {fee.feeName}
+                        </CardTitle>
+                        <CardDescription>{fee.description}</CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getFeeTypeColor(fee.feeType)}>
+                          {fee.feeType.replace('_', ' ')}
+                        </Badge>
+                        {fee.subscriptionTier && (
+                          <Badge className={getTierColor(fee.subscriptionTier)}>
+                            {fee.subscriptionTier}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        {fee.feeRate && (
+                          <p className="text-sm text-gray-600">
+                            Rate: {(parseFloat(fee.feeRate) * 100).toFixed(2)}%
+                          </p>
+                        )}
+                        {fee.fixedFee && (
+                          <p className="text-sm text-gray-600">
+                            Fixed: ${fee.fixedFee}
+                          </p>
+                        )}
+                        {fee.minFee && (
+                          <p className="text-sm text-gray-600">
+                            Min: ${fee.minFee}
+                          </p>
+                        )}
+                        {fee.maxFee && (
+                          <p className="text-sm text-gray-600">
+                            Max: ${fee.maxFee}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            handleEdit(fee);
+                            setIsCreateDialogOpen(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => deleteFeeMutation.mutate(fee.id)}
+                          disabled={deleteFeeMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="calculator" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calculator className="h-5 w-5" />
+                  Fee Calculator
+                </CardTitle>
+                <CardDescription>
+                  Calculate fees for different order amounts and subscription tiers
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="orderAmount">Order Amount ($)</Label>
+                    <Input
+                      id="orderAmount"
+                      type="number"
+                      step="0.01"
+                      value={calculatorForm.orderAmount}
+                      onChange={(e) => setCalculatorForm({ ...calculatorForm, orderAmount: e.target.value })}
+                      placeholder="100.00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="tier">Subscription Tier</Label>
+                    <Select value={calculatorForm.subscriptionTier} onValueChange={(value) => setCalculatorForm({ ...calculatorForm, subscriptionTier: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="basic">Basic</SelectItem>
+                        <SelectItem value="professional">Professional</SelectItem>
+                        <SelectItem value="premium">Premium</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-end">
+                    <Button onClick={handleCalculateFees} disabled={calculateFeesMutation.isPending}>
+                      Calculate Fees
+                    </Button>
+                  </div>
+                </div>
+
+                {calculatedFees && (
+                  <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                    <h3 className="font-semibold text-lg mb-3">Fee Breakdown</h3>
+                    <div className="space-y-2">
+                      {(calculatedFees as any).feeBreakdown.map((fee: any, index: number) => (
+                        <div key={index} className="flex justify-between items-center">
+                          <span className="text-sm text-gray-600">{fee.name}</span>
+                          <span className="font-medium">${fee.amount.toFixed(2)}</span>
+                        </div>
+                      ))}
+                      <div className="border-t pt-2 mt-2 flex justify-between items-center font-semibold">
+                        <span>Total Fees</span>
+                        <span>${(calculatedFees as any).totalFees.toFixed(2)}</span>
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        Subscription Tier: {(calculatedFees as any).subscriptionTier}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <Footer />
+    </div>
+  );
+}
