@@ -1,0 +1,498 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import Navigation from "@/components/navigation";
+import Footer from "@/components/footer";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Package, ArrowLeft, Upload, Calendar, DollarSign } from "lucide-react";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+
+// Product form schema
+const productFormSchema = z.object({
+  name: z.string().min(1, "Product name is required").max(100, "Name must be less than 100 characters"),
+  description: z.string().max(500, "Description must be less than 500 characters").optional(),
+  price: z.string().min(1, "Price is required").refine((val) => !isNaN(Number(val)) && Number(val) > 0, "Price must be a positive number"),
+  unit: z.string().min(1, "Unit is required"),
+  stockQuantity: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "Stock quantity must be a non-negative number"),
+  categoryId: z.string().min(1, "Category is required"),
+  isOrganic: z.boolean().default(false),
+  isInSeason: z.boolean().default(true),
+  imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  availableFrom: z.string().optional(),
+  availableUntil: z.string().optional(),
+});
+
+type ProductFormData = z.infer<typeof productFormSchema>;
+
+export default function AddProduct() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Handle unauthorized errors at page level
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  // Get categories for the dropdown
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    queryKey: ["/api/categories"],
+    enabled: isAuthenticated,
+  });
+
+  // Get user's vendor information
+  const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
+    queryKey: ["/api/vendors"],
+    enabled: isAuthenticated,
+  });
+
+  const userVendor = vendors?.find((vendor: any) => vendor.userId === user?.id);
+
+  const form = useForm<ProductFormData>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      price: "",
+      unit: "per lb",
+      stockQuantity: "0",
+      categoryId: "",
+      isOrganic: false,
+      isInSeason: true,
+      imageUrl: "",
+      availableFrom: "",
+      availableUntil: "",
+    },
+  });
+
+  const createProductMutation = useMutation({
+    mutationFn: async (data: ProductFormData) => {
+      if (!userVendor) {
+        throw new Error("You must be registered as a vendor to add products");
+      }
+
+      const productData = {
+        ...data,
+        vendorId: userVendor.id,
+        price: Number(data.price),
+        stockQuantity: Number(data.stockQuantity),
+        availableFrom: data.availableFrom ? new Date(data.availableFrom).toISOString() : null,
+        availableUntil: data.availableUntil ? new Date(data.availableUntil).toISOString() : null,
+        imageUrl: data.imageUrl || null,
+      };
+
+      return await apiRequest("POST", "/api/products", productData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Product Added Successfully",
+        description: "Your product has been added to the marketplace",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setLocation("/vendor-dashboard");
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
+      toast({
+        title: "Error Adding Product",
+        description: error.message || "Failed to add product. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: ProductFormData) => {
+    createProductMutation.mutate(data);
+  };
+
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-gray-900 mb-8">Loading...</h1>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!userVendor) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <Card>
+            <CardContent className="p-8 text-center">
+              <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Vendor Registration Required</h2>
+              <p className="text-gray-600 mb-6">
+                You need to register as a vendor before you can add products to the marketplace.
+              </p>
+              <Button 
+                onClick={() => setLocation("/vendor-registration")}
+                className="bg-fresh-green hover:bg-deep-green"
+              >
+                Register as Vendor
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      
+      {/* Header */}
+      <section className="bg-gradient-to-r from-fresh-green to-deep-green py-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center space-x-4 mb-6">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation("/vendor-dashboard")}
+              className="text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </div>
+          <div className="text-center">
+            <h1 className="text-4xl font-bold text-white mb-4">Add New Product</h1>
+            <p className="text-xl text-green-100">
+              Add fresh products to your marketplace inventory
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Form Section */}
+      <section className="py-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Package className="h-6 w-6 text-fresh-green" />
+                <span>Product Information</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  {/* Basic Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Product Name *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., Fresh Red Apples" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="categoryId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Category *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {categoriesLoading ? (
+                                <SelectItem value="loading" disabled>Loading categories...</SelectItem>
+                              ) : categories.length > 0 ? (
+                                categories.map((category: any) => (
+                                  <SelectItem key={category.id} value={category.id}>
+                                    {category.name}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem value="none" disabled>No categories available</SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Describe your product, its quality, origin, and any special features..."
+                            className="min-h-[100px]"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Pricing and Stock */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center space-x-1">
+                            <DollarSign className="h-4 w-4" />
+                            <span>Price *</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              step="0.01" 
+                              min="0"
+                              placeholder="9.99" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="unit"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Unit *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="per lb">per lb</SelectItem>
+                              <SelectItem value="per kg">per kg</SelectItem>
+                              <SelectItem value="per basket">per basket</SelectItem>
+                              <SelectItem value="per box">per box</SelectItem>
+                              <SelectItem value="per bag">per bag</SelectItem>
+                              <SelectItem value="per piece">per piece</SelectItem>
+                              <SelectItem value="per dozen">per dozen</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="stockQuantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Stock Quantity</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              min="0"
+                              placeholder="50" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Image */}
+                  <FormField
+                    control={form.control}
+                    name="imageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center space-x-1">
+                          <Upload className="h-4 w-4" />
+                          <span>Product Image URL</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="url"
+                            placeholder="https://example.com/product-image.jpg" 
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Product Properties */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="isOrganic"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Organic Product</FormLabel>
+                            <div className="text-sm text-gray-600">
+                              Is this product organically grown?
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="isInSeason"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">In Season</FormLabel>
+                            <div className="text-sm text-gray-600">
+                              Is this product currently in season?
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Availability Dates */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="availableFrom"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center space-x-1">
+                            <Calendar className="h-4 w-4" />
+                            <span>Available From</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="date"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="availableUntil"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center space-x-1">
+                            <Calendar className="h-4 w-4" />
+                            <span>Available Until</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="date"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="flex justify-end space-x-4 pt-6">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setLocation("/vendor-dashboard")}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={createProductMutation.isPending}
+                      className="bg-fresh-green hover:bg-deep-green"
+                    >
+                      {createProductMutation.isPending ? "Adding Product..." : "Add Product"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}

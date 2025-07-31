@@ -169,10 +169,12 @@ export default function VendorDashboard() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>Inventory Management</CardTitle>
-                  <Button size="sm" className="bg-fresh-green hover:bg-deep-green">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add Product
-                  </Button>
+                  <Link href="/add-product">
+                    <Button size="sm" className="bg-fresh-green hover:bg-deep-green">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Product
+                    </Button>
+                  </Link>
                 </div>
               </CardHeader>
               <CardContent>
@@ -184,10 +186,12 @@ export default function VendorDashboard() {
                   <p className="text-gray-600 mb-4">
                     Start by adding your first fruit product to your inventory
                   </p>
-                  <Button className="bg-fresh-green hover:bg-deep-green">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Your First Product
-                  </Button>
+                  <Link href="/add-product">
+                    <Button className="bg-fresh-green hover:bg-deep-green">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Your First Product
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
