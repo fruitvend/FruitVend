@@ -41,11 +41,28 @@ export default function VendorSupport() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would submit to a support ticket system
+    // Create mailto link for support email
+    const subject = encodeURIComponent(`[${supportForm.category.toUpperCase()}] ${supportForm.subject}`);
+    const body = encodeURIComponent(`
+Name: ${supportForm.name}
+Email: ${supportForm.email}
+Priority: ${supportForm.priority}
+Category: ${supportForm.category}
+
+Message:
+${supportForm.message}
+
+---
+Sent from FruitVend Vendor Support Form
+    `);
+    
+    window.location.href = `mailto:fruitvend123@gmail.com?subject=${subject}&body=${body}`;
+    
     toast({
-      title: "Support Request Submitted",
-      description: "We'll respond within 24 hours. Check your email for updates.",
+      title: "Support Email Created",
+      description: "Your email client will open with the support request. Send it to complete your request.",
     });
+    
     setSupportForm({
       name: "",
       email: "",
@@ -75,7 +92,7 @@ export default function VendorSupport() {
     },
     {
       question: "How do I handle customer disputes?",
-      answer: "Contact our support team immediately at support@fruitvend.com. We'll help mediate and resolve issues fairly for both parties."
+      answer: "Contact our support team immediately at fruitvend123@gmail.com. We'll help mediate and resolve issues fairly for both parties."
     },
     {
       question: "What if I need to cancel or modify an order?",
@@ -115,7 +132,7 @@ export default function VendorSupport() {
       title: "Phone Support",
       description: "Speak directly with our vendor specialists",
       availability: "Mon-Fri 10AM-5PM EST",
-      action: "Call (555) 123-4567",
+      action: "Call (555) 789-0123",
       bgColor: "bg-orange-50",
       iconColor: "text-orange-600"
     }
@@ -138,7 +155,11 @@ export default function VendorSupport() {
             <Button className="bg-white text-fresh-green hover:bg-gray-50">
               Browse Help Articles
             </Button>
-            <Button variant="outline" className="border-white text-gray-900 hover:bg-white/10">
+            <Button 
+              variant="outline" 
+              className="border-white text-gray-900 hover:bg-white/10"
+              onClick={() => window.location.href = "mailto:fruitvend123@gmail.com?subject=Vendor Support Request"}
+            >
               Contact Support
             </Button>
           </div>
@@ -210,7 +231,21 @@ export default function VendorSupport() {
                       <Clock className="h-4 w-4 mr-1" />
                       {channel.availability}
                     </div>
-                    <Button className="w-full bg-fresh-green hover:bg-deep-green">
+                    <Button 
+                      className="w-full bg-fresh-green hover:bg-deep-green"
+                      onClick={() => {
+                        if (channel.title === "Email Support") {
+                          window.location.href = "mailto:fruitvend123@gmail.com?subject=Vendor Support Request";
+                        } else if (channel.title === "Phone Support") {
+                          window.location.href = "tel:+15557890123";
+                        } else {
+                          toast({
+                            title: "Live Chat",
+                            description: "Live chat will be available soon. Please use email or phone support for now.",
+                          });
+                        }
+                      }}
+                    >
                       {channel.action}
                     </Button>
                   </CardContent>
