@@ -47,6 +47,7 @@ export interface IStorage {
   // Vendor operations
   createVendor(vendor: InsertVendor): Promise<Vendor>;
   getVendor(id: string): Promise<Vendor | undefined>;
+  getVendorByUserId(userId: string): Promise<Vendor | undefined>;
   getVendorsByLocation(latitude: number, longitude: number, radius: number): Promise<Vendor[]>;
   getAllVendors(): Promise<Vendor[]>;
   updateVendor(id: string, vendor: Partial<InsertVendor>): Promise<Vendor>;
@@ -143,6 +144,11 @@ export class DatabaseStorage implements IStorage {
 
   async getVendor(id: string): Promise<Vendor | undefined> {
     const [vendor] = await db.select().from(vendors).where(eq(vendors.id, id));
+    return vendor;
+  }
+
+  async getVendorByUserId(userId: string): Promise<Vendor | undefined> {
+    const [vendor] = await db.select().from(vendors).where(eq(vendors.userId, userId));
     return vendor;
   }
 

@@ -70,6 +70,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/vendors/by-user/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const vendor = await storage.getVendorByUserId(userId);
+      res.json(vendor);
+    } catch (error) {
+      console.error("Error fetching vendor by user:", error);
+      res.status(500).json({ message: "Failed to fetch vendor" });
+    }
+  });
+
   app.post('/api/vendors', isAuthenticated, async (req: any, res) => {
     try {
       const vendorData = insertVendorSchema.parse({

@@ -112,7 +112,7 @@ export default function Footer() {
             <h3 className="font-semibold text-lg mb-4">For Vendors</h3>
             <ul className="space-y-2">
               <li>
-                <a href="/vendor-dashboard" className="text-gray-300 hover:text-fresh-green transition-colors">
+                <a href="/vendor-registration" className="text-gray-300 hover:text-fresh-green transition-colors">
                   Join as Vendor
                 </a>
               </li>

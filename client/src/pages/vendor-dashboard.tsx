@@ -58,12 +58,14 @@ export default function VendorDashboard() {
             <p className="text-xl text-green-100 mb-6">
               Manage your fruit business with our comprehensive vendor tools
             </p>
-            <Button 
-              size="lg"
-              className="bg-fruit-orange hover:bg-fruit-orange/90 text-white"
-            >
-              Join as a Vendor
-            </Button>
+            <Link href="/vendor-registration">
+              <Button 
+                size="lg"
+                className="bg-fruit-orange hover:bg-fruit-orange/90 text-white"
+              >
+                Join as a Vendor
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

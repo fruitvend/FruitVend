@@ -13,6 +13,7 @@ import Orders from "@/pages/orders";
 import VendorDashboard from "@/pages/vendor-dashboard";
 import Subscription from "@/pages/subscription";
 import FeeManagement from "@/pages/fee-management";
+import VendorRegistration from "@/pages/vendor-registration";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -30,6 +31,7 @@ function Router() {
           <Route path="/vendor-dashboard" component={VendorDashboard} />
           <Route path="/subscription" component={Subscription} />
           <Route path="/fee-management" component={FeeManagement} />
+          <Route path="/vendor-registration" component={VendorRegistration} />
         </>
       )}
       <Route component={NotFound} />
