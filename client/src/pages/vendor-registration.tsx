@@ -22,7 +22,7 @@ import { Leaf, MapPin, Clock, Truck, Star, DollarSign, Shield, CheckCircle } fro
 import { isUnauthorizedError } from "@/lib/authUtils";
 
 const vendorRegistrationSchema = insertVendorSchema.extend({
-  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+  phone: z.string().min(10, "Phone number must be at least 10 digits"),
   businessName: z.string().min(2, "Business name must be at least 2 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   address: z.string().min(5, "Address must be at least 5 characters"),
@@ -65,7 +65,7 @@ export default function VendorRegistration() {
       businessName: "",
       description: "",
       address: "",
-      phoneNumber: "",
+      phone: "",
       latitude: 0,
       longitude: 0,
       isActive: true,
@@ -292,7 +292,7 @@ export default function VendorRegistration() {
 
                     <FormField
                       control={form.control}
-                      name="phoneNumber"
+                      name="phone"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Phone Number</FormLabel>
