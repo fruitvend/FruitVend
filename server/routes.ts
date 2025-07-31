@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import Stripe from "stripe";
@@ -496,5 +497,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+
+  // Setup WebSocket server for live chat
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  // Store active connections
+  const chatConnections = new Map<string, { 
+    ws: WebSocket, 
+    userId: string, 
+    userName: string, 
+    type: string 
+  }>();
+
+  wss.on('connection', (ws: WebSocket) => {
+    console.log('New WebSocket connection');
+
+    ws.on('message', async (message: Buffer) => {
+      try {
+        const data = JSON.parse(message.toString());
+        
+        switch (data.type) {
+          case 'join':
+            // Register user connection
+            const connectionId = `${data.userId}-${Date.now()}`;
+            chatConnections.set(connectionId, {
+              ws,
+              userId: data.userId,
+              userName: data.userName,
+              type: data.recipientType || 'customer'
+            });
+
+            // Notify user they've joined
+            ws.send(JSON.stringify({
+              type: 'user_joined',
+              recipientName: data.recipientType === 'support' ? 'Support Team' : 'Vendor'
+            }));
+
+            // Store connection ID for this websocket
+            (ws as any).connectionId = connectionId;
+            break;
+
+          case 'message':
+            // Broadcast message to relevant participants
+            const messageId = Date.now().toString();
+            const messageData = {
+              type: 'message',
+              id: messageId,
+              senderId: data.senderId,
+              senderName: data.senderName,
+              senderType: data.senderType,
+              message: data.message,
+              timestamp: data.timestamp
+            };
+
+            // Send to all connections (in a real app, you'd filter by chat room)
+            chatConnections.forEach((connection) => {
+              if (connection.ws.readyState === WebSocket.OPEN) {
+                connection.ws.send(JSON.stringify(messageData));
+              }
+            });
+            break;
+
+          case 'typing':
+            // Broadcast typing indicator
+            const typingData = {
+              type: 'typing',
+              senderId: data.senderId,
+              isTyping: data.isTyping
+            };
+
+            chatConnections.forEach((connection) => {
+              if (connection.ws.readyState === WebSocket.OPEN && connection.userId !== data.senderId) {
+                connection.ws.send(JSON.stringify(typingData));
+              }
+            });
+            break;
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        ws.send(JSON.stringify({
+          type: 'error',
+          message: 'Failed to process message'
+        }));
+      }
+    });
+
+    ws.on('close', () => {
+      // Remove connection when client disconnects
+      const connectionId = (ws as any).connectionId;
+      if (connectionId) {
+        chatConnections.delete(connectionId);
+      }
+      console.log('WebSocket connection closed');
+    });
+
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+    });
+  });
+
   return httpServer;
 }

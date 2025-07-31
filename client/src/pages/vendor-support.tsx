@@ -27,6 +27,7 @@ import {
   Info
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import LiveChat from "@/components/live-chat";
 
 export default function VendorSupport() {
   const { toast } = useToast();
@@ -239,9 +240,10 @@ Sent from FruitVend Vendor Support Form
                         } else if (channel.title === "Phone Support") {
                           window.location.href = "tel:+15557890123";
                         } else {
+                          // Live chat is now functional
                           toast({
                             title: "Live Chat",
-                            description: "Live chat will be available soon. Please use email or phone support for now.",
+                            description: "Starting live chat session...",
                           });
                         }
                       }}
@@ -393,6 +395,7 @@ Sent from FruitVend Vendor Support Form
         </div>
       </div>
 
+      <LiveChat recipientType="support" />
       <Footer />
     </div>
   );

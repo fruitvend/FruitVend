@@ -5,6 +5,7 @@ import MapAndVendors from "@/components/map-vendors";
 import FeaturedProducts from "@/components/featured-products";
 import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
+import LiveChat from "@/components/live-chat";
 
 export default function Marketplace() {
   return (
@@ -16,6 +17,7 @@ export default function Marketplace() {
       <FeaturedProducts />
       <Footer />
       <CartSidebar />
+      <LiveChat recipientType="support" />
     </div>
   );
 }
