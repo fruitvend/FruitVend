@@ -20,6 +20,7 @@ import { insertVendorSchema } from "@shared/schema";
 import { z } from "zod";
 import { Leaf, MapPin, Clock, Truck, Star, DollarSign, Shield, CheckCircle } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { AddressAutocomplete } from "@/components/address-autocomplete";
 
 const vendorRegistrationSchema = insertVendorSchema.extend({
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
@@ -66,8 +67,8 @@ export default function VendorRegistration() {
       description: "",
       address: "",
       phone: "",
-      latitude: 0,
-      longitude: 0,
+      latitude: "0",
+      longitude: "0",
       isActive: true,
       deliveryAvailable: false,
       pickupAvailable: true,
@@ -316,10 +317,18 @@ export default function VendorRegistration() {
                         <FormItem>
                           <FormLabel>Business Address</FormLabel>
                           <FormControl>
-                            <Input placeholder="123 Farm Road, City, State 12345" {...field} />
+                            <AddressAutocomplete
+                              value={field.value || ""}
+                              onChange={field.onChange}
+                              onLocationSelect={(lat, lng) => {
+                                form.setValue("latitude", lat.toString());
+                                form.setValue("longitude", lng.toString());
+                              }}
+                              placeholder="Start typing your business address..."
+                            />
                           </FormControl>
                           <FormDescription>
-                            This will be used to help customers find you
+                            Start typing to see address suggestions. This helps customers find you accurately.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -338,7 +347,7 @@ export default function VendorRegistration() {
                         <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                           <FormControl>
                             <Checkbox
-                              checked={field.value}
+                              checked={field.value || false}
                               onCheckedChange={field.onChange}
                             />
                           </FormControl>
@@ -361,7 +370,7 @@ export default function VendorRegistration() {
                         <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                           <FormControl>
                             <Checkbox
-                              checked={field.value}
+                              checked={field.value || false}
                               onCheckedChange={field.onChange}
                             />
                           </FormControl>
@@ -384,7 +393,7 @@ export default function VendorRegistration() {
                       <Checkbox
                         id="terms"
                         checked={agreedToTerms}
-                        onCheckedChange={setAgreedToTerms}
+                        onCheckedChange={(checked) => setAgreedToTerms(checked === true)}
                       />
                       <div className="grid gap-1.5 leading-none">
                         <label
