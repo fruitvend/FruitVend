@@ -90,7 +90,7 @@ export default function TeamWorkspace() {
 
           {teamsLoading ? (
             <div className="text-center py-8">
-              <p className="text-black font-medium">Loading your teams...</p>
+              <p className="text-gray-600 dark:text-gray-400">Loading your teams...</p>
             </div>
           ) : !teams || teams.length === 0 ? (
             <div className="text-center py-16">
@@ -98,7 +98,7 @@ export default function TeamWorkspace() {
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 No teams yet
               </h3>
-              <p className="text-black font-medium mb-6">
+              <p className="text-gray-600 dark:text-gray-400 mb-6">
                 Create your first team to start collaborating on fruit orders
               </p>
               <Button className="bg-fresh-green hover:bg-deep-green">

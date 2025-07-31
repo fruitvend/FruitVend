@@ -8,6 +8,21 @@ FruitVend is a modern web application that connects consumers with local fruit g
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### January 31, 2025
+- ✅ **Subscription System Complete**: Added comprehensive subscription plans (Basic $19.99, Professional $49.99, Premium $99.99) with Stripe integration
+- ✅ **Database Schema Extended**: Added subscription_plans and vendor_subscriptions tables with full relations
+- ✅ **Subscription Frontend**: Built complete subscription page with payment processing using Stripe Elements
+- ✅ **Vendor Dashboard Enhanced**: Added subscription status display with upgrade options
+- ✅ **Text Visibility Fixed**: Updated color scheme across vendors, team workspace, and orders pages to ensure proper text visibility using `text-gray-600 dark:text-gray-400` instead of problematic `text-black font-medium`
+
+### System Features
+- **Subscription Tiers**: Three plans with different feature sets (basic listings, priority placement, analytics, bulk upload)
+- **Stripe Integration**: Full payment processing with customer management and subscription lifecycle
+- **Database**: PostgreSQL with proper subscription tracking and vendor association
+- **UI/UX**: Professional subscription cards with feature comparisons and clear upgrade paths
+
 ## System Architecture
 
 ### Frontend Architecture
