@@ -30,8 +30,8 @@ export default function Landing() {
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center mb-16">
-          <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 drop-shadow-lg">
-            <span style={{ textShadow: '2px 2px 0px black, -2px -2px 0px black, 2px -2px 0px black, -2px 2px 0px black' }}>
+          <h1 className="text-5xl lg:text-6xl font-bold mb-6 drop-shadow-lg">
+            <span className="text-fresh-green" style={{ textShadow: '2px 2px 0px black, -2px -2px 0px black, 2px -2px 0px black, -2px 2px 0px black' }}>
               Fresh Fruits from
             </span>
             <span className="text-fruit-yellow block drop-shadow-lg">Local Growers</span>
