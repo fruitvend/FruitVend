@@ -10,6 +10,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### February 1, 2025
+- ✅ **Landing Page Enhanced**: Restored simplified green-themed landing page with improved text readability using drop shadows and better contrast
+- ✅ **Main Page Color Scheme**: Transformed home page with vibrant gradient backgrounds flowing from green to orange tones
+- ✅ **Navigation Enhancement**: Added backdrop blur effects and improved visual hierarchy across all pages
+- ✅ **Design Consistency**: Maintained cohesive fruit marketplace theme while ensuring excellent text visibility
+
 ### January 31, 2025
 - ✅ **Live Chat System Complete**: Implemented fully functional real-time chat using WebSocket technology for instant customer-support communication
 - ✅ **WebSocket Integration**: Added WebSocket server for real-time messaging with typing indicators, connection status, and message delivery
