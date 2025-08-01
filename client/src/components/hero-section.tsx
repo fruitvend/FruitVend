@@ -39,7 +39,7 @@ export default function HeroSection() {
           {/* Search Bar */}
           <div className="max-w-4xl mx-auto">
             <div className="bg-white rounded-xl shadow-lg p-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="relative">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     What are you looking for?
@@ -80,15 +80,17 @@ export default function HeroSection() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="relative flex items-end">
+                  <Button 
+                    onClick={handleSearch}
+                    className="w-full bg-fresh-green hover:bg-deep-green text-white font-semibold py-3 px-6 h-11"
+                    size="lg"
+                  >
+                    <Search className="h-4 w-4 mr-2" />
+                    Search
+                  </Button>
+                </div>
               </div>
-              <Button 
-                onClick={handleSearch}
-                className="w-full mt-4 bg-fresh-green hover:bg-deep-green text-white font-semibold py-3 px-6"
-                size="lg"
-              >
-                <Search className="h-4 w-4 mr-2" />
-                Find Fresh Fruits
-              </Button>
             </div>
           </div>
         </div>

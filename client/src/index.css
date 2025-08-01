@@ -31,6 +31,8 @@
   --fruit-yellow: hsl(45, 93%, 47%);
   --fruit-red: hsl(0, 91%, 71%);
   --fruit-purple: hsl(262, 83%, 58%);
+  --accent-lime: hsl(75, 85%, 60%);
+  --accent-peach: hsl(28, 100%, 74%);
 }
 
 .dark {
@@ -141,5 +143,25 @@
   
   .hover\:border-fresh-green:hover {
     border-color: var(--fresh-green);
+  }
+  
+  .text-accent-lime {
+    color: var(--accent-lime);
+  }
+  
+  .text-accent-peach {
+    color: var(--accent-peach);
+  }
+  
+  .bg-accent-lime {
+    background-color: var(--accent-lime);
+  }
+  
+  .bg-accent-peach {
+    background-color: var(--accent-peach);
+  }
+  
+  .border-accent-lime {
+    border-color: var(--accent-lime);
   }
 }
