@@ -14,8 +14,8 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <Apple className="h-8 w-8 text-green-100 mr-2" />
-              <span className="text-xl font-bold text-green-100">FruitVend</span>
+              <Apple className="h-8 w-8 text-white mr-2" />
+              <span className="text-xl font-bold text-white">FruitVend</span>
             </div>
             <Button 
               onClick={handleLogin}
@@ -30,11 +30,11 @@ export default function Landing() {
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center mb-16">
-          <h1 className="text-5xl lg:text-6xl font-bold text-green-100 mb-6 drop-shadow-lg">
+          <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 drop-shadow-lg">
             Fresh Fruits from 
-            <span className="text-green-200 block drop-shadow-lg">Local Growers</span>
+            <span className="text-fruit-yellow block drop-shadow-lg">Local Growers</span>
           </h1>
-          <p className="text-xl text-green-100 mb-8 max-w-3xl mx-auto drop-shadow-md">
+          <p className="text-xl text-white mb-8 max-w-3xl mx-auto drop-shadow-md">
             Discover the freshest fruits from local growers and vendors in your area. 
             Support your community while enjoying the best seasonal produce.
           </p>
@@ -49,49 +49,49 @@ export default function Landing() {
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-green-100 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
-              <MapPin className="h-12 w-12 text-green-200 mb-4" />
-              <CardTitle className="text-green-100 font-semibold drop-shadow-md">Find Local Vendors</CardTitle>
+              <MapPin className="h-12 w-12 text-fruit-yellow mb-4" />
+              <CardTitle className="text-white font-semibold drop-shadow-md">Find Local Vendors</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-green-100 drop-shadow-sm">
+              <p className="text-white drop-shadow-sm">
                 Discover fruit growers and vendors near you with our location-based search.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-green-100 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
-              <ShoppingCart className="h-12 w-12 text-green-200 mb-4" />
-              <CardTitle className="text-green-100 font-semibold drop-shadow-md">Easy Ordering</CardTitle>
+              <ShoppingCart className="h-12 w-12 text-fruit-orange mb-4" />
+              <CardTitle className="text-white font-semibold drop-shadow-md">Easy Ordering</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-green-100 drop-shadow-sm">
+              <p className="text-white drop-shadow-sm">
                 Browse fresh produce and place orders with simple pickup or delivery options.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-green-100 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
-              <Users className="h-12 w-12 text-green-200 mb-4" />
-              <CardTitle className="text-green-100 font-semibold drop-shadow-md">Team Collaboration</CardTitle>
+              <Users className="h-12 w-12 text-fruit-purple mb-4" />
+              <CardTitle className="text-white font-semibold drop-shadow-md">Team Collaboration</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-green-100 drop-shadow-sm">
+              <p className="text-white drop-shadow-sm">
                 Plan group orders with family, office, or community teams for bulk savings.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-green-100 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
-              <Apple className="h-12 w-12 text-green-200 mb-4" />
-              <CardTitle className="text-green-100 font-semibold drop-shadow-md">Fresh Quality</CardTitle>
+              <Apple className="h-12 w-12 text-fruit-red mb-4" />
+              <CardTitle className="text-white font-semibold drop-shadow-md">Fresh Quality</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-green-100 drop-shadow-sm">
+              <p className="text-white drop-shadow-sm">
                 Support local agriculture and enjoy the freshest seasonal fruits available.
               </p>
             </CardContent>
@@ -100,10 +100,10 @@ export default function Landing() {
 
         {/* Call to Action */}
         <div className="text-center mt-16">
-          <h2 className="text-3xl font-bold text-green-100 mb-4 drop-shadow-lg">
+          <h2 className="text-3xl font-bold text-white mb-4 drop-shadow-lg">
             Ready to taste the difference?
           </h2>
-          <p className="text-lg text-green-100 mb-8 drop-shadow-md">
+          <p className="text-lg text-white mb-8 drop-shadow-md">
             Join thousands of satisfied customers supporting local growers.
           </p>
           <Button 
