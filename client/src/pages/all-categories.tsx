@@ -65,7 +65,7 @@ export default function AllCategories() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-gradient-to-br from-fresh-green/5 via-white to-orange-50/30">
       <Navigation />
       
       {/* Header */}
@@ -83,10 +83,10 @@ export default function AllCategories() {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-lg">
+            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
               All Categories
             </h1>
-            <p className="text-xl text-white drop-shadow-md">
+            <p className="text-xl text-green-100/90">
               Browse all {categories?.length || 0} produce categories
             </p>
           </div>
@@ -99,13 +99,13 @@ export default function AllCategories() {
           {/* Search Bar */}
           <div className="max-w-md mx-auto mb-8">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-600 h-4 w-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 type="text"
                 placeholder="Search categories..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 border-2 border-green-100 focus:border-fresh-green shadow-sm text-black font-medium placeholder:text-gray-700"
+                className="pl-10 border-2 border-green-100 focus:border-fresh-green shadow-sm"
               />
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function AllCategories() {
           {isLoading ? (
             <div className="text-center py-12">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
-              <p className="text-black mt-4 font-bold">Loading categories...</p>
+              <p className="text-gray-600 mt-4">Loading categories...</p>
             </div>
           ) : filteredCategories.length > 0 ? (
             <>
@@ -124,23 +124,23 @@ export default function AllCategories() {
                   return (
                     <Card
                       key={category.id}
-                      className="group cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border-2 border-gray-200 hover:border-fresh-green bg-white"
+                      className="group cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border-2 border-gray-100 hover:border-fresh-green/30 bg-white/80 backdrop-blur-sm"
                       onClick={() => handleCategoryClick(category.id)}
                     >
                       <CardContent className="p-4 text-center">
-                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-md`}>
+                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
                           <div className="text-2xl">
                             {category.icon || '🍎'}
                           </div>
                         </div>
-                        <h3 className="font-bold text-black text-sm mb-1 leading-tight">
+                        <h3 className="font-semibold text-gray-800 text-sm mb-1 leading-tight">
                           {category.name}
                         </h3>
-                        <p className="text-xs text-gray-800 font-bold mb-2">
+                        <p className="text-xs text-fresh-green font-medium mb-2">
                           {category.vendorCount || 0} vendors
                         </p>
                         {category.description && (
-                          <p className="text-xs text-gray-900 line-clamp-2 leading-relaxed font-medium">
+                          <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
                             {category.description}
                           </p>
                         )}
@@ -151,8 +151,8 @@ export default function AllCategories() {
               </div>
               
               {searchTerm && (
-                <div className="text-center mt-8 bg-fresh-green/10 py-4 px-6 rounded-lg border border-fresh-green/30">
-                  <p className="text-black font-bold">
+                <div className="text-center mt-8 bg-gradient-to-r from-fresh-green/10 to-orange-100/50 py-4 px-6 rounded-lg">
+                  <p className="text-gray-700 font-medium">
                     Showing {filteredCategories.length} of {categories?.length || 0} categories
                   </p>
                 </div>
@@ -160,15 +160,15 @@ export default function AllCategories() {
             </>
           ) : searchTerm ? (
             <div className="text-center py-12">
-              <div className="bg-gray-50 rounded-lg p-8 border border-gray-300">
-                <p className="text-black text-lg font-bold">No categories found matching "{searchTerm}"</p>
-                <p className="text-gray-900 text-sm mt-2 font-medium">Try a different search term</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
+                <p className="text-gray-600 text-lg">No categories found matching "{searchTerm}"</p>
+                <p className="text-gray-500 text-sm mt-2">Try a different search term</p>
               </div>
             </div>
           ) : (
             <div className="text-center py-12">
-              <div className="bg-gray-50 rounded-lg p-8 border border-gray-300">
-                <p className="text-black text-lg font-bold">No categories available</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
+                <p className="text-gray-600 text-lg">No categories available</p>
               </div>
             </div>
           )}
