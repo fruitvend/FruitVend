@@ -31,17 +31,17 @@ export default function Landing() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center mb-16">
           <h1 className="text-5xl lg:text-6xl font-bold mb-6 drop-shadow-lg">
-            <span className="text-fresh-green" style={{ textShadow: '2px 2px 0px black, -2px -2px 0px black, 2px -2px 0px black, -2px 2px 0px black' }}>
+            <span className="text-fruit-yellow" style={{ textShadow: '2px 2px 0px black, -2px -2px 0px black, 2px -2px 0px black, -2px 2px 0px black' }}>
               Fresh Fruits from
             </span>
             <span className="text-fruit-yellow block drop-shadow-lg">Local Growers</span>
           </h1>
-          <p className="text-xl text-white mb-8 max-w-3xl mx-auto" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
-            <span className="bg-black/30 px-2 py-1 rounded">
+          <p className="text-xl mb-8 max-w-3xl mx-auto" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
+            <span className="bg-black/30 px-2 py-1 rounded text-fruit-yellow">
               Discover the freshest fruits from local growers and vendors in your area.
             </span>
             <br />
-            <span className="bg-black/30 px-2 py-1 rounded mt-2 inline-block">
+            <span className="bg-black/30 px-2 py-1 rounded mt-2 inline-block text-fruit-yellow">
               Support your community while enjoying the best seasonal produce.
             </span>
           </p>
