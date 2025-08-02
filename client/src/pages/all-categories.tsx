@@ -86,7 +86,7 @@ export default function AllCategories() {
             <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
               All Categories
             </h1>
-            <p className="text-xl text-white drop-shadow-md">
+            <p className="text-3xl font-bold text-gray-900 mb-4">
               Browse all {categories?.length || 0} produce categories
             </p>
           </div>
