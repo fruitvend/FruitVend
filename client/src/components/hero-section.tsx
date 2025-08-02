@@ -3,15 +3,35 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import { useLocation } from "wouter";
 
 export default function HeroSection() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [location, setLocation] = useState("");
+  const [locationInput, setLocationInput] = useState("");
   const [radius, setRadius] = useState("10");
+  const [, setLocation] = useLocation();
 
   const handleSearch = () => {
-    console.log("Searching for:", { searchQuery, location, radius });
-    // TODO: Implement search functionality
+    if (!searchQuery.trim() && !locationInput.trim()) {
+      // If no search query or location, navigate to all categories
+      setLocation("/categories");
+      return;
+    }
+
+    // Build search params
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (locationInput.trim()) params.set('location', locationInput.trim());
+    if (radius) params.set('radius', radius);
+
+    // Navigate to marketplace with search parameters
+    setLocation(`/marketplace?${params.toString()}`);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
   };
 
   return (
@@ -49,6 +69,7 @@ export default function HeroSection() {
                     placeholder="Apples, Oranges, Berries..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyPress={handleKeyPress}
                     className="focus:ring-2 focus:ring-fresh-green focus:border-transparent"
                   />
                 </div>
@@ -59,8 +80,9 @@ export default function HeroSection() {
                   <Input
                     type="text"
                     placeholder="Enter your location"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    value={locationInput}
+                    onChange={(e) => setLocationInput(e.target.value)}
+                    onKeyPress={handleKeyPress}
                     className="focus:ring-2 focus:ring-fresh-green focus:border-transparent"
                   />
                 </div>

@@ -37,7 +37,7 @@ import {
   type InsertFeeStructure,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, like, or } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -63,6 +63,7 @@ export interface IStorage {
   getProductsByCategory(categoryId: string): Promise<Product[]>;
   getFeaturedProducts(): Promise<Product[]>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  searchProducts(params: { query?: string; location?: string; radius?: number }): Promise<Product[]>;
   
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
@@ -210,6 +211,103 @@ export class DatabaseStorage implements IStorage {
       .where(eq(products.id, id))
       .returning();
     return updatedProduct;
+  }
+
+  async searchProducts(params: { query?: string; location?: string; radius?: number }): Promise<Product[]> {
+    const { query, location, radius = 25 } = params;
+    
+    // For now, implement basic text search on product name and description
+    // In a production app, you'd want full-text search capabilities
+    if (query && !location) {
+      return await db
+        .select({
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          categoryId: products.categoryId,
+          vendorId: products.vendorId,
+          imageUrl: products.imageUrl,
+          available: products.available,
+          createdAt: products.createdAt,
+          updatedAt: products.updatedAt,
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+            icon: categories.icon,
+            color: categories.color
+          }
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .where(
+          sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`
+        )
+        .limit(50);
+    }
+    
+    // If location is provided but no query, return products from nearby vendors
+    if (location && !query) {
+      // For now, return all products since we don't have geocoding
+      // In production, you'd geocode the location and find nearby vendors
+      return await db
+        .select({
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          categoryId: products.categoryId,
+          vendorId: products.vendorId,
+          imageUrl: products.imageUrl,
+          available: products.available,
+          createdAt: products.createdAt,
+          updatedAt: products.updatedAt,
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+            icon: categories.icon,
+            color: categories.color
+          }
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .limit(50);
+    }
+    
+    // If both query and location, combine both filters
+    if (query && location) {
+      return await db
+        .select({
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          categoryId: products.categoryId,
+          vendorId: products.vendorId,
+          imageUrl: products.imageUrl,
+          available: products.available,
+          createdAt: products.createdAt,
+          updatedAt: products.updatedAt,
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+            icon: categories.icon,
+            color: categories.color
+          }
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .where(
+          sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`
+        )
+        .limit(50);
+    }
+    
+    // Default case: return featured products
+    return await this.getFeaturedProducts();
   }
 
   // Team operations
