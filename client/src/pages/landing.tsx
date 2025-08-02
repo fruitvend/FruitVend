@@ -36,14 +36,10 @@ export default function Landing() {
             </span>
             <span className="text-fruit-yellow block drop-shadow-lg">Local Growers</span>
           </h1>
-          <p className="text-xl mb-8 max-w-3xl mx-auto" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
-            <span className="bg-black/30 px-2 py-1 rounded text-fruit-yellow">
-              Discover the freshest fruits from local growers and vendors in your area.
-            </span>
+          <p className="text-xl text-fruit-yellow mb-8 max-w-3xl mx-auto" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
+            Discover the freshest fruits from local growers and vendors in your area.
             <br />
-            <span className="bg-black/30 px-2 py-1 rounded mt-2 inline-block text-fruit-yellow">
-              Support your community while enjoying the best seasonal produce.
-            </span>
+            Support your community while enjoying the best seasonal produce.
           </p>
           <Button 
             onClick={handleLogin}
