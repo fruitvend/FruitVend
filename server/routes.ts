@@ -163,7 +163,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/products', isAuthenticated, async (req, res) => {
     try {
-      const productData = insertProductSchema.parse(req.body);
+      // Transform form data to match schema expectations
+      const transformedData = {
+        ...req.body,
+        price: typeof req.body.price === 'number' ? req.body.price.toString() : req.body.price,
+        stockQuantity: typeof req.body.stockQuantity === 'string' ? parseInt(req.body.stockQuantity) : req.body.stockQuantity,
+        availableFrom: req.body.availableFrom && req.body.availableFrom !== '' ? new Date(req.body.availableFrom) : null,
+        availableUntil: req.body.availableUntil && req.body.availableUntil !== '' ? new Date(req.body.availableUntil) : null,
+        imageUrl: req.body.imageUrl || null,
+      };
+      
+      const productData = insertProductSchema.parse(transformedData);
       const product = await storage.createProduct(productData);
       res.status(201).json(product);
     } catch (error) {
