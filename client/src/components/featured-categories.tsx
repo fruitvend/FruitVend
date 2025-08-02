@@ -98,7 +98,7 @@ export default function FeaturedCategories() {
               <div className="text-center mt-8">
                 <button 
                   className="text-fresh-green hover:text-deep-green font-medium text-sm"
-                  onClick={() => console.log('View all categories')}
+                  onClick={() => window.location.href = '/all-categories'}
                 >
                   View All {categories.length} Categories →
                 </button>

@@ -1,0 +1,175 @@
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { ArrowLeft, Search } from "lucide-react";
+import { useState } from "react";
+import Navigation from "@/components/navigation";
+import Footer from "@/components/footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+
+// Helper function to convert hex color to Tailwind-compatible background
+const getBackgroundFromColor = (hexColor: string) => {
+  const colorMap: { [key: string]: string } = {
+    // Original fruit categories
+    '#FF8C00': 'from-orange-100 to-orange-200',  // Citrus
+    '#FF6B6B': 'from-red-100 to-red-200',       // Stone Fruits
+    '#8B5CF6': 'from-purple-100 to-purple-200', // Berries/Grapes
+    '#F59E0B': 'from-yellow-100 to-yellow-200', // Tropical
+    '#EF4444': 'from-red-100 to-red-200',       // Tree Fruits
+    '#10B981': 'from-green-100 to-green-200',   // Melons
+    '#FBBF24': 'from-yellow-100 to-yellow-200', // Bananas
+    '#F97316': 'from-orange-100 to-orange-200', // Seasonal
+    '#059669': 'from-emerald-100 to-emerald-200', // Organic
+    '#92400E': 'from-amber-100 to-amber-200',   // Dried Fruits
+    '#3B82F6': 'from-blue-100 to-blue-200',     // Juice Fruits
+    // New vegetable and expanded categories
+    '#16A34A': 'from-green-100 to-green-200',   // Leafy Greens
+    '#EA580C': 'from-orange-100 to-orange-200', // Root Vegetables
+    '#15803D': 'from-green-100 to-green-200',   // Cruciferous
+    '#DC2626': 'from-red-100 to-red-200',       // Tomatoes & Peppers
+    '#65A30D': 'from-green-100 to-green-200',   // Legumes & Pods
+    '#A3A3A3': 'from-gray-100 to-gray-200',     // Mushrooms
+    '#7C3AED': 'from-purple-100 to-purple-200', // Exotic Vegetables
+    '#22C55E': 'from-green-100 to-green-200',   // Baby Vegetables
+    '#84CC16': 'from-lime-100 to-lime-200',     // Microgreens
+    '#0891B2': 'from-cyan-100 to-cyan-200',     // Pickled & Preserved
+    '#EC4899': 'from-pink-100 to-pink-200',     // Flowers & Edibles
+    '#7C2D12': 'from-red-100 to-red-200',       // Fruit Vegetables
+    '#F3F4F6': 'from-gray-100 to-gray-200',     // Alliums
+    '#0E7490': 'from-cyan-100 to-cyan-200',     // Sea Vegetables
+    '#A855F7': 'from-purple-100 to-purple-200', // Heirloom Varieties
+    '#78716C': 'from-stone-100 to-stone-200',   // Nuts & Seeds
+    '#22D3EE': 'from-cyan-100 to-cyan-200',     // Prepared Produce
+    '#0EA5E9': 'from-blue-100 to-blue-200',     // Local Specialties
+  };
+  return colorMap[hexColor] || 'from-gray-100 to-gray-200';
+};
+
+export default function AllCategories() {
+  const [, setLocation] = useLocation();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: categories, isLoading } = useQuery({
+    queryKey: ["/api/categories"],
+  });
+
+  const filteredCategories = categories?.filter((category: any) =>
+    category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    category.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
+
+  const handleCategoryClick = (categoryId: string) => {
+    console.log("Selected category:", categoryId);
+    // TODO: Navigate to category page or filter products
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50">
+      <Navigation />
+      
+      {/* Header */}
+      <section className="bg-gradient-to-r from-fresh-green to-deep-green py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center space-x-4 mb-6">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation("/")}
+              className="text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Home
+            </Button>
+          </div>
+          <div className="text-center">
+            <h1 className="text-4xl font-bold text-white mb-4">
+              All Categories
+            </h1>
+            <p className="text-xl text-green-100">
+              Browse all {categories?.length || 0} produce categories
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Content */}
+      <section className="py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Search Bar */}
+          <div className="max-w-md mx-auto mb-12">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                type="text"
+                placeholder="Search categories..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="text-center py-12">
+              <p className="text-gray-600">Loading categories...</p>
+            </div>
+          ) : filteredCategories.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+                {filteredCategories.map((category: any) => {
+                  const backgroundGradient = getBackgroundFromColor(category.color || '#059669');
+                  
+                  return (
+                    <Card
+                      key={category.id}
+                      className="group cursor-pointer hover:shadow-lg transition-all duration-200"
+                      onClick={() => handleCategoryClick(category.id)}
+                    >
+                      <CardContent className="p-4 text-center">
+                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-4 mb-3 group-hover:scale-105 transition-transform`}>
+                          <div className="text-3xl">
+                            {category.icon || '🍎'}
+                          </div>
+                        </div>
+                        <h3 className="font-semibold text-gray-900 text-sm mb-1">
+                          {category.name}
+                        </h3>
+                        <p className="text-xs text-gray-500 mb-2">
+                          {category.vendorCount || 0} vendors
+                        </p>
+                        {category.description && (
+                          <p className="text-xs text-gray-400 line-clamp-2">
+                            {category.description}
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              
+              {searchTerm && (
+                <div className="text-center mt-8">
+                  <p className="text-gray-600">
+                    Showing {filteredCategories.length} of {categories?.length || 0} categories
+                  </p>
+                </div>
+              )}
+            </>
+          ) : searchTerm ? (
+            <div className="text-center py-12">
+              <p className="text-gray-600">No categories found matching "{searchTerm}"</p>
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-gray-600">No categories available</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}
