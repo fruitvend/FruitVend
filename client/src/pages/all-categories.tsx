@@ -83,10 +83,10 @@ export default function AllCategories() {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
+            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-lg">
               All Categories
             </h1>
-            <p className="text-xl text-green-100/90">
+            <p className="text-xl text-white/90 drop-shadow-sm">
               Browse all {categories?.length || 0} produce categories
             </p>
           </div>
@@ -133,14 +133,14 @@ export default function AllCategories() {
                             {category.icon || '🍎'}
                           </div>
                         </div>
-                        <h3 className="font-semibold text-gray-800 text-sm mb-1 leading-tight">
+                        <h3 className="font-semibold text-gray-900 text-sm mb-1 leading-tight">
                           {category.name}
                         </h3>
-                        <p className="text-xs text-fresh-green font-medium mb-2">
+                        <p className="text-xs text-deep-green font-medium mb-2">
                           {category.vendorCount || 0} vendors
                         </p>
                         {category.description && (
-                          <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
                             {category.description}
                           </p>
                         )}
@@ -151,8 +151,8 @@ export default function AllCategories() {
               </div>
               
               {searchTerm && (
-                <div className="text-center mt-8 bg-gradient-to-r from-fresh-green/10 to-orange-100/50 py-4 px-6 rounded-lg">
-                  <p className="text-gray-700 font-medium">
+                <div className="text-center mt-8 bg-gradient-to-r from-fresh-green/10 to-orange-100/50 py-4 px-6 rounded-lg border border-fresh-green/20">
+                  <p className="text-gray-800 font-medium">
                     Showing {filteredCategories.length} of {categories?.length || 0} categories
                   </p>
                 </div>
@@ -160,15 +160,15 @@ export default function AllCategories() {
             </>
           ) : searchTerm ? (
             <div className="text-center py-12">
-              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
-                <p className="text-gray-600 text-lg">No categories found matching "{searchTerm}"</p>
-                <p className="text-gray-500 text-sm mt-2">Try a different search term</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8 border border-gray-200">
+                <p className="text-gray-800 text-lg font-medium">No categories found matching "{searchTerm}"</p>
+                <p className="text-gray-600 text-sm mt-2">Try a different search term</p>
               </div>
             </div>
           ) : (
             <div className="text-center py-12">
-              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
-                <p className="text-gray-600 text-lg">No categories available</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8 border border-gray-200">
+                <p className="text-gray-800 text-lg font-medium">No categories available</p>
               </div>
             </div>
           )}
