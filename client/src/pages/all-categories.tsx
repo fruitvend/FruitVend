@@ -99,13 +99,13 @@ export default function AllCategories() {
           {/* Search Bar */}
           <div className="max-w-md mx-auto mb-8">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-600 h-4 w-4" />
               <Input
                 type="text"
                 placeholder="Search categories..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 border-2 border-green-100 focus:border-fresh-green shadow-sm"
+                className="pl-10 border-2 border-green-100 focus:border-fresh-green shadow-sm text-black font-medium placeholder:text-gray-700"
               />
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function AllCategories() {
           {isLoading ? (
             <div className="text-center py-12">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
-              <p className="text-gray-800 mt-4 font-medium">Loading categories...</p>
+              <p className="text-black mt-4 font-bold">Loading categories...</p>
             </div>
           ) : filteredCategories.length > 0 ? (
             <>
@@ -133,14 +133,14 @@ export default function AllCategories() {
                             {category.icon || '🍎'}
                           </div>
                         </div>
-                        <h3 className="font-bold text-gray-900 text-sm mb-1 leading-tight">
+                        <h3 className="font-bold text-black text-sm mb-1 leading-tight">
                           {category.name}
                         </h3>
-                        <p className="text-xs text-fresh-green font-semibold mb-2">
+                        <p className="text-xs text-gray-800 font-bold mb-2">
                           {category.vendorCount || 0} vendors
                         </p>
                         {category.description && (
-                          <p className="text-xs text-gray-700 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-gray-900 line-clamp-2 leading-relaxed font-medium">
                             {category.description}
                           </p>
                         )}
@@ -152,7 +152,7 @@ export default function AllCategories() {
               
               {searchTerm && (
                 <div className="text-center mt-8 bg-fresh-green/10 py-4 px-6 rounded-lg border border-fresh-green/30">
-                  <p className="text-gray-900 font-semibold">
+                  <p className="text-black font-bold">
                     Showing {filteredCategories.length} of {categories?.length || 0} categories
                   </p>
                 </div>
@@ -161,14 +161,14 @@ export default function AllCategories() {
           ) : searchTerm ? (
             <div className="text-center py-12">
               <div className="bg-gray-50 rounded-lg p-8 border border-gray-300">
-                <p className="text-gray-900 text-lg font-semibold">No categories found matching "{searchTerm}"</p>
-                <p className="text-gray-700 text-sm mt-2">Try a different search term</p>
+                <p className="text-black text-lg font-bold">No categories found matching "{searchTerm}"</p>
+                <p className="text-gray-900 text-sm mt-2 font-medium">Try a different search term</p>
               </div>
             </div>
           ) : (
             <div className="text-center py-12">
               <div className="bg-gray-50 rounded-lg p-8 border border-gray-300">
-                <p className="text-gray-900 text-lg font-semibold">No categories available</p>
+                <p className="text-black text-lg font-bold">No categories available</p>
               </div>
             </div>
           )}
