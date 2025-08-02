@@ -56,49 +56,49 @@ export default function Landing() {
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
               <MapPin className="h-12 w-12 text-fruit-yellow mb-4" />
-              <CardTitle className="text-fruit-yellow font-semibold drop-shadow-md">Find Local Vendors</CardTitle>
+              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Find Local Vendors</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-fruit-yellow drop-shadow-sm">
+              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
                 Discover fruit growers and vendors near you with our location-based search.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
               <ShoppingCart className="h-12 w-12 text-fruit-orange mb-4" />
-              <CardTitle className="text-fruit-orange font-semibold drop-shadow-md">Easy Ordering</CardTitle>
+              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Easy Ordering</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-fruit-orange drop-shadow-sm">
+              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
                 Browse fresh produce and place orders with simple pickup or delivery options.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
               <Users className="h-12 w-12 text-fruit-purple mb-4" />
-              <CardTitle className="text-fruit-purple font-semibold drop-shadow-md">Team Collaboration</CardTitle>
+              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Team Collaboration</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-fruit-purple drop-shadow-sm">
+              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
                 Plan group orders with family, office, or community teams for bulk savings.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 shadow-lg">
+          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
             <CardHeader>
               <Apple className="h-12 w-12 text-fruit-red mb-4" />
-              <CardTitle className="text-fruit-red font-semibold drop-shadow-md">Fresh Quality</CardTitle>
+              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Fresh Quality</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-fruit-red drop-shadow-sm">
+              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
                 Support local agriculture and enjoy the freshest seasonal fruits available.
               </p>
             </CardContent>
