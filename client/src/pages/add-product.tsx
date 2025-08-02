@@ -16,9 +16,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Package, ArrowLeft, Upload, Calendar, DollarSign } from "lucide-react";
+import { Package, ArrowLeft, Upload, Calendar, DollarSign, Image } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 // Product form schema
 const productFormSchema = z.object({
@@ -42,6 +44,7 @@ export default function AddProduct() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
   const queryClient = useQueryClient();
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string>("");
 
   // Handle unauthorized errors at page level
   useEffect(() => {
@@ -71,6 +74,58 @@ export default function AddProduct() {
   });
 
   const userVendor = vendors?.find((vendor: any) => vendor.userId === user?.id);
+
+  // Handle image upload
+  const handleGetUploadParameters = async () => {
+    try {
+      const response = await apiRequest("/api/objects/upload", {
+        method: "POST"
+      });
+      return {
+        method: "PUT" as const,
+        url: response.uploadURL,
+      };
+    } catch (error) {
+      console.error("Error getting upload parameters:", error);
+      toast({
+        title: "Upload Error",
+        description: "Failed to get upload URL. Please try again.",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    try {
+      if (result.successful && result.successful.length > 0) {
+        const uploadedFile = result.successful[0];
+        const imageURL = uploadedFile.uploadURL;
+        
+        // Process the uploaded image URL
+        const response = await apiRequest("/api/product-images", {
+          method: "PUT",
+          body: { imageURL }
+        });
+        
+        const normalizedPath = response.objectPath;
+        setUploadedImageUrl(normalizedPath);
+        form.setValue("imageUrl", normalizedPath);
+        
+        toast({
+          title: "Image Uploaded",
+          description: "Your product image has been uploaded successfully!",
+        });
+      }
+    } catch (error) {
+      console.error("Error processing upload:", error);
+      toast({
+        title: "Upload Error",
+        description: "Failed to process uploaded image. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(productFormSchema),
@@ -361,27 +416,49 @@ export default function AddProduct() {
                     />
                   </div>
 
-                  {/* Image */}
-                  <FormField
-                    control={form.control}
-                    name="imageUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center space-x-1">
+                  {/* Image Upload */}
+                  <div className="space-y-4">
+                    <Label className="flex items-center space-x-1">
+                      <Image className="h-4 w-4" />
+                      <span>Product Image</span>
+                    </Label>
+                    <div className="flex items-center space-x-4">
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={10485760} // 10MB
+                        onGetUploadParameters={handleGetUploadParameters}
+                        onComplete={handleUploadComplete}
+                        buttonClassName="bg-fresh-green hover:bg-deep-green text-white"
+                      >
+                        <div className="flex items-center space-x-2">
                           <Upload className="h-4 w-4" />
-                          <span>Product Image URL</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="url"
-                            placeholder="https://example.com/product-image.jpg" 
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <span>Upload Image</span>
+                        </div>
+                      </ObjectUploader>
+                      {uploadedImageUrl && (
+                        <div className="flex items-center space-x-2 text-sm text-green-600">
+                          <span>✓ Image uploaded successfully</span>
+                        </div>
+                      )}
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Or enter image URL manually</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="url"
+                              placeholder="https://example.com/product-image.jpg" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   {/* Product Properties */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
