@@ -63,7 +63,7 @@ export interface IStorage {
   getProductsByCategory(categoryId: string): Promise<Product[]>;
   getFeaturedProducts(): Promise<Product[]>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
-  searchProducts(params: { query?: string; location?: string; radius?: number }): Promise<Product[]>;
+  searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<Product[]>;
   
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
@@ -213,32 +213,18 @@ export class DatabaseStorage implements IStorage {
     return updatedProduct;
   }
 
-  async searchProducts(params: { query?: string; location?: string; radius?: number }): Promise<Product[]> {
-    const { query, location, radius = 25 } = params;
+  async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<Product[]> {
+    const { query, location, radius = 25, categoryId } = params;
     
-    // For now, implement basic text search on product name and description
-    // In a production app, you'd want full-text search capabilities
-    if (query && !location) {
+    // Handle category filtering only
+    if (categoryId && !query && !location) {
+      return await this.getProductsByCategory(categoryId);
+    }
+    
+    // Handle text search only
+    if (query && !location && !categoryId) {
       return await db
-        .select({
-          id: products.id,
-          name: products.name,
-          description: products.description,
-          price: products.price,
-          categoryId: products.categoryId,
-          vendorId: products.vendorId,
-          imageUrl: products.imageUrl,
-          available: products.available,
-          createdAt: products.createdAt,
-          updatedAt: products.updatedAt,
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-            icon: categories.icon,
-            color: categories.color
-          }
-        })
+        .select()
         .from(products)
         .leftJoin(categories, eq(products.categoryId, categories.id))
         .where(
@@ -247,62 +233,37 @@ export class DatabaseStorage implements IStorage {
         .limit(50);
     }
     
-    // If location is provided but no query, return products from nearby vendors
-    if (location && !query) {
+    // Handle location search only
+    if (location && !query && !categoryId) {
       // For now, return all products since we don't have geocoding
-      // In production, you'd geocode the location and find nearby vendors
       return await db
-        .select({
-          id: products.id,
-          name: products.name,
-          description: products.description,
-          price: products.price,
-          categoryId: products.categoryId,
-          vendorId: products.vendorId,
-          imageUrl: products.imageUrl,
-          available: products.available,
-          createdAt: products.createdAt,
-          updatedAt: products.updatedAt,
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-            icon: categories.icon,
-            color: categories.color
-          }
-        })
+        .select()
         .from(products)
         .leftJoin(categories, eq(products.categoryId, categories.id))
         .limit(50);
     }
     
-    // If both query and location, combine both filters
-    if (query && location) {
+    // Handle combinations of filters
+    if ((query || categoryId) && (location || query || categoryId)) {
+      let conditions = [];
+      
+      // Add text search condition
+      if (query) {
+        conditions.push(sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`);
+      }
+      
+      // Add category filter condition
+      if (categoryId) {
+        conditions.push(sql`${products.categoryId} = ${categoryId}`);
+      }
+      
+      const whereCondition = conditions.length > 1 ? sql`${conditions[0]} AND ${conditions[1]}` : conditions[0];
+      
       return await db
-        .select({
-          id: products.id,
-          name: products.name,
-          description: products.description,
-          price: products.price,
-          categoryId: products.categoryId,
-          vendorId: products.vendorId,
-          imageUrl: products.imageUrl,
-          available: products.available,
-          createdAt: products.createdAt,
-          updatedAt: products.updatedAt,
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-            icon: categories.icon,
-            color: categories.color
-          }
-        })
+        .select()
         .from(products)
         .leftJoin(categories, eq(products.categoryId, categories.id))
-        .where(
-          sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`
-        )
+        .where(whereCondition)
         .limit(50);
     }
     

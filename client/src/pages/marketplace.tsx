@@ -24,14 +24,15 @@ export default function Marketplace() {
   const searchQuery = searchParams?.get('q') || '';
   const location = searchParams?.get('location') || '';
   const radius = searchParams?.get('radius') || '';
+  const categoryId = searchParams?.get('categoryId') || '';
 
   // Fetch search results if we have search parameters
   const { data: searchResults, isLoading: isSearching } = useQuery({
-    queryKey: ["/api/products", { q: searchQuery, location, radius }],
-    enabled: !!searchQuery, // Only fetch if we have a search query
+    queryKey: ["/api/products", { q: searchQuery, location, radius, categoryId }],
+    enabled: !!(searchQuery || location || categoryId), // Fetch if we have any search criteria
   });
 
-  const hasSearchParams = !!(searchQuery || location);
+  const hasSearchParams = !!(searchQuery || location || categoryId);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -46,7 +47,7 @@ export default function Marketplace() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                Search Results
+                {categoryId ? 'Category Products' : 'Search Results'}
               </h1>
               <div className="flex flex-wrap gap-2 mb-4">
                 {searchQuery && (
@@ -62,6 +63,11 @@ export default function Marketplace() {
                 {radius && (
                   <Badge variant="secondary" className="text-sm">
                     Radius: {radius} miles
+                  </Badge>
+                )}
+                {categoryId && (
+                  <Badge variant="secondary" className="text-sm">
+                    Category Filter Applied
                   </Badge>
                 )}
               </div>
@@ -98,10 +104,10 @@ export default function Marketplace() {
                   </Card>
                 ))}
               </div>
-            ) : searchQuery ? (
+            ) : hasSearchParams ? (
               <div className="text-center py-12">
-                <p className="text-gray-600 text-lg">No products found matching your search criteria.</p>
-                <p className="text-gray-500 text-sm mt-2">Try adjusting your search terms or location.</p>
+                <p className="text-gray-600 text-lg">No products found matching your criteria.</p>
+                <p className="text-gray-500 text-sm mt-2">Try adjusting your search terms, location, or category selection.</p>
               </div>
             ) : null}
           </div>

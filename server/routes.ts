@@ -138,19 +138,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       let products;
       
-      // Handle search functionality
-      if (q || location) {
+      // Handle search functionality (including category filtering)
+      if (q || location || categoryId) {
         products = await storage.searchProducts({
           query: q as string,
           location: location as string,
-          radius: radius ? parseInt(radius as string) : undefined
+          radius: radius ? parseInt(radius as string) : undefined,
+          categoryId: categoryId as string
         });
       } else if (featured === 'true') {
         products = await storage.getFeaturedProducts();
       } else if (vendorId) {
         products = await storage.getProductsByVendor(vendorId as string);
-      } else if (categoryId) {
-        products = await storage.getProductsByCategory(categoryId as string);
       } else {
         products = await storage.getFeaturedProducts();
       }

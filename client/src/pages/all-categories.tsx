@@ -60,8 +60,8 @@ export default function AllCategories() {
   ) || [];
 
   const handleCategoryClick = (categoryId: string) => {
-    console.log("Selected category:", categoryId);
-    // TODO: Navigate to category page or filter products
+    // Navigate to marketplace page with category filter
+    setLocation(`/marketplace?categoryId=${categoryId}`);
   };
 
   return (
