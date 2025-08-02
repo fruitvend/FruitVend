@@ -41,21 +41,14 @@ export default function VendorRegistration() {
 
   // Check if user is already a vendor
   const { data: existingVendor } = useQuery({
-    queryKey: ['/api/vendors/by-user', user?.id],
-    enabled: !!user?.id,
+    queryKey: ['/api/vendors/by-user', (user as any)?.id],
+    enabled: !!(user as any)?.id,
   });
 
   // Handle unauthorized errors at page level
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You need to log in to register as a vendor.",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
+      // Don't redirect immediately, let them see the login prompt
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
@@ -79,7 +72,7 @@ export default function VendorRegistration() {
     mutationFn: async (vendorData: VendorRegistrationForm) => {
       const response = await apiRequest("POST", "/api/vendors", {
         ...vendorData,
-        userId: user?.id,
+        userId: (user as any)?.id,
       });
       return response.json();
     },
@@ -132,6 +125,139 @@ export default function VendorRegistration() {
             <h1 className="text-3xl font-bold text-gray-900 mb-8">Loading...</h1>
           </div>
         </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Show login prompt for non-authenticated users
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navigation />
+        
+        {/* Hero Section */}
+        <section className="bg-gradient-to-r from-fresh-green to-deep-green py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Join FruitVend as a Vendor
+            </h1>
+            <p className="text-xl text-gray-700">
+              Connect with local customers and grow your fruit business
+            </p>
+          </div>
+        </section>
+
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          {/* Account Creation Section */}
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="text-2xl text-center flex items-center justify-center space-x-2">
+                <Shield className="h-8 w-8 text-fresh-green" />
+                <span>Create Your Vendor Account</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-center space-y-6">
+              <p className="text-lg text-gray-600">
+                To register as a vendor on FruitVend, you'll need to create an account first. 
+                This ensures secure access to your vendor dashboard and business management tools.
+              </p>
+              
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                <h3 className="font-semibold text-blue-900 mb-3">What happens when you create an account:</h3>
+                <ul className="text-left text-blue-800 space-y-2">
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                    <span>Secure login access to your vendor dashboard</span>
+                  </li>
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                    <span>Ability to manage your products and orders</span>
+                  </li>
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                    <span>Access to analytics and business insights</span>
+                  </li>
+                  <li className="flex items-center space-x-2">
+                    <CheckCircle className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                    <span>Direct communication with customers</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-4">
+                <Button 
+                  onClick={() => window.location.href = "/api/login"}
+                  className="bg-fresh-green hover:bg-deep-green"
+                  size="lg"
+                >
+                  Create Account & Continue Registration
+                </Button>
+                
+                <p className="text-sm text-gray-500">
+                  Already have an account? 
+                  <button 
+                    onClick={() => window.location.href = "/api/login"}
+                    className="text-fresh-green hover:text-deep-green font-medium ml-1"
+                  >
+                    Sign in here
+                  </button>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Benefits Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl text-center">Why Join FruitVend?</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="flex items-start space-x-3">
+                  <div className="w-10 h-10 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <MapPin className="h-6 w-6 text-fresh-green" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Local Discovery</h3>
+                    <p className="text-gray-600">Connect with customers in your area looking for fresh, local produce</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start space-x-3">
+                  <div className="w-10 h-10 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <DollarSign className="h-6 w-6 text-fresh-green" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Competitive Fees</h3>
+                    <p className="text-gray-600">Low transaction fees with transparent pricing tiers</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start space-x-3">
+                  <div className="w-10 h-10 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Truck className="h-6 w-6 text-fresh-green" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Flexible Delivery</h3>
+                    <p className="text-gray-600">Choose pickup, delivery, or both to serve your customers</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start space-x-3">
+                  <div className="w-10 h-10 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Shield className="h-6 w-6 text-fresh-green" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Secure Payments</h3>
+                    <p className="text-gray-600">Safe and secure payment processing with fast payouts</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        
         <Footer />
       </div>
     );
