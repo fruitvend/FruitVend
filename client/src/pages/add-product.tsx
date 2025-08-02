@@ -254,7 +254,10 @@ export default function AddProduct() {
                               ) : categories.length > 0 ? (
                                 categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
-                                    {category.name}
+                                    <div className="flex items-center space-x-2">
+                                      <span className="text-lg">{category.icon}</span>
+                                      <span>{category.name}</span>
+                                    </div>
                                   </SelectItem>
                                 ))
                               ) : (
