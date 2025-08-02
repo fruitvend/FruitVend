@@ -10,7 +10,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2025-07-30.basil",
 });
 import { 
   insertVendorSchema,
@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (user?.email) {
           await sendOrderConfirmationEmail(user.email, user.firstName || 'Customer', {
             id: order.id,
-            total: order.total,
+            total: order.totalAmount,
             status: order.status
           });
         }
@@ -418,7 +418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create Stripe subscription
       const subscription = await stripe.subscriptions.create({
         customer: customerId,
-        items: [{ price: plan.stripePriceId }],
+        items: [{ price: plan.stripePriceId || undefined }],
         payment_behavior: 'default_incomplete',
         expand: ['latest_invoice.payment_intent'],
       });
@@ -430,8 +430,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stripeCustomerId: customerId,
         stripeSubscriptionId: subscription.id,
         status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+        currentPeriodStart: new Date((subscription as any).current_period_start * 1000),
+        currentPeriodEnd: new Date((subscription as any).current_period_end * 1000),
       });
 
       res.json({
