@@ -87,7 +87,7 @@ export default function AllCategories() {
               All Categories
             </h1>
             <p className="text-xl text-green-100/90">
-              Browse all {categories?.length || 0} produce categories
+              Shop by Category
             </p>
           </div>
         </div>
