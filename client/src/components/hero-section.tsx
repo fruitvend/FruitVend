@@ -14,7 +14,7 @@ export default function HeroSection() {
   const handleSearch = () => {
     if (!searchQuery.trim() && !locationInput.trim()) {
       // If no search query or location, navigate to all categories
-      setLocation("/categories");
+      setLocation("/all-categories");
       return;
     }
 
