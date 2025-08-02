@@ -103,10 +103,10 @@ export default function Landing() {
 
         {/* Call to Action */}
         <div className="text-center mt-16">
-          <h2 className="text-3xl font-bold text-fruit-yellow mb-4" style={{ textShadow: '2px 2px 0px black, -2px -2px 0px black, 2px -2px 0px black, -2px 2px 0px black' }}>
+          <h2 className="text-3xl font-bold text-gray-800 mb-4">
             Ready to taste the difference?
           </h2>
-          <p className="text-lg text-fruit-orange mb-8" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
+          <p className="text-lg text-gray-700 mb-8">
             Join thousands of satisfied customers supporting local growers.
           </p>
           <Button 
