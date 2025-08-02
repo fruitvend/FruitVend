@@ -26,13 +26,13 @@ export default function Marketplace() {
   const radius = searchParams?.get('radius') || '';
   const categoryId = searchParams?.get('categoryId') || '';
 
-  // Fetch search results if we have search parameters
-  const { data: searchResults, isLoading: isSearching } = useQuery({
+  // Fetch all products when no search parameters, or search results when we have parameters
+  const { data: products, isLoading } = useQuery({
     queryKey: ["/api/products", { q: searchQuery, location, radius, categoryId }],
-    enabled: !!(searchQuery || location || categoryId), // Fetch if we have any search criteria
   });
 
   const hasSearchParams = !!(searchQuery || location || categoryId);
+  const searchResults = products;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -82,14 +82,14 @@ export default function Marketplace() {
               </Button>
             </div>
 
-            {isSearching ? (
+            {isLoading ? (
               <div className="text-center py-12">
                 <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
-                <p className="text-gray-600 mt-4">Searching products...</p>
+                <p className="text-gray-600 mt-4">{hasSearchParams ? 'Searching products...' : 'Loading products...'}</p>
               </div>
-            ) : searchResults && searchResults.length > 0 ? (
+            ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {searchResults.map((product: any) => (
+                {(Array.isArray(searchResults) ? searchResults : []).map((product: any) => (
                   <Card key={product.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-4">
                       <h3 className="font-semibold text-lg mb-2">{product.name}</h3>
@@ -104,17 +104,27 @@ export default function Marketplace() {
                   </Card>
                 ))}
               </div>
-            ) : hasSearchParams ? (
+            ) : (
               <div className="text-center py-12">
-                <p className="text-gray-600 text-lg">No products found matching your criteria.</p>
-                <p className="text-gray-500 text-sm mt-2">Try adjusting your search terms, location, or category selection.</p>
+                <p className="text-gray-600 text-lg">
+                  {hasSearchParams 
+                    ? 'No products found matching your criteria.' 
+                    : 'No products available at this time.'
+                  }
+                </p>
+                <p className="text-gray-500 text-sm mt-2">
+                  {hasSearchParams 
+                    ? 'Try adjusting your search terms, location, or category selection.' 
+                    : 'Check back soon for fresh products from local vendors.'
+                  }
+                </p>
               </div>
-            ) : null}
+            )}
           </div>
         </section>
       )}
       
-      {/* Show other sections only if no search results */}
+      {/* Show other sections only if no search parameters */}
       {!hasSearchParams && (
         <>
           <FeaturedCategories />
