@@ -11,6 +11,7 @@ import LiveChat from "@/components/live-chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Store } from "lucide-react";
 
 export default function Marketplace() {
   const [searchParams, setSearchParams] = useState<URLSearchParams | null>(null);
@@ -26,9 +27,12 @@ export default function Marketplace() {
   const radius = searchParams?.get('radius') || '';
   const categoryId = searchParams?.get('categoryId') || '';
 
+  const hasSearchParams = !!(searchQuery || location || categoryId);
+
   // Fetch all products when no search parameters, or search results when we have parameters
   const { data: products, isLoading } = useQuery({
     queryKey: ["/api/products", { q: searchQuery, location, radius, categoryId }],
+    enabled: hasSearchParams, // Only fetch when searching
   });
 
   // Also fetch all products for the general marketplace view
@@ -37,7 +41,6 @@ export default function Marketplace() {
     enabled: !hasSearchParams, // Only fetch when not searching
   });
 
-  const hasSearchParams = !!(searchQuery || location || categoryId);
   const searchResults = hasSearchParams ? products : allProducts;
   const currentIsLoading = hasSearchParams ? isLoading : allProductsLoading;
 
