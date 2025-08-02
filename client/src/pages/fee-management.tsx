@@ -26,7 +26,7 @@ export default function FeeManagement() {
     fixedFee: '',
     minFee: '',
     maxFee: '',
-    subscriptionTier: '',
+    subscriptionTier: 'all',
     description: ''
   });
   const [calculatorForm, setCalculatorForm] = useState({
@@ -135,7 +135,7 @@ export default function FeeManagement() {
       fixedFee: '',
       minFee: '',
       maxFee: '',
-      subscriptionTier: '',
+      subscriptionTier: 'all',
       description: ''
     });
   };
@@ -149,7 +149,7 @@ export default function FeeManagement() {
       fixedFee: feeForm.fixedFee ? parseFloat(feeForm.fixedFee) : null,
       minFee: feeForm.minFee ? parseFloat(feeForm.minFee) : null,
       maxFee: feeForm.maxFee ? parseFloat(feeForm.maxFee) : null,
-      subscriptionTier: feeForm.subscriptionTier || null
+      subscriptionTier: feeForm.subscriptionTier === 'all' ? null : feeForm.subscriptionTier || null
     };
 
     if (editingFee) {
@@ -168,7 +168,7 @@ export default function FeeManagement() {
       fixedFee: fee.fixedFee || '',
       minFee: fee.minFee || '',
       maxFee: fee.maxFee || '',
-      subscriptionTier: fee.subscriptionTier || '',
+      subscriptionTier: fee.subscriptionTier || 'all',
       description: fee.description || ''
     });
   };
@@ -342,7 +342,7 @@ export default function FeeManagement() {
                           <SelectValue placeholder="All tiers" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All tiers</SelectItem>
+                          <SelectItem value="all">All tiers</SelectItem>
                           <SelectItem value="basic">Basic</SelectItem>
                           <SelectItem value="professional">Professional</SelectItem>
                           <SelectItem value="premium">Premium</SelectItem>
