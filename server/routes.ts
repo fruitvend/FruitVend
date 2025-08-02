@@ -138,7 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Product routes
   app.get('/api/products', async (req, res) => {
     try {
-      const { vendorId, categoryId, featured, q, location, radius } = req.query;
+      const { vendorId, categoryId, featured, isFeatured, q, location, radius } = req.query;
       
       let products;
       
@@ -150,12 +150,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           radius: radius ? parseInt(radius as string) : undefined,
           categoryId: categoryId as string
         });
-      } else if (featured === 'true') {
+      } else if (featured === 'true' || isFeatured === 'true') {
         products = await storage.getFeaturedProducts();
       } else if (vendorId) {
         products = await storage.getProductsByVendor(vendorId as string);
       } else {
-        products = await storage.getFeaturedProducts();
+        // Return all products when no specific filters
+        products = await storage.getAllProducts();
       }
       
       res.json(products);

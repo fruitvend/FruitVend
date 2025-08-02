@@ -133,6 +133,7 @@ export const products = pgTable("products", {
   stockQuantity: integer("stock_quantity").default(0),
   isOrganic: boolean("is_organic").default(false),
   isInSeason: boolean("is_in_season").default(true),
+  isFeatured: boolean("is_featured").default(false),
   imageUrl: varchar("image_url"),
   availableFrom: timestamp("available_from"),
   availableUntil: timestamp("available_until"),

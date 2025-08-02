@@ -32,6 +32,7 @@ const productFormSchema = z.object({
   categoryId: z.string().min(1, "Category is required"),
   isOrganic: z.boolean().default(false),
   isInSeason: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
   imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   availableFrom: z.string().optional(),
   availableUntil: z.string().optional(),
@@ -138,6 +139,7 @@ export default function AddProduct() {
       categoryId: "",
       isOrganic: false,
       isInSeason: true,
+      isFeatured: false,
       imageUrl: "",
       availableFrom: "",
       availableUntil: "",
@@ -461,7 +463,7 @@ export default function AddProduct() {
                   </div>
 
                   {/* Product Properties */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <FormField
                       control={form.control}
                       name="isOrganic"
@@ -492,6 +494,27 @@ export default function AddProduct() {
                             <FormLabel className="text-base">In Season</FormLabel>
                             <div className="text-sm text-gray-600">
                               Is this product currently in season?
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="isFeatured"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Featured Product</FormLabel>
+                            <div className="text-sm text-gray-600">
+                              Show in "Fresh picks this week"?
                             </div>
                           </div>
                           <FormControl>
