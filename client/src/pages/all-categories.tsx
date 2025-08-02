@@ -65,28 +65,28 @@ export default function AllCategories() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50">
+    <div className="min-h-screen bg-gradient-to-br from-fresh-green/5 via-white to-orange-50/30">
       <Navigation />
       
       {/* Header */}
-      <section className="bg-gradient-to-r from-fresh-green to-deep-green py-12">
+      <section className="bg-gradient-to-r from-fresh-green to-deep-green py-8 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-4 mb-6">
+          <div className="flex items-center space-x-4 mb-4">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setLocation("/")}
-              className="text-white hover:bg-white/20"
+              className="text-white hover:bg-white/20 transition-colors"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Home
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
               All Categories
             </h1>
-            <p className="text-xl text-green-100">
+            <p className="text-xl text-green-100/90">
               Browse all {categories?.length || 0} produce categories
             </p>
           </div>
@@ -94,10 +94,10 @@ export default function AllCategories() {
       </section>
 
       {/* Content */}
-      <section className="py-16">
+      <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Search Bar */}
-          <div className="max-w-md mx-auto mb-12">
+          <div className="max-w-md mx-auto mb-8">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
@@ -105,41 +105,42 @@ export default function AllCategories() {
                 placeholder="Search categories..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="pl-10 border-2 border-green-100 focus:border-fresh-green shadow-sm"
               />
             </div>
           </div>
 
           {isLoading ? (
             <div className="text-center py-12">
-              <p className="text-gray-600">Loading categories...</p>
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
+              <p className="text-gray-600 mt-4">Loading categories...</p>
             </div>
           ) : filteredCategories.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
                 {filteredCategories.map((category: any) => {
                   const backgroundGradient = getBackgroundFromColor(category.color || '#059669');
                   
                   return (
                     <Card
                       key={category.id}
-                      className="group cursor-pointer hover:shadow-lg transition-all duration-200"
+                      className="group cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border-2 border-gray-100 hover:border-fresh-green/30 bg-white/80 backdrop-blur-sm"
                       onClick={() => handleCategoryClick(category.id)}
                     >
                       <CardContent className="p-4 text-center">
-                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-4 mb-3 group-hover:scale-105 transition-transform`}>
-                          <div className="text-3xl">
+                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+                          <div className="text-2xl">
                             {category.icon || '🍎'}
                           </div>
                         </div>
-                        <h3 className="font-semibold text-gray-900 text-sm mb-1">
+                        <h3 className="font-semibold text-gray-800 text-sm mb-1 leading-tight">
                           {category.name}
                         </h3>
-                        <p className="text-xs text-gray-500 mb-2">
+                        <p className="text-xs text-fresh-green font-medium mb-2">
                           {category.vendorCount || 0} vendors
                         </p>
                         {category.description && (
-                          <p className="text-xs text-gray-400 line-clamp-2">
+                          <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
                             {category.description}
                           </p>
                         )}
@@ -150,8 +151,8 @@ export default function AllCategories() {
               </div>
               
               {searchTerm && (
-                <div className="text-center mt-8">
-                  <p className="text-gray-600">
+                <div className="text-center mt-8 bg-gradient-to-r from-fresh-green/10 to-orange-100/50 py-4 px-6 rounded-lg">
+                  <p className="text-gray-700 font-medium">
                     Showing {filteredCategories.length} of {categories?.length || 0} categories
                   </p>
                 </div>
@@ -159,11 +160,16 @@ export default function AllCategories() {
             </>
           ) : searchTerm ? (
             <div className="text-center py-12">
-              <p className="text-gray-600">No categories found matching "{searchTerm}"</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
+                <p className="text-gray-600 text-lg">No categories found matching "{searchTerm}"</p>
+                <p className="text-gray-500 text-sm mt-2">Try a different search term</p>
+              </div>
             </div>
           ) : (
             <div className="text-center py-12">
-              <p className="text-gray-600">No categories available</p>
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
+                <p className="text-gray-600 text-lg">No categories available</p>
+              </div>
             </div>
           )}
         </div>
