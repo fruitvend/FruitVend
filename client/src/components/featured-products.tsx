@@ -6,10 +6,12 @@ import { Heart, Truck, ShoppingCart, Store } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useLocation } from "wouter";
 
 export default function FeaturedProducts() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["/api/products", { featured: true }],
@@ -54,8 +56,8 @@ export default function FeaturedProducts() {
   };
 
   const handleViewAllProducts = () => {
-    console.log("View all products");
-    // TODO: Navigate to products page
+    // Navigate to marketplace page to view all products
+    setLocation("/marketplace");
   };
 
   const toggleWishlist = (productId: string) => {
