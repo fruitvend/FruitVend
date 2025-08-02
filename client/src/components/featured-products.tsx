@@ -56,6 +56,7 @@ export default function FeaturedProducts() {
   };
 
   const handleViewAllProducts = () => {
+    console.log("Navigating to marketplace...");
     // Navigate to marketplace page to view all products
     setLocation("/marketplace");
   };
@@ -89,7 +90,7 @@ export default function FeaturedProducts() {
           <div className="text-center py-8">
             <p className="text-gray-600">Loading featured products...</p>
           </div>
-        ) : !products || products.length === 0 ? (
+        ) : !products || !Array.isArray(products) || products.length === 0 ? (
           <div className="text-center py-16">
             <ShoppingCart className="h-16 w-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-900 mb-2">
@@ -101,7 +102,7 @@ export default function FeaturedProducts() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.slice(0, 8).map((product: any) => (
+            {(Array.isArray(products) ? products : []).slice(0, 8).map((product: any) => (
               <Card
                 key={product.id}
                 className="overflow-hidden group hover:shadow-lg transition-shadow"
