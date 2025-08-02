@@ -56,49 +56,49 @@ export default function Landing() {
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
             <CardHeader>
               <MapPin className="h-12 w-12 text-fruit-yellow mb-4" />
-              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Find Local Vendors</CardTitle>
+              <CardTitle className="text-gray-800 font-semibold text-lg">Find Local Vendors</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
+              <p className="text-gray-700 leading-relaxed">
                 Discover fruit growers and vendors near you with our location-based search.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
             <CardHeader>
               <ShoppingCart className="h-12 w-12 text-fruit-orange mb-4" />
-              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Easy Ordering</CardTitle>
+              <CardTitle className="text-gray-800 font-semibold text-lg">Easy Ordering</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
+              <p className="text-gray-700 leading-relaxed">
                 Browse fresh produce and place orders with simple pickup or delivery options.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
             <CardHeader>
               <Users className="h-12 w-12 text-fruit-purple mb-4" />
-              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Team Collaboration</CardTitle>
+              <CardTitle className="text-gray-800 font-semibold text-lg">Team Collaboration</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
+              <p className="text-gray-700 leading-relaxed">
                 Plan group orders with family, office, or community teams for bulk savings.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/15 backdrop-blur-sm border-white/25 text-white shadow-lg">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
             <CardHeader>
               <Apple className="h-12 w-12 text-fruit-red mb-4" />
-              <CardTitle className="text-white font-semibold" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>Fresh Quality</CardTitle>
+              <CardTitle className="text-gray-800 font-semibold text-lg">Fresh Quality</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-white" style={{ textShadow: '1px 1px 0px #22c55e, -1px -1px 0px #22c55e, 1px -1px 0px #22c55e, -1px 1px 0px #22c55e' }}>
+              <p className="text-gray-700 leading-relaxed">
                 Support local agriculture and enjoy the freshest seasonal fruits available.
               </p>
             </CardContent>
