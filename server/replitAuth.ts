@@ -143,8 +143,12 @@ export async function setupAuth(app: Express) {
     const hostname = req.hostname;
     const strategyName = `replitauth:${hostname}`;
     
-    console.log(`Login request for hostname: ${hostname}`);
-    console.log(`Looking for strategy: ${strategyName}`);
+    console.log(`\n=== LOGIN REQUEST START ===`);
+    console.log(`Timestamp: ${new Date().toISOString()}`);
+    console.log(`Hostname: ${hostname}`);
+    console.log(`User-Agent: ${req.headers['user-agent']}`);
+    console.log(`Referer: ${req.headers.referer}`);
+    console.log(`Strategy Name: ${strategyName}`);
     
     // Check if strategy exists, fallback to first available domain if not
     const availableStrategies = Object.keys((passport as any)._strategies);
@@ -168,7 +172,8 @@ export async function setupAuth(app: Express) {
       }
     }
     
-    console.log(`Using authentication strategy: ${finalStrategy}`);
+    console.log(`Final Strategy: ${finalStrategy}`);
+    console.log(`=== LOGIN REQUEST END ===\n`);
     
     // Add error handling for the authentication
     try {
@@ -214,7 +219,12 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     const hostname = req.hostname;
-    console.log(`Callback request for hostname: ${hostname}`);
+    
+    console.log(`\n=== CALLBACK REQUEST START ===`);
+    console.log(`Timestamp: ${new Date().toISOString()}`);
+    console.log(`Hostname: ${hostname}`);
+    console.log(`Query params:`, req.query);
+    console.log(`User-Agent: ${req.headers['user-agent']}`);
     
     // Always use the primary Replit domain strategy for callbacks
     // since that's where the OIDC provider sends the response
@@ -222,12 +232,41 @@ export async function setupAuth(app: Express) {
     const primaryDomain = replitDomains[0];
     const primaryStrategy = `replitauth:${primaryDomain}`;
     
-    console.log(`Using primary strategy for callback: ${primaryStrategy}`);
+    console.log(`Primary Domain: ${primaryDomain}`);
+    console.log(`Using Strategy: ${primaryStrategy}`);
+    console.log(`Available Strategies: ${Object.keys((passport as any)._strategies).join(', ')}`);
+    console.log(`=== CALLBACK REQUEST END ===\n`);
     
-    passport.authenticate(primaryStrategy, {
+    const authenticator = passport.authenticate(primaryStrategy, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
-    })(req, res, next);
+    });
+    
+    // Wrap to catch callback errors too
+    authenticator(req, res, (error: any) => {
+      if (error) {
+        console.error(`\n=== CALLBACK ERROR ===`);
+        console.error(`Timestamp: ${new Date().toISOString()}`);
+        console.error(`Error:`, error);
+        console.error(`Strategy: ${primaryStrategy}`);
+        console.error(`Hostname: ${hostname}`);
+        
+        if (error.message && error.message.includes('Unknown authentication strategy')) {
+          console.error('ERROR: "Unknown authentication strategy" error in CALLBACK!');
+          console.error('Available strategies:', Object.keys((passport as any)._strategies));
+        }
+        
+        console.error(`=== CALLBACK ERROR END ===\n`);
+        
+        return res.status(500).json({ 
+          message: `Callback authentication failed: ${error.message}`,
+          strategy: primaryStrategy,
+          hostname: hostname,
+          error: error.message
+        });
+      }
+      if (next) next(error);
+    });
   });
 
   app.get("/api/logout", (req, res) => {
