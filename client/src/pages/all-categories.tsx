@@ -168,7 +168,8 @@ export default function AllCategories() {
           ) : (
             <div className="text-center py-12">
               <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
-                <p className="text-gray-600 text-lg">No categories available</p>
+                <p className="text-gray-600 text-lg">Explore fresh fruits, vegetables, and specialty produce from local growers</p>
+                <p className="text-gray-500 text-sm mt-2">Browse all available categories</p>
               </div>
             </div>
           )}

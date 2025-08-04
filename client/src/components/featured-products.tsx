@@ -14,7 +14,7 @@ export default function FeaturedProducts() {
   const [, setLocation] = useLocation();
 
   const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", { isFeatured: true }],
+    queryKey: ["/api/products", { featured: "true" }],
   });
 
   const addToCartMutation = useMutation({
