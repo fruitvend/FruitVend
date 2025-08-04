@@ -146,8 +146,11 @@ export async function setupAuth(app: Express) {
     console.log(`\n=== LOGIN REQUEST START ===`);
     console.log(`Timestamp: ${new Date().toISOString()}`);
     console.log(`Hostname: ${hostname}`);
+    console.log(`Original URL: ${req.originalUrl}`);
+    console.log(`Method: ${req.method}`);
     console.log(`User-Agent: ${req.headers['user-agent']}`);
     console.log(`Referer: ${req.headers.referer}`);
+    console.log(`All Headers:`, JSON.stringify(req.headers, null, 2));
     console.log(`Strategy Name: ${strategyName}`);
     
     // Check if strategy exists, fallback to first available domain if not
