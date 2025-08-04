@@ -124,7 +124,17 @@ export async function setupAuth(app: Express) {
   }
 
   // Log all registered strategies for debugging
-  console.log("All registered passport strategies:", Object.keys((passport as any)._strategies));
+  const registeredStrategies = Object.keys((passport as any)._strategies);
+  console.log("All registered passport strategies:", registeredStrategies);
+  
+  // Add a debug route to check strategies
+  app.get("/api/debug/strategies", (req, res) => {
+    res.json({
+      hostname: req.hostname,
+      availableStrategies: Object.keys((passport as any)._strategies),
+      targetStrategy: `replitauth:${req.hostname}`
+    });
+  });
 
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
@@ -159,10 +169,47 @@ export async function setupAuth(app: Express) {
     }
     
     console.log(`Using authentication strategy: ${finalStrategy}`);
-    passport.authenticate(finalStrategy, {
-      prompt: "login consent",
-      scope: ["openid", "email", "profile", "offline_access"],
-    })(req, res, next);
+    
+    // Add error handling for the authentication
+    try {
+      const authenticator = passport.authenticate(finalStrategy, {
+        prompt: "login consent",
+        scope: ["openid", "email", "profile", "offline_access"],
+      });
+      
+      // Wrap the authenticator to catch any errors
+      authenticator(req, res, (error: any) => {
+        if (error) {
+          console.error(`Authentication error for strategy ${finalStrategy}:`, error);
+          
+          // Check if this is the "Unknown authentication strategy" error
+          if (error.message && error.message.includes('Unknown authentication strategy')) {
+            console.error('ERROR: This is the "Unknown authentication strategy" error!');
+            console.error('Error details:', {
+              message: error.message,
+              strategy: finalStrategy,
+              hostname: hostname,
+              availableStrategies: Object.keys((passport as any)._strategies)
+            });
+          }
+          
+          return res.status(500).json({ 
+            message: `Authentication failed: ${error.message}`,
+            strategy: finalStrategy,
+            hostname: hostname,
+            errorType: error.name || 'Unknown'
+          });
+        }
+        if (next) next(error);
+      });
+    } catch (error) {
+      console.error(`Error invoking authentication strategy ${finalStrategy}:`, error);
+      return res.status(500).json({ 
+        message: `Failed to invoke authentication strategy: ${(error as Error).message}`,
+        strategy: finalStrategy,
+        hostname: hostname
+      });
+    }
   });
 
   app.get("/api/callback", (req, res, next) => {
