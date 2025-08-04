@@ -84,6 +84,46 @@ export function setupAuth(app: Express) {
         },
         async (accessToken, refreshToken, profile, done) => {
           try {
+            const email = profile.emails?.[0]?.value;
+            if (!email) {
+              return done(new Error("No email found in Google profile"), undefined);
+            }
+
+            // Check if user exists
+            let user = await storage.getUserByEmail(email);
+            
+            if (!user) {
+              // Create new user from Google profile
+              user = await storage.upsertUser({
+                email,
+                firstName: profile.name?.givenName || "",
+                lastName: profile.name?.familyName || "",
+                profileImageUrl: profile.photos?.[0]?.value,
+                isVerified: true,
+                role: email === "fruitvend123@gmail.com" ? "admin" : "customer",
+              });
+            }
+
+            return done(null, user);
+          } catch (error) {
+            return done(error, undefined);
+          }
+        }
+      )
+    );
+  }
+
+  // Google OAuth Strategy
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    passport.use(
+      new GoogleStrategy(
+        {
+          clientID: process.env.GOOGLE_CLIENT_ID,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          callbackURL: "/api/auth/google/callback",
+        },
+        async (accessToken, refreshToken, profile, done) => {
+          try {
             let user = await storage.getUserByEmail(profile.emails?.[0]?.value || '');
             
             if (!user) {
@@ -146,36 +186,7 @@ export function setupAuth(app: Express) {
     done(null, user);
   });
 
-  // Auth routes
-  app.get("/api/auth/google", 
-    process.env.GOOGLE_CLIENT_ID ? 
-      passport.authenticate("google", { scope: ["profile", "email"] }) : 
-      (req, res) => res.status(501).json({ error: "Google OAuth not configured" })
-  );
-  
-  app.get("/api/auth/google/callback", 
-    process.env.GOOGLE_CLIENT_ID ?
-      passport.authenticate("google", { failureRedirect: "/auth" }) :
-      (req, res) => res.redirect("/auth"),
-    (req, res) => {
-      res.redirect("/");
-    }
-  );
-
-  app.get("/api/auth/twitter", 
-    process.env.TWITTER_CONSUMER_KEY ? 
-      passport.authenticate("twitter") : 
-      (req, res) => res.status(501).json({ error: "Twitter OAuth not configured" })
-  );
-  
-  app.get("/api/auth/twitter/callback",
-    process.env.TWITTER_CONSUMER_KEY ?
-      passport.authenticate("twitter", { failureRedirect: "/auth" }) :
-      (req, res) => res.redirect("/auth"),
-    (req, res) => {
-      res.redirect("/");
-    }
-  );
+  // OAuth routes now handled below
 
   // Traditional registration route
   app.post("/api/register", async (req, res, next) => {
@@ -255,6 +266,55 @@ export function setupAuth(app: Express) {
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     res.json(req.user);
+  });
+
+  // Google OAuth Routes
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    app.get("/api/auth/google", 
+      passport.authenticate("google", { scope: ["profile", "email"] })
+    );
+
+    app.get("/api/auth/google/callback",
+      passport.authenticate("google", { failureRedirect: "/auth" }),
+      async (req, res) => {
+        // Check if user has vendor account
+        const user = req.user as SelectUser;
+        let isVendor = false;
+        
+        if (user.role === "vendor" || user.role === "admin") {
+          isVendor = true;
+        } else {
+          // Check if user has a vendor profile
+          const vendor = await storage.getVendorByUserId(user.id);
+          if (vendor) {
+            isVendor = true;
+            // Update user role to vendor if they have a vendor profile
+            await storage.updateUserRole(user.id, "vendor");
+          }
+        }
+        
+        // Redirect based on user type
+        if (isVendor) {
+          res.redirect("/vendor-dashboard");
+        } else {
+          res.redirect("/");
+        }
+      }
+    );
+  } else {
+    app.get("/api/auth/google", (req, res) => {
+      res.status(400).json({ error: "Google OAuth not configured" });
+    });
+  }
+
+  // Twitter OAuth placeholder
+  app.get("/api/auth/twitter", (req, res) => {
+    res.status(400).json({ error: "Twitter OAuth not configured" });
+  });
+
+  // Apple OAuth placeholder
+  app.get("/api/auth/apple", (req, res) => {
+    res.status(400).json({ error: "Apple OAuth not configured" });
   });
 }
 
