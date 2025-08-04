@@ -10,7 +10,7 @@ import {
   cartItems,
   subscriptionPlans,
   vendorSubscriptions,
-  feeStructure,
+  feeStructures,
   type User,
   type UpsertUser,
   type Vendor,
@@ -40,15 +40,9 @@ import { db } from "./db";
 import { eq, and, desc, sql, like, or } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (hybrid auth support)
+  // User operations (Replit Auth support)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  getUserByVerificationToken(token: string): Promise<User | undefined>;
-  createUser(userData: any): Promise<User>;
-  updateUser(id: string, userData: Partial<User>): Promise<User>;
-  verifyUser(userId: string): Promise<void>;
-  updateVerificationToken(userId: string, token: string): Promise<void>;
   
   // Vendor operations
   createVendor(vendor: InsertVendor): Promise<Vendor>;
@@ -147,56 +141,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
-  }
 
-  async getUserByVerificationToken(token: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.verificationToken, token));
-    return user;
-  }
-
-  async createUser(userData: any): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .returning();
-    return user;
-  }
-
-  async updateUser(id: string, userData: Partial<User>): Promise<User> {
-    const [user] = await db
-      .update(users)
-      .set({
-        ...userData,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, id))
-      .returning();
-    return user;
-  }
-
-  async verifyUser(userId: string): Promise<void> {
-    await db
-      .update(users)
-      .set({ 
-        emailVerified: true, 
-        verificationToken: null,
-        updatedAt: new Date() 
-      })
-      .where(eq(users.id, userId));
-  }
-
-  async updateVerificationToken(userId: string, token: string): Promise<void> {
-    await db
-      .update(users)
-      .set({ 
-        verificationToken: token,
-        updatedAt: new Date() 
-      })
-      .where(eq(users.id, userId));
-  }
 
   // Vendor operations
   async createVendor(vendor: InsertVendor): Promise<Vendor> {
@@ -555,27 +500,27 @@ export class DatabaseStorage implements IStorage {
 
   // Fee structure operations
   async createFeeStructure(fee: InsertFeeStructure): Promise<FeeStructure> {
-    const [newFee] = await db.insert(feeStructure).values(fee).returning();
+    const [newFee] = await db.insert(feeStructures).values(fee).returning();
     return newFee;
   }
 
   async getFeeStructure(): Promise<FeeStructure[]> {
-    return await db.select().from(feeStructure).where(eq(feeStructure.isActive, true));
+    return await db.select().from(feeStructures).where(eq(feeStructures.isActive, true));
   }
 
   async updateFeeStructure(id: string, fee: Partial<InsertFeeStructure>): Promise<FeeStructure> {
     const [updatedFee] = await db
-      .update(feeStructure)
+      .update(feeStructures)
       .set({ ...fee, updatedAt: new Date() })
-      .where(eq(feeStructure.id, id))
+      .where(eq(feeStructures.id, id))
       .returning();
     return updatedFee;
   }
 
   async deleteFeeStructure(id: string): Promise<void> {
-    await db.update(feeStructure)
+    await db.update(feeStructures)
       .set({ isActive: false, updatedAt: new Date() })
-      .where(eq(feeStructure.id, id));
+      .where(eq(feeStructures.id, id));
   }
 
   async calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string): Promise<any> {
@@ -583,7 +528,7 @@ export class DatabaseStorage implements IStorage {
     let tier = subscriptionTier;
     if (!tier) {
       const subscription = await this.getVendorSubscription(vendorId);
-      if (subscription) {
+      if (subscription && subscription.planId) {
         const plan = await this.getSubscriptionPlan(subscription.planId);
         tier = plan?.name.toLowerCase();
       } else {
@@ -592,10 +537,10 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Get applicable fees
-    const fees = await db.select().from(feeStructure)
+    const fees = await db.select().from(feeStructures)
       .where(and(
-        eq(feeStructure.isActive, true),
-        eq(feeStructure.subscriptionTier, tier)
+        eq(feeStructures.isActive, true),
+        eq(feeStructures.subscriptionTier, tier)
       ));
 
     let totalFees = 0;

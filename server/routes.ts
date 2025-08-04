@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { sendVendorWelcomeEmail, sendOrderConfirmationEmail } from "./emailService";
+
 import {
   ObjectStorageService,
   ObjectNotFoundError,
@@ -84,18 +84,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.user.id
       });
       const vendor = await storage.createVendor(vendorData);
-      
-      // Send welcome email to new vendor
-      try {
-        const user = await storage.getUser(req.user.id);
-        if (user?.email && vendor.businessName) {
-          await sendVendorWelcomeEmail(user.email, vendor.businessName);
-        }
-      } catch (emailError) {
-        console.error("Failed to send welcome email:", emailError);
-        // Don't fail the vendor creation if email fails
-      }
-      
       res.status(201).json(vendor);
     } catch (error) {
       console.error("Error creating vendor:", error);
@@ -264,22 +252,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: req.user.id
       });
       const order = await storage.createOrder(orderData);
-      
-      // Send order confirmation email
-      try {
-        const user = await storage.getUser(req.user.id);
-        if (user?.email) {
-          await sendOrderConfirmationEmail(user.email, user.firstName || 'Customer', {
-            id: order.id,
-            total: order.totalAmount,
-            status: order.status
-          });
-        }
-      } catch (emailError) {
-        console.error("Failed to send order confirmation email:", emailError);
-        // Don't fail the order creation if email fails
-      }
-      
       res.status(201).json(order);
     } catch (error) {
       console.error("Error creating order:", error);
