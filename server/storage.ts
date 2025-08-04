@@ -40,12 +40,13 @@ import { db } from "./db";
 import { eq, and, desc, sql, like, or } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (mandatory for Replit Auth)
+  // User operations (hybrid auth support)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByVerificationToken(token: string): Promise<User | undefined>;
   createUser(userData: any): Promise<User>;
+  updateUser(id: string, userData: Partial<User>): Promise<User>;
   verifyUser(userId: string): Promise<void>;
   updateVerificationToken(userId: string, token: string): Promise<void>;
   
@@ -164,11 +165,23 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async updateUser(id: string, userData: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
   async verifyUser(userId: string): Promise<void> {
     await db
       .update(users)
       .set({ 
-        isVerified: true, 
+        emailVerified: true, 
         verificationToken: null,
         updatedAt: new Date() 
       })

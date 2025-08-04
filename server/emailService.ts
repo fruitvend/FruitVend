@@ -1,11 +1,13 @@
 import { MailService } from '@sendgrid/mail';
 
 if (!process.env.SENDGRID_API_KEY) {
-  throw new Error("SENDGRID_API_KEY environment variable must be set");
+  console.warn("SENDGRID_API_KEY not set. Email functionality will be disabled.");
 }
 
 const mailService = new MailService();
-mailService.setApiKey(process.env.SENDGRID_API_KEY);
+if (process.env.SENDGRID_API_KEY) {
+  mailService.setApiKey(process.env.SENDGRID_API_KEY);
+}
 
 interface EmailParams {
   to: string;
@@ -91,8 +93,12 @@ export async function sendVerificationEmail(email: string, firstName: string, ve
   };
 
   try {
-    await sgMail.send(msg);
-    console.log(`Verification email sent to ${email}`);
+    if (process.env.SENDGRID_API_KEY) {
+      await mailService.send(msg);
+      console.log(`Verification email sent to ${email}`);
+    } else {
+      console.log(`Email would be sent to ${email} (SendGrid not configured)`);
+    }
   } catch (error) {
     console.error('Error sending verification email:', error);
     throw error;
@@ -158,8 +164,12 @@ export async function sendWelcomeEmail(email: string, firstName: string) {
   };
 
   try {
-    await sgMail.send(msg);
-    console.log(`Welcome email sent to ${email}`);
+    if (process.env.SENDGRID_API_KEY) {
+      await mailService.send(msg);
+      console.log(`Welcome email sent to ${email}`);
+    } else {
+      console.log(`Welcome email would be sent to ${email} (SendGrid not configured)`);
+    }
   } catch (error) {
     console.error('Error sending welcome email:', error);
     throw error;

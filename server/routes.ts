@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupCustomAuth, requireAuth, requireAdmin, requireVendor, requireCustomer } from "./customAuth";
+import { setupHybridAuth, requireAuth, requireAdmin, requireVendor, requireCustomer } from "./hybridAuth";
 import { sendVendorWelcomeEmail, sendOrderConfirmationEmail } from "./emailService";
 import {
   ObjectStorageService,
@@ -32,9 +32,9 @@ import {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  setupCustomAuth(app);
+  setupHybridAuth(app);
 
-  // Auth routes are now handled in customAuth.ts
+  // Auth routes are now handled in hybridAuth.ts
 
   // Vendor routes
   app.get('/api/vendors', async (req, res) => {

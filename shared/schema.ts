@@ -29,15 +29,17 @@ export const sessions = pgTable(
 // User storage table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique().notNull(),
+  email: varchar("email").unique(),
   password: varchar("password"), // For email/password auth
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   location: varchar("location"),
   role: varchar("role", { enum: ["admin", "vendor", "customer"] }).default("customer"),
-  isVerified: boolean("is_verified").default(false),
+  emailVerified: boolean("email_verified").default(false),
   verificationToken: varchar("verification_token"),
+  provider: varchar("provider"), // "email", "google", "twitter", "github"
+  providerId: varchar("provider_id"), // OAuth provider user ID
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

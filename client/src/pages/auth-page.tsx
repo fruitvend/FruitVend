@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
 import { AlertCircle, Mail, Lock, User, Check } from "lucide-react";
+import { SiGoogle, SiGithub, SiX } from "react-icons/si";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
@@ -222,7 +224,49 @@ export default function AuthPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <form onSubmit={handleLogin} className="space-y-4">
+                    {/* OAuth Buttons */}
+                    <div className="space-y-3 mb-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/google"}
+                      >
+                        <SiGoogle className="mr-2 h-4 w-4" />
+                        Continue with Google
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/github"}
+                      >
+                        <SiGithub className="mr-2 h-4 w-4" />
+                        Continue with GitHub
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/twitter"}
+                      >
+                        <SiX className="mr-2 h-4 w-4" />
+                        Continue with X (Twitter)
+                      </Button>
+                    </div>
+
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <Separator className="w-full" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleLogin} className="space-y-4 mt-6">
                       <div className="space-y-2">
                         <Label htmlFor="login-email">Email Address</Label>
                         <div className="relative">
@@ -278,7 +322,49 @@ export default function AuthPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <form onSubmit={handleRegister} className="space-y-4">
+                    {/* OAuth Buttons */}
+                    <div className="space-y-3 mb-6">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/google"}
+                      >
+                        <SiGoogle className="mr-2 h-4 w-4" />
+                        Continue with Google
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/github"}
+                      >
+                        <SiGithub className="mr-2 h-4 w-4" />
+                        Continue with GitHub
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/auth/twitter"}
+                      >
+                        <SiX className="mr-2 h-4 w-4" />
+                        Continue with X (Twitter)
+                      </Button>
+                    </div>
+
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <Separator className="w-full" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">Or create account with email</span>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleRegister} className="space-y-4 mt-6">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label htmlFor="register-firstName">First Name *</Label>
