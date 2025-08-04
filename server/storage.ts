@@ -123,13 +123,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    // Set role based on email - admin for specific email, otherwise customer by default
+    const role = userData.email === "fruitvend123@gmail.com" ? "admin" : "customer";
+    
     const [user] = await db
       .insert(users)
-      .values(userData)
+      .values({ ...userData, role })
       .onConflictDoUpdate({
         target: users.id,
         set: {
           ...userData,
+          role,
           updatedAt: new Date(),
         },
       })
@@ -140,6 +144,15 @@ export class DatabaseStorage implements IStorage {
   // Vendor operations
   async createVendor(vendor: InsertVendor): Promise<Vendor> {
     const [newVendor] = await db.insert(vendors).values(vendor).returning();
+    
+    // Update user role to vendor when they register as a vendor
+    if (vendor.userId) {
+      await db
+        .update(users)
+        .set({ role: "vendor", updatedAt: new Date() })
+        .where(eq(users.id, vendor.userId));
+    }
+    
     return newVendor;
   }
 

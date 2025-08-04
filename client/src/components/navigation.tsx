@@ -9,7 +9,7 @@ import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown } from "luc
 
 export default function Navigation() {
   const [location] = useLocation();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin, isVendor } = useAuth();
   const { itemCount, toggleCart } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -58,43 +58,53 @@ export default function Navigation() {
                 </Link>
               ))}
               
-              {/* Admin/Vendor Menu */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    className={`px-3 py-2 text-sm font-medium transition-colors ${
-                      (location.includes('/vendor-dashboard') || location.includes('/fee-management') || location.includes('/subscription')) 
-                        ? "text-fresh-green border-b-2 border-fresh-green" : "text-gray-500 hover:text-fresh-green"
-                    }`}
-                  >
-                    <Settings className="h-4 w-4 mr-1" />
-                    Manage
-                    <ChevronDown className="h-3 w-3 ml-1" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem asChild>
-                    <Link href="/vendor-dashboard" className="flex items-center w-full">
-                      <Settings className="h-4 w-4 mr-2" />
-                      Vendor Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/subscription" className="flex items-center w-full">
-                      <Apple className="h-4 w-4 mr-2" />
-                      Subscription Plans
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/fee-management" className="flex items-center w-full">
-                      <Settings className="h-4 w-4 mr-2" />
-                      Fee Management
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* Role-Based Menu */}
+              {(isVendor || isAdmin) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      className={`px-3 py-2 text-sm font-medium transition-colors ${
+                        (location.includes('/vendor-dashboard') || location.includes('/fee-management') || location.includes('/subscription')) 
+                          ? "text-fresh-green border-b-2 border-fresh-green" : "text-gray-500 hover:text-fresh-green"
+                      }`}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      {isAdmin ? "Admin" : "Vendor"}
+                      <ChevronDown className="h-3 w-3 ml-1" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    {isVendor && (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link href="/vendor-dashboard" className="flex items-center w-full">
+                            <Settings className="h-4 w-4 mr-2" />
+                            Vendor Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/subscription" className="flex items-center w-full">
+                            <Apple className="h-4 w-4 mr-2" />
+                            Subscription Plans
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {isAdmin && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                          <Link href="/fee-management" className="flex items-center w-full">
+                            <Settings className="h-4 w-4 mr-2" />
+                            Fee Management
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
           

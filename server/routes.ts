@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
 import { sendVendorWelcomeEmail, sendOrderConfirmationEmail } from "./emailService";
 import {
   ObjectStorageService,
@@ -124,7 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/categories', isAuthenticated, async (req, res) => {
+  app.post('/api/categories', isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const categoryData = insertCategorySchema.parse(req.body);
       const category = await storage.createCategory(categoryData);
@@ -166,7 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/products', isAuthenticated, async (req, res) => {
+  app.post('/api/products', isAuthenticated, requireVendor, async (req, res) => {
     try {
       // Transform form data to match schema expectations
       const transformedData = {
@@ -382,7 +382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription-plans', async (req, res) => {
+  app.post('/api/subscription-plans', isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const planData = insertSubscriptionPlanSchema.parse(req.body);
       const plan = await storage.createSubscriptionPlan(planData);
@@ -501,7 +501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/fee-structure", isAuthenticated, async (req, res) => {
+  app.post("/api/fee-structure", isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const feeData = insertFeeStructureSchema.parse(req.body);
       const fee = await storage.createFeeStructure(feeData);
@@ -512,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/fee-structure/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/fee-structure/:id", isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const feeData = insertFeeStructureSchema.parse(req.body);
@@ -524,7 +524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/fee-structure/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/fee-structure/:id", isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteFeeStructure(id);

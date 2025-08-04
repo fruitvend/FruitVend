@@ -155,3 +155,55 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+// Role-based authorization middleware
+export const requireAdmin: RequestHandler = async (req, res, next) => {
+  const userId = (req.user as any)?.claims?.sub;
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const user = await storage.getUser(userId);
+    if (!user || user.role !== "admin") {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    return next();
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const requireVendor: RequestHandler = async (req, res, next) => {
+  const userId = (req.user as any)?.claims?.sub;
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const user = await storage.getUser(userId);
+    if (!user || (user.role !== "vendor" && user.role !== "admin")) {
+      return res.status(403).json({ message: "Vendor access required" });
+    }
+    return next();
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const requireCustomer: RequestHandler = async (req, res, next) => {
+  const userId = (req.user as any)?.claims?.sub;
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const user = await storage.getUser(userId);
+    if (!user || !["customer", "vendor", "admin"].includes(user.role || "")) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    return next();
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
