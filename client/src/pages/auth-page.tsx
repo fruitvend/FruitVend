@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Chrome, Twitter, Apple, Smartphone, Eye, EyeOff } from "lucide-react";
+import { Chrome, Twitter, Apple, Smartphone, Eye, EyeOff, Mail } from "lucide-react";
 import { z } from "zod";
 
 const registerSchema = z.object({
@@ -40,6 +40,7 @@ export default function AuthPage() {
   const [, setLocation] = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [activeTab, setActiveTab] = useState("oauth");
   const { toast } = useToast();
 
   const registerForm = useForm<RegisterData>({
@@ -143,7 +144,7 @@ export default function AuthPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="oauth" className="w-full">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="oauth">Quick Sign In</TabsTrigger>
                 <TabsTrigger value="form">Create Account</TabsTrigger>
@@ -179,6 +180,16 @@ export default function AuthPage() {
                 >
                   <Apple className="w-5 h-5 text-gray-700" />
                   Continue with Apple
+                </Button>
+
+                {/* Email Login */}
+                <Button
+                  onClick={() => setActiveTab("form")}
+                  variant="outline"
+                  className="w-full flex items-center gap-3 h-12 border-2 hover:border-orange-300 hover:bg-orange-50"
+                >
+                  <Mail className="w-5 h-5 text-orange-600" />
+                  Continue with Email
                 </Button>
 
                 <Separator className="my-6" />
