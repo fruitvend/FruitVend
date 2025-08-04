@@ -84,54 +84,81 @@ export async function setupAuth(app: Express) {
     verified(null, user);
   };
 
-  // Register strategies for all possible domains
+  // For custom domains, we need to use the Replit domain for the callback
+  // but register strategies for all domains that might access the site
   const replitDomains = process.env.REPLIT_DOMAINS!.split(",");
-  const allDomains = [...replitDomains];
+  const primaryReplitDomain = replitDomains[0]; // Use the first (primary) Replit domain
   
-  // Add common custom domains that might be used
-  const possibleCustomDomains = ["fruitvend.com", "www.fruitvend.com"];
-  for (const customDomain of possibleCustomDomains) {
-    if (!allDomains.includes(customDomain)) {
-      allDomains.push(customDomain);
-    }
-  }
+  console.log("Primary Replit domain for callbacks:", primaryReplitDomain);
+  console.log("Registering authentication strategies for domains:", replitDomains);
 
-  for (const domain of allDomains) {
-    const strategy = new Strategy(
+  // Register the primary strategy for the Replit domain
+  const primaryStrategy = new Strategy(
+    {
+      name: `replitauth:${primaryReplitDomain}`,
+      config,
+      scope: "openid email profile offline_access",
+      callbackURL: `https://${primaryReplitDomain}/api/callback`,
+    },
+    verify,
+  );
+  passport.use(primaryStrategy);
+  console.log(`Registered primary strategy: replitauth:${primaryReplitDomain}`);
+
+  // For custom domains like fruitvend.com, create alias strategies that use the same config
+  // but redirect to the Replit domain callback URL
+  const customDomains = ["fruitvend.com", "www.fruitvend.com"];
+  for (const domain of customDomains) {
+    const aliasStrategy = new Strategy(
       {
         name: `replitauth:${domain}`,
         config,
         scope: "openid email profile offline_access",
-        callbackURL: `https://${domain}/api/callback`,
+        // Use the primary Replit domain for the callback URL
+        callbackURL: `https://${primaryReplitDomain}/api/callback`,
       },
       verify,
     );
-    passport.use(strategy);
+    passport.use(aliasStrategy);
+    console.log(`Registered alias strategy: replitauth:${domain} -> ${primaryReplitDomain}`);
   }
+
+  // Log all registered strategies for debugging
+  console.log("All registered passport strategies:", Object.keys((passport as any)._strategies));
 
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    const strategyName = `replitauth:${req.hostname}`;
+    const hostname = req.hostname;
+    const strategyName = `replitauth:${hostname}`;
+    
+    console.log(`Login request for hostname: ${hostname}`);
+    console.log(`Looking for strategy: ${strategyName}`);
     
     // Check if strategy exists, fallback to first available domain if not
     const availableStrategies = Object.keys((passport as any)._strategies);
+    console.log(`Available strategies: ${availableStrategies.join(', ')}`);
+    
     let finalStrategy = strategyName;
     
     if (!availableStrategies.includes(strategyName)) {
+      console.log(`Strategy ${strategyName} not found`);
       // Fallback to the first replit domain strategy
       const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
       if (fallbackStrategy) {
         finalStrategy = fallbackStrategy;
-        console.log(`Strategy ${strategyName} not found, falling back to ${finalStrategy}`);
+        console.log(`Falling back to strategy: ${finalStrategy}`);
       } else {
+        console.error(`No replitauth strategies found in: ${availableStrategies.join(', ')}`);
         return res.status(500).json({ 
-          message: `No authentication strategy available for domain: ${req.hostname}` 
+          message: `No authentication strategy available for domain: ${hostname}`,
+          availableStrategies: availableStrategies
         });
       }
     }
     
+    console.log(`Using authentication strategy: ${finalStrategy}`);
     passport.authenticate(finalStrategy, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
@@ -139,26 +166,18 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
-    const strategyName = `replitauth:${req.hostname}`;
+    const hostname = req.hostname;
+    console.log(`Callback request for hostname: ${hostname}`);
     
-    // Check if strategy exists, fallback to first available domain if not
-    const availableStrategies = Object.keys((passport as any)._strategies);
-    let finalStrategy = strategyName;
+    // Always use the primary Replit domain strategy for callbacks
+    // since that's where the OIDC provider sends the response
+    const replitDomains = process.env.REPLIT_DOMAINS!.split(",");
+    const primaryDomain = replitDomains[0];
+    const primaryStrategy = `replitauth:${primaryDomain}`;
     
-    if (!availableStrategies.includes(strategyName)) {
-      // Fallback to the first replit domain strategy
-      const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
-      if (fallbackStrategy) {
-        finalStrategy = fallbackStrategy;
-        console.log(`Strategy ${strategyName} not found, falling back to ${finalStrategy}`);
-      } else {
-        return res.status(500).json({ 
-          message: `No authentication strategy available for domain: ${req.hostname}` 
-        });
-      }
-    }
+    console.log(`Using primary strategy for callback: ${primaryStrategy}`);
     
-    passport.authenticate(finalStrategy, {
+    passport.authenticate(primaryStrategy, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
     })(req, res, next);
