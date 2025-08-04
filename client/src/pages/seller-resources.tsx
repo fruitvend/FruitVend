@@ -341,45 +341,32 @@ export default function SellerResources() {
   };
 
   const handleAccessResource = (resource: any) => {
-    // For demo purposes, show different actions based on resource type
-    switch (resource.type) {
-      case "PDF Guide":
-      case "Guide":
-      case "Checklist":
-        // Simulate downloading a PDF
-        window.open(`#download-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
-        break;
-      case "Video Tutorial":
-      case "Video Series":
-        // Simulate opening a video player
-        window.open(`#watch-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
-        break;
-      case "Calculator Tool":
-      case "Spreadsheet Tool":
-      case "Worksheet":
-        // Simulate opening an interactive tool
-        window.open(`#tool-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
-        break;
-      case "Article":
-      case "Case Study":
-        // Simulate opening an article
-        window.open(`#read-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
-        break;
-      case "Templates":
-        // Simulate downloading templates
-        window.open(`#templates-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
-        break;
-      case "Interactive Tour":
-        // Simulate starting an interactive tour
-        alert(`Starting interactive tour: ${resource.title}`);
-        break;
-      case "Webinar":
-        // Simulate registering for webinar
-        alert(`Registering for webinar: ${resource.title}`);
-        break;
-      default:
-        // Default action
-        window.open(`#resource-${resource.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank');
+    // Show detailed resource information in a modal or alert
+    const resourceInfo = `
+📋 ${resource.title}
+
+📖 About:
+${resource.description}
+
+⏱️ Duration: ${resource.duration}
+🎯 Difficulty: ${resource.difficulty}
+📂 Type: ${resource.type}
+
+${resource.content ? `📝 What you'll learn:
+${resource.content}` : ''}
+
+${resource.keyBenefits ? `✅ Key Benefits:
+${resource.keyBenefits.map((benefit: string) => `• ${benefit}`).join('\n')}` : ''}
+
+🏷️ Topics Covered:
+${resource.topics.map((topic: string) => `• ${topic}`).join('\n')}
+
+This resource is currently being prepared for download. Check back soon or contact support for early access.
+    `;
+
+    // Create a more user-friendly modal experience
+    if (confirm(`${resource.title}\n\nWould you like to view the full resource details?`)) {
+      alert(resourceInfo);
     }
   };
 
@@ -524,7 +511,7 @@ export default function SellerResources() {
                           className="w-full bg-fresh-green hover:bg-deep-green"
                           onClick={() => handleAccessResource(resource)}
                         >
-                          Access Resource
+                          View Details
                           <ArrowRight className="h-4 w-4 ml-1" />
                         </Button>
                       </div>
