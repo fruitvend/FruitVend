@@ -491,7 +491,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Fee structure routes
-  app.get("/api/fee-structure", async (req, res) => {
+  app.get("/api/fee-structure", isAuthenticated, requireAdmin, async (req, res) => {
     try {
       const fees = await storage.getFeeStructure();
       res.json(fees);

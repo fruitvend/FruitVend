@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { DollarSign, Percent, Settings, Plus, Edit, Trash2, Calculator } from "l
 import type { FeeStructure } from "@shared/schema";
 
 export default function FeeManagement() {
+  const { isAdmin, isLoading: authLoading } = useAuth();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingFee, setEditingFee] = useState<FeeStructure | null>(null);
   const [feeForm, setFeeForm] = useState({
@@ -41,7 +43,56 @@ export default function FeeManagement() {
 
   const { data: fees = [], isLoading } = useQuery({
     queryKey: ['/api/fee-structure'],
+    enabled: isAdmin, // Only fetch if user is admin
   });
+
+  // Redirect non-admin users
+  useEffect(() => {
+    if (!authLoading && !isAdmin) {
+      toast({
+        title: "Access Denied",
+        description: "You need admin privileges to access fee management.",
+        variant: "destructive",
+      });
+      window.location.href = "/";
+    }
+  }, [isAdmin, authLoading, toast]);
+
+  // Show loading while checking authentication
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50">
+        <Navigation />
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fresh-green mx-auto"></div>
+            <p className="mt-4 text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Block access for non-admin users
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50">
+        <Navigation />
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
+            <p className="text-gray-600">You need admin privileges to access this page.</p>
+            <Button 
+              onClick={() => window.location.href = "/"} 
+              className="mt-4"
+            >
+              Return to Marketplace
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const createFeeMutation = useMutation({
     mutationFn: async (feeData: any) => {
