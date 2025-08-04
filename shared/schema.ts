@@ -35,6 +35,9 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   location: varchar("location"),
   role: varchar("role", { enum: ["admin", "vendor", "customer"] }).default("customer"),
+  password: varchar("password"),
+  isVerified: boolean("is_verified").default(false),
+  verificationToken: varchar("verification_token"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
