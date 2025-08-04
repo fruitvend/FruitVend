@@ -80,7 +80,7 @@ export function setupAuth(app: Express) {
         {
           clientID: process.env.GOOGLE_CLIENT_ID,
           clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-          callbackURL: "/api/auth/google/callback",
+          callbackURL: `https://${process.env.REPLIT_DOMAINS}/api/auth/google/callback`,
         },
         async (accessToken, refreshToken, profile, done) => {
           try {
@@ -113,38 +113,7 @@ export function setupAuth(app: Express) {
     );
   }
 
-  // Google OAuth Strategy
-  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-    passport.use(
-      new GoogleStrategy(
-        {
-          clientID: process.env.GOOGLE_CLIENT_ID,
-          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-          callbackURL: "/api/auth/google/callback",
-        },
-        async (accessToken, refreshToken, profile, done) => {
-          try {
-            let user = await storage.getUserByEmail(profile.emails?.[0]?.value || '');
-            
-            if (!user) {
-              // Create new user from Google profile
-              user = await storage.upsertUser({
-                id: profile.id,
-                email: profile.emails?.[0]?.value || '',
-                firstName: profile.name?.givenName || '',
-                lastName: profile.name?.familyName || '',
-                profileImageUrl: profile.photos?.[0]?.value || '',
-              });
-            }
-            
-            return done(null, user);
-          } catch (error) {
-            return done(error, false);
-          }
-        }
-      )
-    );
-  }
+  // Duplicate Google OAuth Strategy removed
 
   // Twitter OAuth Strategy
   if (process.env.TWITTER_CONSUMER_KEY && process.env.TWITTER_CONSUMER_SECRET) {
