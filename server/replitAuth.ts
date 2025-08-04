@@ -84,8 +84,19 @@ export async function setupAuth(app: Express) {
     verified(null, user);
   };
 
-  for (const domain of process.env
-    .REPLIT_DOMAINS!.split(",")) {
+  // Register strategies for all possible domains
+  const replitDomains = process.env.REPLIT_DOMAINS!.split(",");
+  const allDomains = [...replitDomains];
+  
+  // Add common custom domains that might be used
+  const possibleCustomDomains = ["fruitvend.com", "www.fruitvend.com"];
+  for (const customDomain of possibleCustomDomains) {
+    if (!allDomains.includes(customDomain)) {
+      allDomains.push(customDomain);
+    }
+  }
+
+  for (const domain of allDomains) {
     const strategy = new Strategy(
       {
         name: `replitauth:${domain}`,
@@ -102,14 +113,52 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const strategyName = `replitauth:${req.hostname}`;
+    
+    // Check if strategy exists, fallback to first available domain if not
+    const availableStrategies = Object.keys((passport as any)._strategies);
+    let finalStrategy = strategyName;
+    
+    if (!availableStrategies.includes(strategyName)) {
+      // Fallback to the first replit domain strategy
+      const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+      if (fallbackStrategy) {
+        finalStrategy = fallbackStrategy;
+        console.log(`Strategy ${strategyName} not found, falling back to ${finalStrategy}`);
+      } else {
+        return res.status(500).json({ 
+          message: `No authentication strategy available for domain: ${req.hostname}` 
+        });
+      }
+    }
+    
+    passport.authenticate(finalStrategy, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const strategyName = `replitauth:${req.hostname}`;
+    
+    // Check if strategy exists, fallback to first available domain if not
+    const availableStrategies = Object.keys((passport as any)._strategies);
+    let finalStrategy = strategyName;
+    
+    if (!availableStrategies.includes(strategyName)) {
+      // Fallback to the first replit domain strategy
+      const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+      if (fallbackStrategy) {
+        finalStrategy = fallbackStrategy;
+        console.log(`Strategy ${strategyName} not found, falling back to ${finalStrategy}`);
+      } else {
+        return res.status(500).json({ 
+          message: `No authentication strategy available for domain: ${req.hostname}` 
+        });
+      }
+    }
+    
+    passport.authenticate(finalStrategy, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
     })(req, res, next);
