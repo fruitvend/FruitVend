@@ -1,10 +1,7 @@
 import passport from "passport";
-import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import { Strategy as TwitterStrategy } from "passport-twitter";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Strategy as ReplitStrategy, type VerifyFunction } from "openid-client/passport";
-import * as client from "openid-client";
-import memoize from "memoizee";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { Strategy as GitHubStrategy } from "passport-github2";
 import { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -15,17 +12,6 @@ import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 
 const scryptAsync = promisify(scrypt);
-
-// Replit OIDC configuration
-const getOidcConfig = memoize(
-  async () => {
-    return await client.discovery(
-      new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
-      process.env.REPL_ID!
-    );
-  },
-  { maxAge: 3600 * 1000 }
-);
 
 declare global {
   namespace Express {
@@ -55,7 +41,7 @@ export async function setupAuth(app: Express) {
     saveUninitialized: false,
     store: new PostgresSessionStore({ 
       pool, 
-      createTableIfMissing: true 
+      createTableIfMissing: false // Changed to false to avoid duplicate index errors
     }),
     cookie: {
       httpOnly: true,
@@ -69,15 +55,20 @@ export async function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Local Strategy for email/password authentication
+  // Local Strategy for email/username and password authentication
   passport.use(
     new LocalStrategy(
-      { usernameField: "email" },
-      async (email, password, done) => {
+      { usernameField: "emailOrUsername" },
+      async (emailOrUsername, password, done) => {
         try {
-          const user = await storage.getUserByEmail(email);
+          // Try to find user by email first, then by username
+          let user = await storage.getUserByEmail(emailOrUsername);
+          if (!user) {
+            user = await storage.getUserByUsername(emailOrUsername);
+          }
+          
           if (!user || !user.password || !(await comparePasswords(password, user.password))) {
-            return done(null, false, { message: "Invalid email or password" });
+            return done(null, false, { message: "Invalid credentials" });
           }
           return done(null, user);
         } catch (error) {
@@ -110,6 +101,7 @@ export async function setupAuth(app: Express) {
               // Create new user from Google profile
               user = await storage.upsertUser({
                 email,
+                username: email.split('@')[0] + '_google', // Generate username from email
                 firstName: profile.name?.givenName || "",
                 lastName: profile.name?.familyName || "",
                 profileImageUrl: profile.photos?.[0]?.value,
@@ -127,86 +119,46 @@ export async function setupAuth(app: Express) {
     );
   }
 
-  // Replit OAuth Strategy  
-  if (process.env.REPL_ID && process.env.REPLIT_DOMAINS) {
-    const config = await getOidcConfig();
-    
-    const verify: VerifyFunction = async (
-      tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
-      verified: passport.AuthenticateCallback
-    ) => {
-      try {
-        const claims = tokens.claims();
-        const email = claims?.email as string;
-        
-        if (!email) {
-          return verified(new Error("No email found in Replit profile"), undefined);
-        }
-
-        // Check if user exists
-        let user = await storage.getUserByEmail(email);
-        
-        if (!user) {
-          // Create new user from Replit profile
-          user = await storage.upsertUser({
-            id: String(claims?.sub || ""),
-            email,
-            firstName: String(claims?.first_name || ""),
-            lastName: String(claims?.last_name || ""),
-            profileImageUrl: String(claims?.profile_image_url || ""),
-            isVerified: true,
-            role: email === "fruitvend123@gmail.com" ? "admin" : "customer",
-          });
-        }
-
-        verified(null, user);
-      } catch (error) {
-        verified(error, undefined);
-      }
-    };
-
-    for (const domain of process.env.REPLIT_DOMAINS.split(",")) {
-      const strategy = new ReplitStrategy(
-        {
-          name: `replitauth:${domain}`,
-          config,
-          scope: "openid email profile offline_access",
-          callbackURL: `https://${domain}/api/auth/replit/callback`,
-        },
-        verify,
-      );
-      passport.use(strategy);
-    }
-  }
-
-  // Twitter OAuth Strategy
-  if (process.env.TWITTER_CONSUMER_KEY && process.env.TWITTER_CONSUMER_SECRET) {
+  // GitHub OAuth Strategy
+  if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
     passport.use(
-      new TwitterStrategy(
+      new GitHubStrategy(
         {
-          consumerKey: process.env.TWITTER_CONSUMER_KEY,
-          consumerSecret: process.env.TWITTER_CONSUMER_SECRET,
-          callbackURL: "/api/auth/twitter/callback",
-          includeEmail: true,
+          clientID: process.env.GITHUB_CLIENT_ID,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET,
+          callbackURL: "/api/auth/github/callback",
         },
-        async (token, tokenSecret, profile, done) => {
+        async (accessToken: string, refreshToken: string, profile: any, done: any) => {
           try {
-            let user = await storage.getUserByEmail(profile.emails?.[0]?.value || '');
+            const email = profile.emails?.[0]?.value;
+            const username = profile.username;
             
-            if (!user) {
-              // Create new user from Twitter profile
-              user = await storage.upsertUser({
-                id: profile.id,
-                email: profile.emails?.[0]?.value || '',
-                firstName: profile.displayName?.split(' ')[0] || '',
-                lastName: profile.displayName?.split(' ').slice(1).join(' ') || '',
-                profileImageUrl: profile.photos?.[0]?.value || '',
-              });
+            if (!email) {
+              return done(new Error("No email found in GitHub profile"), undefined);
+            }
+
+            // Check if user exists by email or username
+            let user = await storage.getUserByEmail(email);
+            if (!user && username) {
+              user = await storage.getUserByUsername(username);
             }
             
+            if (!user) {
+              // Create new user from GitHub profile
+              user = await storage.upsertUser({
+                email,
+                username: username || email.split('@')[0] + '_github',
+                firstName: profile.displayName?.split(' ')[0] || "",
+                lastName: profile.displayName?.split(' ').slice(1).join(' ') || "",
+                profileImageUrl: profile.photos?.[0]?.value,
+                isVerified: true,
+                role: email === "fruitvend123@gmail.com" ? "admin" : "customer",
+              });
+            }
+
             return done(null, user);
           } catch (error) {
-            return done(error, false);
+            return done(error, undefined);
           }
         }
       )
@@ -219,28 +171,32 @@ export async function setupAuth(app: Express) {
     done(null, user);
   });
 
-  // OAuth routes now handled below
-
-  // Traditional registration route
+  // Registration route
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { firstName, lastName, email, password } = req.body;
+      const { firstName, lastName, email, username, password } = req.body;
       
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
+      // Check if user already exists by email or username
+      const existingUserByEmail = await storage.getUserByEmail(email);
+      if (existingUserByEmail) {
         return res.status(400).json({ error: "User with this email already exists" });
+      }
+      
+      const existingUserByUsername = await storage.getUserByUsername(username);
+      if (existingUserByUsername) {
+        return res.status(400).json({ error: "Username already taken" });
       }
 
       // Create new user with hashed password
       const hashedPassword = await hashPassword(password);
       const user = await storage.upsertUser({
         email,
+        username,
         firstName,
         lastName,
         password: hashedPassword,
         isVerified: true, // Auto-verify for simplicity
-        role: email === "fruitvend123@gmail.com" ? "admin" : "customer", // Default role assignment
+        role: email === "fruitvend123@gmail.com" ? "admin" : "customer",
       });
 
       // Log them in automatically
@@ -254,7 +210,7 @@ export async function setupAuth(app: Express) {
     }
   });
 
-  // Traditional login route
+  // Login route
   app.post("/api/login", (req, res, next) => {
     passport.authenticate("local", (err: any, user: any, info: any) => {
       if (err) return next(err);
@@ -265,7 +221,7 @@ export async function setupAuth(app: Express) {
       req.login(user, async (err) => {
         if (err) return next(err);
         
-        // Check if user has vendor account
+        // Check if user has vendor account for redirection
         let isVendor = false;
         if (user.role === "vendor" || user.role === "admin") {
           isVendor = true;
@@ -310,7 +266,7 @@ export async function setupAuth(app: Express) {
     app.get("/api/auth/google/callback",
       passport.authenticate("google", { failureRedirect: "/auth" }),
       async (req, res) => {
-        // Check if user has vendor account
+        // Check if user has vendor account for redirection
         const user = req.user as SelectUser;
         let isVendor = false;
         
@@ -327,79 +283,41 @@ export async function setupAuth(app: Express) {
         }
         
         // Redirect based on user type
-        if (isVendor) {
-          res.redirect("/vendor-dashboard");
-        } else {
-          res.redirect("/");
-        }
+        res.redirect(isVendor ? "/vendor-dashboard" : "/");
       }
     );
-  } else {
-    app.get("/api/auth/google", (req, res) => {
-      res.status(400).json({ error: "Google OAuth not configured" });
-    });
   }
 
-  // Twitter OAuth placeholder
-  app.get("/api/auth/twitter", (req, res) => {
-    res.status(400).json({ error: "Twitter OAuth not configured" });
-  });
+  // GitHub OAuth Routes
+  if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+    app.get("/api/auth/github", 
+      passport.authenticate("github", { scope: ["user:email"] })
+    );
 
-  // Replit OAuth Routes
-  if (process.env.REPL_ID && process.env.REPLIT_DOMAINS) {
-    app.get("/api/auth/replit", (req, res, next) => {
-      passport.authenticate(`replitauth:${req.hostname}`, {
-        prompt: "login consent",
-        scope: ["openid", "email", "profile", "offline_access"],
-      })(req, res, next);
-    });
-
-    app.get("/api/auth/replit/callback", (req, res, next) => {
-      passport.authenticate(`replitauth:${req.hostname}`, {
-        failureRedirect: "/auth",
-      }, async (err: any, user: any) => {
-        if (err || !user) {
-          return res.redirect("/auth");
-        }
-
-        req.login(user, async (loginErr) => {
-          if (loginErr) {
-            return res.redirect("/auth");
-          }
-
-          // Check if user has vendor account
-          let isVendor = false;
-          if (user.role === "vendor" || user.role === "admin") {
+    app.get("/api/auth/github/callback",
+      passport.authenticate("github", { failureRedirect: "/auth" }),
+      async (req, res) => {
+        // Check if user has vendor account for redirection
+        const user = req.user as SelectUser;
+        let isVendor = false;
+        
+        if (user.role === "vendor" || user.role === "admin") {
+          isVendor = true;
+        } else {
+          // Check if user has a vendor profile
+          const vendor = await storage.getVendorByUserId(user.id);
+          if (vendor) {
             isVendor = true;
-          } else {
-            // Check if user has a vendor profile
-            const vendor = await storage.getVendorByUserId(user.id);
-            if (vendor) {
-              isVendor = true;
-              // Update user role to vendor if they have a vendor profile
-              await storage.updateUserRole(user.id, "vendor");
-            }
+            // Update user role to vendor if they have a vendor profile
+            await storage.updateUserRole(user.id, "vendor");
           }
-
-          // Redirect based on user type
-          if (isVendor) {
-            res.redirect("/vendor-dashboard");
-          } else {
-            res.redirect("/");
-          }
-        });
-      })(req, res, next);
-    });
-  } else {
-    app.get("/api/auth/replit", (req, res) => {
-      res.status(400).json({ error: "Replit OAuth not configured" });
-    });
+        }
+        
+        // Redirect based on user type
+        res.redirect(isVendor ? "/vendor-dashboard" : "/");
+      }
+    );
   }
-
-  // Apple OAuth placeholder
-  app.get("/api/auth/apple", (req, res) => {
-    res.status(400).json({ error: "Apple OAuth not configured" });
-  });
 }
 
 export const isAuthenticated = (req: any, res: any, next: any) => {
