@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
+import { setupCustomAuth, requireAuth, requireAdmin, requireVendor, requireCustomer } from "./customAuth";
 import { sendVendorWelcomeEmail, sendOrderConfirmationEmail } from "./emailService";
 import {
   ObjectStorageService,
@@ -32,19 +32,9 @@ import {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  setupCustomAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  // Auth routes are now handled in customAuth.ts
 
   // Vendor routes
   app.get('/api/vendors', async (req, res) => {
@@ -76,7 +66,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/vendors/by-user/:userId', isAuthenticated, async (req, res) => {
+  app.get('/api/vendors/by-user/:userId', requireAuth, async (req, res) => {
     try {
       const { userId } = req.params;
       const vendor = await storage.getVendorByUserId(userId);
@@ -87,17 +77,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/vendors', isAuthenticated, async (req: any, res) => {
+  app.post('/api/vendors', requireAuth, async (req: any, res) => {
     try {
       const vendorData = insertVendorSchema.parse({
         ...req.body,
-        userId: req.user.claims.sub
+        userId: req.user.id
       });
       const vendor = await storage.createVendor(vendorData);
       
       // Send welcome email to new vendor
       try {
-        const user = await storage.getUser(req.user.claims.sub);
+        const user = await storage.getUser(req.user.id);
         if (user?.email && vendor.businessName) {
           await sendVendorWelcomeEmail(user.email, vendor.businessName);
         }
@@ -124,7 +114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/categories', isAuthenticated, requireAdmin, async (req, res) => {
+  app.post('/api/categories', requireAuth, requireAdmin, async (req, res) => {
     try {
       const categoryData = insertCategorySchema.parse(req.body);
       const category = await storage.createCategory(categoryData);
@@ -166,7 +156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/products', isAuthenticated, requireVendor, async (req, res) => {
+  app.post('/api/products', requireAuth, requireVendor, async (req, res) => {
     try {
       // Transform form data to match schema expectations
       const transformedData = {
@@ -188,9 +178,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Team routes
-  app.get('/api/teams', isAuthenticated, async (req: any, res) => {
+  app.get('/api/teams', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const teams = await storage.getTeamsByUser(userId);
       res.json(teams);
     } catch (error) {
@@ -199,18 +189,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/teams', isAuthenticated, async (req: any, res) => {
+  app.post('/api/teams', requireAuth, async (req: any, res) => {
     try {
       const teamData = insertTeamSchema.parse({
         ...req.body,
-        ownerId: req.user.claims.sub
+        ownerId: req.user.id
       });
       const team = await storage.createTeam(teamData);
       
       // Add creator as admin member
       await storage.addTeamMember({
         teamId: team.id,
-        userId: req.user.claims.sub,
+        userId: req.user.id,
         role: 'admin'
       });
       
@@ -221,7 +211,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teams/:teamId/members', isAuthenticated, async (req, res) => {
+  app.get('/api/teams/:teamId/members', requireAuth, async (req, res) => {
     try {
       const { teamId } = req.params;
       const members = await storage.getTeamMembers(teamId);
@@ -232,7 +222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/teams/:teamId/members', isAuthenticated, async (req, res) => {
+  app.post('/api/teams/:teamId/members', requireAuth, async (req, res) => {
     try {
       const { teamId } = req.params;
       const membershipData = insertTeamMembershipSchema.parse({
@@ -248,9 +238,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Order routes
-  app.get('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { teamId } = req.query;
       
       let orders;
@@ -267,17 +257,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.post('/api/orders', requireAuth, async (req: any, res) => {
     try {
       const orderData = insertOrderSchema.parse({
         ...req.body,
-        userId: req.user.claims.sub
+        userId: req.user.id
       });
       const order = await storage.createOrder(orderData);
       
       // Send order confirmation email
       try {
-        const user = await storage.getUser(req.user.claims.sub);
+        const user = await storage.getUser(req.user.id);
         if (user?.email) {
           await sendOrderConfirmationEmail(user.email, user.firstName || 'Customer', {
             id: order.id,
@@ -297,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/orders/:orderId/status', isAuthenticated, async (req, res) => {
+  app.patch('/api/orders/:orderId/status', requireAuth, async (req, res) => {
     try {
       const { orderId } = req.params;
       const { status } = req.body;
@@ -310,9 +300,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cart routes
-  app.get('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.get('/api/cart', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { teamId } = req.query;
       const cartItems = await storage.getCartItems(userId, teamId as string);
       res.json(cartItems);
@@ -322,11 +312,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.post('/api/cart', requireAuth, async (req: any, res) => {
     try {
       const cartItemData = insertCartItemSchema.parse({
         ...req.body,
-        userId: req.user.claims.sub
+        userId: req.user.id
       });
       const cartItem = await storage.addToCart(cartItemData);
       res.status(201).json(cartItem);
@@ -336,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/cart/:itemId', isAuthenticated, async (req, res) => {
+  app.patch('/api/cart/:itemId', requireAuth, async (req, res) => {
     try {
       const { itemId } = req.params;
       const { quantity } = req.body;
@@ -348,7 +338,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/cart/:itemId', isAuthenticated, async (req, res) => {
+  app.delete('/api/cart/:itemId', requireAuth, async (req, res) => {
     try {
       const { itemId } = req.params;
       await storage.removeFromCart(itemId);
@@ -359,9 +349,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/cart', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { teamId } = req.query;
       await storage.clearCart(userId, teamId as string);
       res.status(204).send();
@@ -382,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/subscription-plans', isAuthenticated, requireAdmin, async (req, res) => {
+  app.post('/api/subscription-plans', requireAuth, requireAdmin, async (req, res) => {
     try {
       const planData = insertSubscriptionPlanSchema.parse(req.body);
       const plan = await storage.createSubscriptionPlan(planData);
@@ -394,7 +384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Vendor subscription routes
-  app.get('/api/vendor-subscription/:vendorId', isAuthenticated, async (req, res) => {
+  app.get('/api/vendor-subscription/:vendorId', requireAuth, async (req, res) => {
     try {
       const { vendorId } = req.params;
       const subscription = await storage.getVendorSubscription(vendorId);
@@ -406,10 +396,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe subscription routes
-  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
+  app.post('/api/create-subscription', requireAuth, async (req: any, res) => {
     try {
       const { planId, vendorId } = req.body;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.email) {
@@ -467,7 +457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cancel-subscription', isAuthenticated, async (req, res) => {
+  app.post('/api/cancel-subscription', requireAuth, async (req, res) => {
     try {
       const { vendorId } = req.body;
       
@@ -501,7 +491,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/fee-structure", isAuthenticated, requireAdmin, async (req, res) => {
+  app.post("/api/fee-structure", requireAuth, requireAdmin, async (req, res) => {
     try {
       const feeData = insertFeeStructureSchema.parse(req.body);
       const fee = await storage.createFeeStructure(feeData);
@@ -512,7 +502,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/fee-structure/:id", isAuthenticated, requireAdmin, async (req, res) => {
+  app.put("/api/fee-structure/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const feeData = insertFeeStructureSchema.parse(req.body);
@@ -524,7 +514,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/fee-structure/:id", isAuthenticated, requireAdmin, async (req, res) => {
+  app.delete("/api/fee-structure/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteFeeStructure(id);
@@ -548,7 +538,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Object storage routes for image uploads
-  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+  app.post("/api/objects/upload", requireAuth, async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -575,7 +565,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/product-images", isAuthenticated, async (req, res) => {
+  app.put("/api/product-images", requireAuth, async (req, res) => {
     if (!req.body.imageURL) {
       return res.status(400).json({ error: "imageURL is required" });
     }

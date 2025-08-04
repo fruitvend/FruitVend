@@ -2,17 +2,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Apple, Users, MapPin, ShoppingCart } from "lucide-react";
 
+import { useLocation } from "wouter";
+
 export default function Landing() {
+  const [, setLocation] = useLocation();
+  
   const handleLogin = () => {
-    console.log("FruitVend: Initiating login...");
-    console.log("FruitVend: Current URL:", window.location.href);
-    console.log("FruitVend: Redirecting to /api/login");
-    
-    try {
-      window.location.href = "/api/login";
-    } catch (error) {
-      console.error("FruitVend: Error during login redirect:", error);
-    }
+    setLocation("/auth");
   };
 
   return (

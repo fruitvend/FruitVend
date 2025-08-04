@@ -31,6 +31,141 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
   }
 }
 
+// Email verification for new user registration
+export async function sendVerificationEmail(email: string, firstName: string, verificationToken: string) {
+  const baseUrl = process.env.NODE_ENV === 'production' 
+    ? 'https://your-app.replit.app' 
+    : 'http://localhost:5000';
+  
+  const verificationUrl = `${baseUrl}/api/verify-email/${verificationToken}`;
+
+  const msg = {
+    to: email,
+    from: 'noreply@fruitvend.com',
+    subject: 'Verify Your FruitVend Account',
+    html: `
+      <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 20px; text-align: center;">
+          <h1 style="color: white; margin: 0; font-size: 28px;">🍎 FruitVend</h1>
+          <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Fresh fruits from local growers</p>
+        </div>
+        
+        <div style="padding: 40px 30px; background-color: #ffffff;">
+          <h2 style="color: #1f2937; margin: 0 0 20px 0;">Welcome to FruitVend, ${firstName}!</h2>
+          
+          <p style="color: #4b5563; line-height: 1.6; margin: 0 0 20px 0;">
+            Thank you for joining our community of fruit lovers! To complete your registration and start shopping for fresh, local produce, please verify your email address.
+          </p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${verificationUrl}" 
+               style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); 
+                      color: white; 
+                      padding: 16px 32px; 
+                      text-decoration: none; 
+                      border-radius: 8px; 
+                      font-weight: bold; 
+                      display: inline-block;
+                      box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);">
+              Verify My Email Address
+            </a>
+          </div>
+          
+          <p style="color: #6b7280; font-size: 14px; line-height: 1.5; margin: 20px 0 0 0;">
+            If the button doesn't work, copy and paste this link into your browser:<br>
+            <span style="word-break: break-all; color: #10b981;">${verificationUrl}</span>
+          </p>
+          
+          <p style="color: #6b7280; font-size: 14px; margin: 30px 0 0 0;">
+            This verification link will expire in 24 hours. If you didn't create an account with FruitVend, you can safely ignore this email.
+          </p>
+        </div>
+        
+        <div style="background-color: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+          <p style="color: #6b7280; font-size: 12px; margin: 0;">
+            © 2025 FruitVend. Connect with local fruit growers in your community.
+          </p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    await sgMail.send(msg);
+    console.log(`Verification email sent to ${email}`);
+  } catch (error) {
+    console.error('Error sending verification email:', error);
+    throw error;
+  }
+}
+
+// Welcome email after email verification
+export async function sendWelcomeEmail(email: string, firstName: string) {
+  const msg = {
+    to: email,
+    from: 'noreply@fruitvend.com',
+    subject: 'Welcome to FruitVend! Your account is ready',
+    html: `
+      <div style="max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif;">
+        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 20px; text-align: center;">
+          <h1 style="color: white; margin: 0; font-size: 28px;">🍎 FruitVend</h1>
+          <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Fresh fruits from local growers</p>
+        </div>
+        
+        <div style="padding: 40px 30px; background-color: #ffffff;">
+          <h2 style="color: #1f2937; margin: 0 0 20px 0;">Welcome aboard, ${firstName}! 🎉</h2>
+          
+          <p style="color: #4b5563; line-height: 1.6; margin: 0 0 20px 0;">
+            Your email has been verified and your FruitVend account is now active! You're all set to discover fresh, local fruits from growers in your community.
+          </p>
+          
+          <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 25px 0;">
+            <h3 style="color: #059669; margin: 0 0 10px 0; font-size: 16px;">What you can do now:</h3>
+            <ul style="color: #374151; margin: 0; padding-left: 20px;">
+              <li style="margin-bottom: 8px;">🔍 Find local fruit vendors near you</li>
+              <li style="margin-bottom: 8px;">🛒 Browse fresh seasonal produce</li>
+              <li style="margin-bottom: 8px;">👥 Create team orders with family and friends</li>
+              <li style="margin-bottom: 8px;">📦 Track your orders and delivery status</li>
+            </ul>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${process.env.NODE_ENV === 'production' ? 'https://your-app.replit.app' : 'http://localhost:5000'}" 
+               style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); 
+                      color: white; 
+                      padding: 16px 32px; 
+                      text-decoration: none; 
+                      border-radius: 8px; 
+                      font-weight: bold; 
+                      display: inline-block;
+                      box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);">
+              Start Shopping Now
+            </a>
+          </div>
+          
+          <p style="color: #6b7280; font-size: 14px; line-height: 1.5; margin: 30px 0 0 0;">
+            Questions? We're here to help! Contact our support team or check out our FAQ section.
+          </p>
+        </div>
+        
+        <div style="background-color: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+          <p style="color: #6b7280; font-size: 12px; margin: 0;">
+            © 2025 FruitVend. Connect with local fruit growers in your community.
+          </p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    await sgMail.send(msg);
+    console.log(`Welcome email sent to ${email}`);
+  } catch (error) {
+    console.error('Error sending welcome email:', error);
+    throw error;
+  }
+}
+
 export async function sendVendorWelcomeEmail(vendorEmail: string, vendorName: string): Promise<boolean> {
   const emailParams: EmailParams = {
     to: vendorEmail,
