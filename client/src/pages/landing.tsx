@@ -4,7 +4,15 @@ import { Apple, Users, MapPin, ShoppingCart } from "lucide-react";
 
 export default function Landing() {
   const handleLogin = () => {
-    window.location.href = "/api/login";
+    console.log("FruitVend: Initiating login...");
+    console.log("FruitVend: Current URL:", window.location.href);
+    console.log("FruitVend: Redirecting to /api/login");
+    
+    try {
+      window.location.href = "/api/login";
+    } catch (error) {
+      console.error("FruitVend: Error during login redirect:", error);
+    }
   };
 
   return (
