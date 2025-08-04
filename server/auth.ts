@@ -58,13 +58,12 @@ export function setupAuth(app: Express) {
                 firstName: profile.name?.givenName || '',
                 lastName: profile.name?.familyName || '',
                 profileImageUrl: profile.photos?.[0]?.value || '',
-                role: profile.emails?.[0]?.value === "fruitvend123@gmail.com" ? "admin" : "customer"
               });
             }
             
             return done(null, user);
           } catch (error) {
-            return done(error, undefined);
+            return done(error, false);
           }
         }
       )
@@ -93,13 +92,12 @@ export function setupAuth(app: Express) {
                 firstName: profile.displayName?.split(' ')[0] || '',
                 lastName: profile.displayName?.split(' ').slice(1).join(' ') || '',
                 profileImageUrl: profile.photos?.[0]?.value || '',
-                role: profile.emails?.[0]?.value === "fruitvend123@gmail.com" ? "admin" : "customer"
               });
             }
             
             return done(null, user);
           } catch (error) {
-            return done(error, undefined);
+            return done(error, false);
           }
         }
       )
@@ -113,17 +111,31 @@ export function setupAuth(app: Express) {
   });
 
   // Auth routes
-  app.get("/api/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+  app.get("/api/auth/google", 
+    process.env.GOOGLE_CLIENT_ID ? 
+      passport.authenticate("google", { scope: ["profile", "email"] }) : 
+      (req, res) => res.status(501).json({ error: "Google OAuth not configured" })
+  );
+  
   app.get("/api/auth/google/callback", 
-    passport.authenticate("google", { failureRedirect: "/auth" }),
+    process.env.GOOGLE_CLIENT_ID ?
+      passport.authenticate("google", { failureRedirect: "/auth" }) :
+      (req, res) => res.redirect("/auth"),
     (req, res) => {
       res.redirect("/");
     }
   );
 
-  app.get("/api/auth/twitter", passport.authenticate("twitter"));
+  app.get("/api/auth/twitter", 
+    process.env.TWITTER_CONSUMER_KEY ? 
+      passport.authenticate("twitter") : 
+      (req, res) => res.status(501).json({ error: "Twitter OAuth not configured" })
+  );
+  
   app.get("/api/auth/twitter/callback",
-    passport.authenticate("twitter", { failureRedirect: "/auth" }),
+    process.env.TWITTER_CONSUMER_KEY ?
+      passport.authenticate("twitter", { failureRedirect: "/auth" }) :
+      (req, res) => res.redirect("/auth"),
     (req, res) => {
       res.redirect("/");
     }

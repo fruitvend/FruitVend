@@ -390,8 +390,8 @@ export class DatabaseStorage implements IStorage {
       .from(cartItems)
       .where(
         and(
-          eq(cartItems.userId, cartItem.userId),
-          eq(cartItems.productId, cartItem.productId),
+          eq(cartItems.userId, cartItem.userId || ''),
+          eq(cartItems.productId, cartItem.productId || ''),
           cartItem.teamId ? eq(cartItems.teamId, cartItem.teamId) : sql`team_id IS NULL`
         )
       );
@@ -545,7 +545,7 @@ export class DatabaseStorage implements IStorage {
     const fees = await db.select().from(feeStructures)
       .where(and(
         eq(feeStructures.isActive, true),
-        eq(feeStructures.subscriptionTier, tier)
+        tier ? eq(feeStructures.subscriptionTier, tier) : sql`subscription_tier IS NULL`
       ));
 
     let totalFees = 0;
