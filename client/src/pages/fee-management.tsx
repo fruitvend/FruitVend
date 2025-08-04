@@ -43,56 +43,7 @@ export default function FeeManagement() {
 
   const { data: fees = [], isLoading } = useQuery({
     queryKey: ['/api/fee-structure'],
-    enabled: isAdmin, // Only fetch if user is admin
   });
-
-  // Redirect non-admin users
-  useEffect(() => {
-    if (!authLoading && !isAdmin) {
-      toast({
-        title: "Access Denied",
-        description: "You need admin privileges to access fee management.",
-        variant: "destructive",
-      });
-      window.location.href = "/";
-    }
-  }, [isAdmin, authLoading, toast]);
-
-  // Show loading while checking authentication
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50">
-        <Navigation />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fresh-green mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Block access for non-admin users
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50">
-        <Navigation />
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
-            <p className="text-gray-600">You need admin privileges to access this page.</p>
-            <Button 
-              onClick={() => window.location.href = "/"} 
-              className="mt-4"
-            >
-              Return to Marketplace
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const createFeeMutation = useMutation({
     mutationFn: async (feeData: any) => {
@@ -275,31 +226,32 @@ export default function FeeManagement() {
       <section className="bg-gradient-to-r from-fresh-green to-deep-green py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Fee Structure Management
+            {isAdmin ? "Fee Structure Management" : "Platform Fee Structure"}
           </h1>
           <p className="text-xl text-gray-700">
-            Configure platform fees, transaction rates, and subscription pricing
+            {isAdmin ? "Configure platform fees, transaction rates, and subscription pricing" : "View current platform fees and transaction rates"}
           </p>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <Tabs defaultValue="structure" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <TabsTrigger value="structure">Fee Structure</TabsTrigger>
-            <TabsTrigger value="calculator">Fee Calculator</TabsTrigger>
+            {isAdmin && <TabsTrigger value="calculator">Fee Calculator</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="structure" className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold text-gray-900">Current Fee Structure</h2>
-              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-fresh-green hover:bg-deep-green">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Fee
-                  </Button>
-                </DialogTrigger>
+              {isAdmin && (
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-fresh-green hover:bg-deep-green">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Fee
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent className="max-w-2xl">
                   <DialogHeader>
                     <DialogTitle>{editingFee ? 'Edit Fee Structure' : 'Create Fee Structure'}</DialogTitle>
@@ -425,7 +377,8 @@ export default function FeeManagement() {
                     </DialogFooter>
                   </form>
                 </DialogContent>
-              </Dialog>
+                </Dialog>
+              )}
             </div>
 
             <div className="grid gap-4">
@@ -480,26 +433,28 @@ export default function FeeManagement() {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            handleEdit(fee);
-                            setIsCreateDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => deleteFeeMutation.mutate(fee.id)}
-                          disabled={deleteFeeMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      {isAdmin && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              handleEdit(fee);
+                              setIsCreateDialogOpen(true);
+                            }}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => deleteFeeMutation.mutate(fee.id)}
+                            disabled={deleteFeeMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -507,7 +462,8 @@ export default function FeeManagement() {
             </div>
           </TabsContent>
 
-          <TabsContent value="calculator" className="space-y-6">
+          {isAdmin && (
+            <TabsContent value="calculator" className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -573,7 +529,8 @@ export default function FeeManagement() {
                 )}
               </CardContent>
             </Card>
-          </TabsContent>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
 
