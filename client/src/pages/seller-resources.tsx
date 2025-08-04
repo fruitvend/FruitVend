@@ -60,137 +60,209 @@ export default function SellerResources() {
     "getting-started": [
       {
         title: "Vendor Onboarding Checklist",
-        description: "Complete step-by-step guide to setting up your vendor account",
+        description: "Complete step-by-step guide to setting up your vendor account and making your first sale",
         type: "PDF Guide",
         duration: "15 min read",
         difficulty: "Beginner",
-        topics: ["Account Setup", "Profile Optimization", "First Listing"]
+        topics: ["Account Setup", "Profile Optimization", "First Listing", "Payment Setup"],
+        content: "A comprehensive 20-point checklist covering: account verification, tax information, business license upload, profile photo optimization, bio writing, product category selection, inventory setup, pricing strategy, shipping zones, and payment methods.",
+        keyBenefits: ["Complete account setup in one session", "Avoid common setup mistakes", "Get approved faster", "Start selling within 24 hours"]
       },
       {
         title: "Product Photography Guide",
-        description: "How to take stunning photos that sell your fresh produce",
+        description: "Professional techniques to make your fresh produce irresistible to customers",
         type: "Video Tutorial",
         duration: "12 min watch",
         difficulty: "Beginner",
-        topics: ["Lighting", "Composition", "Editing"]
+        topics: ["Natural Lighting", "Composition Rules", "Mobile Editing", "Consistency"],
+        content: "Learn the 5-2-1 rule for produce photography: 5 angles, 2 lighting setups, 1 consistent style. Includes smartphone photography tips, free editing apps recommendations, and seasonal styling techniques.",
+        keyBenefits: ["Increase click-through rates by 60%", "Professional photos with just a smartphone", "Seasonal styling techniques", "Batch photography workflows"]
       },
       {
         title: "Writing Compelling Product Descriptions",
-        description: "Craft descriptions that highlight quality and freshness",
-        type: "Article",
+        description: "Turn browsers into buyers with descriptions that emphasize freshness and quality",
+        type: "Interactive Guide",
         duration: "8 min read",
         difficulty: "Beginner",
-        topics: ["SEO", "Keywords", "Customer Psychology"]
+        topics: ["Sensory Language", "Freshness Indicators", "Storage Tips", "Usage Suggestions"],
+        content: "Master the FRESH framework: Flavor profile, Ripeness indicators, Experience benefits, Storage instructions, Health benefits. Includes 50+ power words for produce descriptions and customer psychology insights.",
+        keyBenefits: ["Templates for every fruit and vegetable", "Increase conversion rates", "Reduce customer questions", "Build trust through transparency"]
       },
       {
-        title: "Setting Competitive Prices",
-        description: "Price your products for profitability and market competitiveness",
+        title: "Pricing Strategy Calculator",
+        description: "Data-driven pricing tool that maximizes profit while staying competitive",
         type: "Calculator Tool",
         duration: "10 min",
         difficulty: "Intermediate",
-        topics: ["Cost Analysis", "Market Research", "Profit Margins"]
+        topics: ["Cost Analysis", "Competition Research", "Seasonal Adjustments", "Profit Optimization"],
+        content: "Interactive calculator considering: production costs, platform fees, competitor prices, seasonal demand, quality premium, and local market conditions. Includes dynamic pricing recommendations.",
+        keyBenefits: ["Optimal pricing recommendations", "Profit margin tracking", "Competitive analysis", "Seasonal price adjustments"]
+      },
+      {
+        title: "First Week Action Plan",
+        description: "Day-by-day guide to launch your vendor business successfully",
+        type: "Worksheet",
+        duration: "7 days",
+        difficulty: "Beginner",
+        topics: ["Daily Tasks", "Goal Setting", "Performance Tracking", "Customer Outreach"],
+        content: "7-day structured plan with specific daily goals: Day 1 - Profile completion, Day 2 - First 5 listings, Day 3 - Photography session, Day 4 - Marketing setup, Day 5 - Inventory organization, Day 6 - Customer service prep, Day 7 - Performance review.",
+        keyBenefits: ["Clear daily objectives", "Quick momentum building", "Structured approach", "Measurable progress tracking"]
       }
     ],
     "marketing": [
       {
-        title: "Seasonal Marketing Strategies",
-        description: "Leverage seasonal demand to boost your sales",
+        title: "Seasonal Marketing Calendar",
+        description: "Month-by-month marketing strategies aligned with produce seasons",
         type: "Guide",
         duration: "20 min read",
         difficulty: "Intermediate",
-        topics: ["Seasonal Planning", "Promotions", "Customer Retention"]
+        topics: ["Spring Launch", "Summer Peak", "Fall Harvest", "Winter Preservation"],
+        content: "Complete 12-month marketing calendar with specific campaigns: Spring greens promotion (March-May), summer fruit festivals (June-August), autumn harvest celebration (September-November), winter citrus focus (December-February). Includes promotional templates and timing strategies.",
+        keyBenefits: ["Year-round marketing strategy", "Seasonal promotion ideas", "Timing optimization", "Revenue planning tools"]
       },
       {
-        title: "Building Customer Relationships",
-        description: "Turn one-time buyers into loyal customers",
-        type: "Webinar",
-        duration: "45 min watch",
+        title: "Customer Loyalty System",
+        description: "Build a community of repeat customers who choose you first",
+        type: "Implementation Guide",
+        duration: "45 min setup",
         difficulty: "Intermediate",
-        topics: ["Communication", "Follow-up", "Loyalty Programs"]
+        topics: ["Reward Programs", "Personal Touch", "Communication Frequency", "Exclusive Offers"],
+        content: "Step-by-step system for creating customer loyalty including: VIP customer identification, personalized follow-up messages, seasonal gift programs, early access to new products, referral rewards, and birthday discounts.",
+        keyBenefits: ["Increase repeat purchases by 40%", "Higher average order value", "Word-of-mouth marketing", "Predictable revenue stream"]
       },
       {
-        title: "Social Media for Fruit Vendors",
-        description: "Use social platforms to showcase your produce",
-        type: "Video Series",
-        duration: "30 min total",
+        title: "Social Media Content Planner",
+        description: "30-day content calendar with ready-to-post ideas for fresh produce vendors",
+        type: "Content Templates",
+        duration: "30 min setup",
         difficulty: "Beginner",
-        topics: ["Instagram", "Facebook", "Content Planning"]
+        topics: ["Instagram Stories", "Facebook Posts", "Seasonal Content", "Behind-the-Scenes"],
+        content: "30 days of social media content including: farm-to-table stories, recipe suggestions, storage tips, seasonal highlights, customer testimonials, behind-the-scenes content, and educational posts about nutrition and freshness.",
+        keyBenefits: ["Consistent posting schedule", "Engagement-ready content", "Brand building", "Customer education"]
       },
       {
-        title: "Email Marketing Templates",
-        description: "Ready-to-use templates for customer communication",
-        type: "Templates",
-        duration: "5 min setup",
+        title: "Email Marketing Automation",
+        description: "Complete email sequences that nurture customers from first purchase to loyalty",
+        type: "Email Templates",
+        duration: "15 min setup",
         difficulty: "Beginner",
-        topics: ["Welcome Series", "Newsletters", "Promotions"]
+        topics: ["Welcome Series", "Seasonal Newsletters", "Reorder Reminders", "Special Offers"],
+        content: "6 pre-written email sequences: Welcome series (3 emails), seasonal newsletters (12 templates), reorder reminders, special occasion offers, harvest updates, and recipe collections. All templates optimized for mobile and include personalization tags.",
+        keyBenefits: ["Automated customer communication", "Professional email design", "Increased repeat orders", "Time-saving templates"]
+      },
+      {
+        title: "Local Community Outreach",
+        description: "Strategies to become the go-to vendor in your neighborhood",
+        type: "Action Plan",
+        duration: "Ongoing",
+        difficulty: "Intermediate",
+        topics: ["Farmers Markets", "Community Events", "School Programs", "Restaurant Partnerships"],
+        content: "Comprehensive community engagement strategy including: farmers market participation guide, school nutrition program partnerships, restaurant supplier relationships, community event sponsorships, and local media outreach.",
+        keyBenefits: ["Local market dominance", "Community reputation", "Bulk order opportunities", "Steady customer base"]
       }
     ],
     "best-practices": [
       {
         title: "Quality Control Standards",
-        description: "Maintain consistent quality that customers trust",
-        type: "Checklist",
-        duration: "10 min read",
+        description: "Comprehensive quality systems that ensure customer satisfaction and reduce returns",
+        type: "Quality Manual",
+        duration: "25 min read",
         difficulty: "Intermediate",
-        topics: ["Inspection", "Storage", "Handling"]
+        topics: ["Inspection Protocols", "Storage Standards", "Handling Procedures", "Freshness Tracking"],
+        content: "Professional quality control system covering: daily inspection checklists, proper storage temperatures and humidity, handling procedures to prevent bruising, freshness dating systems, quality grading standards, and rejection criteria. Includes printable quality control forms.",
+        keyBenefits: ["Reduce returns by 75%", "Increase customer trust", "Consistent product quality", "Professional operation standards"]
       },
       {
         title: "Customer Service Excellence",
-        description: "Handle inquiries and complaints professionally",
-        type: "Guide",
-        duration: "15 min read",
+        description: "Transform every customer interaction into a loyalty-building opportunity",
+        type: "Service Playbook",
+        duration: "30 min read",
         difficulty: "Intermediate",
-        topics: ["Communication", "Problem Solving", "Follow-up"]
+        topics: ["Response Time Standards", "Problem Resolution", "Proactive Communication", "Service Recovery"],
+        content: "Complete customer service system including: 2-hour response time standards, problem resolution flowcharts, proactive communication templates, service recovery procedures, complaint handling scripts, and customer satisfaction tracking methods.",
+        keyBenefits: ["Higher customer ratings", "Faster problem resolution", "Reduced service issues", "Improved vendor reputation"]
       },
       {
-        title: "Inventory Management",
-        description: "Track stock levels and reduce waste",
-        type: "Spreadsheet Tool",
-        duration: "Setup varies",
+        title: "Smart Inventory Management",
+        description: "Reduce waste by 50% while never running out of popular items",
+        type: "Inventory System",
+        duration: "2 hours setup",
         difficulty: "Advanced",
-        topics: ["Forecasting", "Rotation", "Loss Prevention"]
+        topics: ["Demand Forecasting", "FIFO Rotation", "Waste Tracking", "Automated Reordering"],
+        content: "Advanced inventory management system with: demand forecasting based on historical data, FIFO rotation tracking, waste analysis reports, automated low-stock alerts, seasonal inventory planning, and profit optimization tools. Includes Excel templates and mobile tracking apps.",
+        keyBenefits: ["50% waste reduction", "Optimal stock levels", "Automated tracking", "Profit maximization"]
       },
       {
-        title: "Delivery & Pickup Optimization",
-        description: "Streamline your fulfillment process",
-        type: "Video Tutorial",
-        duration: "18 min watch",
+        title: "Efficient Fulfillment System",
+        description: "Deliver perfect orders every time with optimized packaging and routing",
+        type: "Operations Guide",
+        duration: "45 min implementation",
         difficulty: "Intermediate",
-        topics: ["Route Planning", "Packaging", "Customer Experience"]
+        topics: ["Order Processing", "Packaging Standards", "Route Optimization", "Delivery Tracking"],
+        content: "Complete fulfillment system covering: order processing workflows, protective packaging methods for each produce type, route optimization for multiple deliveries, delivery time windows, order tracking system, and customer notification protocols.",
+        keyBenefits: ["Faster order processing", "Reduced damage rates", "Optimized delivery routes", "Professional presentation"]
+      },
+      {
+        title: "Food Safety Compliance",
+        description: "Meet all food safety requirements and protect your business with proper procedures",
+        type: "Compliance Guide",
+        duration: "1 hour study",
+        difficulty: "Advanced",
+        topics: ["HACCP Principles", "Temperature Control", "Sanitation Procedures", "Documentation"],
+        content: "Comprehensive food safety program including: HACCP implementation for fresh produce, temperature monitoring systems, sanitation procedures, employee training materials, inspection preparation checklists, and legal compliance documentation.",
+        keyBenefits: ["Regulatory compliance", "Risk reduction", "Professional credibility", "Customer confidence"]
       }
     ],
     "analytics": [
       {
-        title: "Understanding Your Dashboard",
-        description: "Make sense of your vendor analytics",
-        type: "Interactive Tour",
-        duration: "10 min",
+        title: "Vendor Dashboard Mastery",
+        description: "Complete guide to understanding and acting on your performance metrics",
+        type: "Interactive Tutorial",
+        duration: "15 min",
         difficulty: "Beginner",
-        topics: ["Metrics", "Reports", "Insights"]
+        topics: ["Key Metrics", "Report Reading", "Action Items", "Goal Setting"],
+        content: "Interactive walkthrough of your vendor dashboard covering: sales trends interpretation, customer acquisition metrics, product performance rankings, seasonal patterns, profit margin analysis, and conversion rate optimization. Includes metric definitions and benchmark comparisons.",
+        keyBenefits: ["Data-driven decisions", "Performance optimization", "Competitive benchmarking", "Growth identification"]
       },
       {
-        title: "Sales Performance Analysis",
-        description: "Identify trends and opportunities in your data",
-        type: "Guide",
-        duration: "25 min read",
+        title: "Advanced Sales Analytics",
+        description: "Deep-dive analysis techniques to maximize revenue and identify growth opportunities",
+        type: "Analytics Masterclass",
+        duration: "45 min training",
         difficulty: "Advanced",
-        topics: ["KPIs", "Trends", "Optimization"]
+        topics: ["Revenue Analysis", "Customer Segmentation", "Product Performance", "Market Trends"],
+        content: "Advanced analytics training covering: revenue trend analysis, customer lifetime value calculation, product profitability analysis, seasonal demand forecasting, market share assessment, and competitive positioning strategies. Includes Excel templates and analysis tools.",
+        keyBenefits: ["Revenue optimization", "Strategic insights", "Predictive planning", "Competitive advantage"]
       },
       {
-        title: "Customer Behavior Insights",
-        description: "Understand what drives your customers' purchases",
-        type: "Case Study",
-        duration: "15 min read",
+        title: "Customer Behavior Analysis",
+        description: "Understand purchasing patterns to predict demand and personalize offerings",
+        type: "Data Science Guide",
+        duration: "30 min study",
         difficulty: "Intermediate",
-        topics: ["Analytics", "Patterns", "Personalization"]
+        topics: ["Purchase Patterns", "Seasonal Preferences", "Loyalty Indicators", "Churn Prevention"],
+        content: "Customer analytics system including: purchase pattern recognition, seasonal preference mapping, loyalty score calculation, churn risk identification, personalization strategies, and retention campaign development. Includes customer segmentation templates.",
+        keyBenefits: ["Personalized marketing", "Churn reduction", "Loyalty improvement", "Revenue per customer increase"]
       },
       {
-        title: "Growth Planning Worksheet",
-        description: "Plan your business expansion systematically",
-        type: "Worksheet",
-        duration: "30 min",
+        title: "Business Growth Planner",
+        description: "Strategic planning tool for scaling your vendor business to the next level",
+        type: "Strategic Worksheet",
+        duration: "2 hours planning",
         difficulty: "Advanced",
-        topics: ["Strategy", "Goals", "Metrics"]
+        topics: ["Growth Strategy", "Resource Planning", "Market Expansion", "Goal Setting"],
+        content: "Comprehensive business planning system including: SWOT analysis for vendors, market opportunity assessment, resource requirement planning, growth timeline development, risk assessment matrix, and milestone tracking system. Includes financial projection templates.",
+        keyBenefits: ["Strategic growth planning", "Resource optimization", "Risk management", "Goal achievement tracking"]
+      },
+      {
+        title: "Weekly Performance Review",
+        description: "Simple 10-minute weekly routine to track progress and identify improvement opportunities",
+        type: "Review Template",
+        duration: "10 min weekly",
+        difficulty: "Beginner",
+        topics: ["Weekly Metrics", "Performance Tracking", "Action Planning", "Goal Adjustment"],
+        content: "Streamlined weekly review process covering: key performance indicators tracking, goal progress assessment, challenge identification, opportunity spotting, action item prioritization, and next week planning. Includes printable review templates.",
+        keyBenefits: ["Consistent progress tracking", "Quick problem identification", "Continuous improvement", "Goal achievement"]
       }
     ]
   };
@@ -402,6 +474,38 @@ export default function SellerResources() {
                           </Badge>
                         </div>
                         <p className="text-gray-600 mb-3">{resource.description}</p>
+                        
+                        {/* Resource Content Preview */}
+                        {(resource as any).content && (
+                          <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                            <p className="text-sm text-gray-700 leading-relaxed">
+                              {(resource as any).content.length > 150 
+                                ? `${(resource as any).content.substring(0, 150)}...` 
+                                : (resource as any).content}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Key Benefits */}
+                        {(resource as any).keyBenefits && (
+                          <div className="mb-4">
+                            <h4 className="text-sm font-semibold text-gray-900 mb-2">Key Benefits:</h4>
+                            <ul className="space-y-1">
+                              {(resource as any).keyBenefits.slice(0, 2).map((benefit: string, benefitIndex: number) => (
+                                <li key={benefitIndex} className="text-xs text-gray-600 flex items-start">
+                                  <CheckCircle className="h-3 w-3 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                                  {benefit}
+                                </li>
+                              ))}
+                              {(resource as any).keyBenefits.length > 2 && (
+                                <li className="text-xs text-gray-500 italic">
+                                  +{(resource as any).keyBenefits.length - 2} more benefits
+                                </li>
+                              )}
+                            </ul>
+                          </div>
+                        )}
+
                         <div className="flex items-center space-x-4 text-sm text-gray-500 mb-4">
                           <div className="flex items-center">
                             <Clock className="h-4 w-4 mr-1" />
