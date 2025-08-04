@@ -89,13 +89,19 @@ export default function AuthPage() {
       const res = await apiRequest("POST", "/api/login", data);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
         title: "Welcome back!",
         description: "You've been successfully logged in.",
       });
-      setLocation("/");
+      
+      // Redirect based on user type
+      if (data.isVendor) {
+        setLocation("/vendor-dashboard");
+      } else {
+        setLocation("/");
+      }
     },
     onError: (error: Error) => {
       toast({

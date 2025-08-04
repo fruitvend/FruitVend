@@ -196,6 +196,7 @@ export function setupAuth(app: Express) {
         lastName,
         password: hashedPassword,
         isVerified: true, // Auto-verify for simplicity
+        role: email === "fruitvend123@gmail.com" ? "admin" : "customer", // Default role assignment
       });
 
       // Log them in automatically
@@ -217,9 +218,29 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ error: info?.message || "Invalid credentials" });
       }
       
-      req.login(user, (err) => {
+      req.login(user, async (err) => {
         if (err) return next(err);
-        res.json(user);
+        
+        // Check if user has vendor account
+        let isVendor = false;
+        if (user.role === "vendor" || user.role === "admin") {
+          isVendor = true;
+        } else {
+          // Check if user has a vendor profile
+          const vendor = await storage.getVendorByUserId(user.id);
+          if (vendor) {
+            isVendor = true;
+            // Update user role to vendor if they have a vendor profile
+            await storage.updateUserRole(user.id, "vendor");
+            user.role = "vendor";
+          }
+        }
+        
+        res.json({
+          ...user,
+          isVendor,
+          redirectTo: isVendor ? "/vendor-dashboard" : "/"
+        });
       });
     })(req, res, next);
   });
