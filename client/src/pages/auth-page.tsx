@@ -188,6 +188,18 @@ export default function AuthPage() {
                   Continue with Apple
                 </Button>
 
+                {/* Replit Login */}
+                <Button
+                  onClick={() => window.location.href = '/api/auth/replit'}
+                  variant="outline"
+                  className="w-full flex items-center gap-3 h-12 border-2 hover:border-orange-300 hover:bg-orange-50"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="#F26207">
+                    <path d="M7.45 8.8v6.4L16 12l-8.55-3.2zm0-8.8v6.4L19.12 12 7.45 18.4v6.4L24 12 7.45 0z"/>
+                  </svg>
+                  Continue with Replit
+                </Button>
+
                 {/* Email Login */}
                 <Button
                   onClick={() => setActiveTab("form")}

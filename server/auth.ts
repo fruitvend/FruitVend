@@ -2,6 +2,9 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as TwitterStrategy } from "passport-twitter";
 import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as ReplitStrategy, type VerifyFunction } from "openid-client/passport";
+import * as client from "openid-client";
+import memoize from "memoizee";
 import { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -12,6 +15,17 @@ import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 
 const scryptAsync = promisify(scrypt);
+
+// Replit OIDC configuration
+const getOidcConfig = memoize(
+  async () => {
+    return await client.discovery(
+      new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
+      process.env.REPL_ID!
+    );
+  },
+  { maxAge: 3600 * 1000 }
+);
 
 declare global {
   namespace Express {
@@ -32,7 +46,7 @@ async function comparePasswords(supplied: string, stored: string) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
-export function setupAuth(app: Express) {
+export async function setupAuth(app: Express) {
   const PostgresSessionStore = connectPg(session);
   
   const sessionSettings: session.SessionOptions = {
@@ -113,7 +127,57 @@ export function setupAuth(app: Express) {
     );
   }
 
-  // Duplicate Google OAuth Strategy removed
+  // Replit OAuth Strategy  
+  if (process.env.REPL_ID && process.env.REPLIT_DOMAINS) {
+    const config = await getOidcConfig();
+    
+    const verify: VerifyFunction = async (
+      tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
+      verified: passport.AuthenticateCallback
+    ) => {
+      try {
+        const claims = tokens.claims();
+        const email = claims?.email as string;
+        
+        if (!email) {
+          return verified(new Error("No email found in Replit profile"), undefined);
+        }
+
+        // Check if user exists
+        let user = await storage.getUserByEmail(email);
+        
+        if (!user) {
+          // Create new user from Replit profile
+          user = await storage.upsertUser({
+            id: String(claims?.sub || ""),
+            email,
+            firstName: String(claims?.first_name || ""),
+            lastName: String(claims?.last_name || ""),
+            profileImageUrl: String(claims?.profile_image_url || ""),
+            isVerified: true,
+            role: email === "fruitvend123@gmail.com" ? "admin" : "customer",
+          });
+        }
+
+        verified(null, user);
+      } catch (error) {
+        verified(error, undefined);
+      }
+    };
+
+    for (const domain of process.env.REPLIT_DOMAINS.split(",")) {
+      const strategy = new ReplitStrategy(
+        {
+          name: `replitauth:${domain}`,
+          config,
+          scope: "openid email profile offline_access",
+          callbackURL: `https://${domain}/api/auth/replit/callback`,
+        },
+        verify,
+      );
+      passport.use(strategy);
+    }
+  }
 
   // Twitter OAuth Strategy
   if (process.env.TWITTER_CONSUMER_KEY && process.env.TWITTER_CONSUMER_SECRET) {
@@ -280,6 +344,57 @@ export function setupAuth(app: Express) {
   app.get("/api/auth/twitter", (req, res) => {
     res.status(400).json({ error: "Twitter OAuth not configured" });
   });
+
+  // Replit OAuth Routes
+  if (process.env.REPL_ID && process.env.REPLIT_DOMAINS) {
+    app.get("/api/auth/replit", (req, res, next) => {
+      passport.authenticate(`replitauth:${req.hostname}`, {
+        prompt: "login consent",
+        scope: ["openid", "email", "profile", "offline_access"],
+      })(req, res, next);
+    });
+
+    app.get("/api/auth/replit/callback", (req, res, next) => {
+      passport.authenticate(`replitauth:${req.hostname}`, {
+        failureRedirect: "/auth",
+      }, async (err: any, user: any) => {
+        if (err || !user) {
+          return res.redirect("/auth");
+        }
+
+        req.login(user, async (loginErr) => {
+          if (loginErr) {
+            return res.redirect("/auth");
+          }
+
+          // Check if user has vendor account
+          let isVendor = false;
+          if (user.role === "vendor" || user.role === "admin") {
+            isVendor = true;
+          } else {
+            // Check if user has a vendor profile
+            const vendor = await storage.getVendorByUserId(user.id);
+            if (vendor) {
+              isVendor = true;
+              // Update user role to vendor if they have a vendor profile
+              await storage.updateUserRole(user.id, "vendor");
+            }
+          }
+
+          // Redirect based on user type
+          if (isVendor) {
+            res.redirect("/vendor-dashboard");
+          } else {
+            res.redirect("/");
+          }
+        });
+      })(req, res, next);
+    });
+  } else {
+    app.get("/api/auth/replit", (req, res) => {
+      res.status(400).json({ error: "Replit OAuth not configured" });
+    });
+  }
 
   // Apple OAuth placeholder
   app.get("/api/auth/apple", (req, res) => {
