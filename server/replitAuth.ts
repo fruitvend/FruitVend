@@ -38,8 +38,9 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       maxAge: sessionTtl,
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     },
   });
 }
@@ -99,10 +100,6 @@ export async function setupAuth(app: Express) {
       config,
       scope: "openid email profile offline_access",
       callbackURL: `https://${primaryReplitDomain}/api/callback`,
-      // Add parameters to help with consent handling
-      params: {
-        access_type: 'offline'
-      }
     },
     verify,
   );
