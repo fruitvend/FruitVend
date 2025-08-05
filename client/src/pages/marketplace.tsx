@@ -179,9 +179,9 @@ export default function Marketplace() {
       {/* Show other sections only if no search parameters */}
       {!hasSearchParams && (
         <>
+          <FeaturedProducts />
           <FeaturedCategories />
           <MapAndVendors />
-          <FeaturedProducts />
         </>
       )}
       

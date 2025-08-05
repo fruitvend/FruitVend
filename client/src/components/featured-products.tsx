@@ -101,8 +101,8 @@ export default function FeaturedProducts() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {(Array.isArray(products) ? products : []).slice(0, 8).map((product: any) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {(Array.isArray(products) ? products : []).slice(0, 6).map((product: any) => (
               <Card
                 key={product.id}
                 className="overflow-hidden group hover:shadow-lg transition-shadow"

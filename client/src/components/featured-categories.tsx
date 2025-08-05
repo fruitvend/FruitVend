@@ -44,11 +44,11 @@ export default function FeaturedCategories() {
   });
 
   // Show the first 12 categories, or all if there are fewer
-  const displayCategories = categories?.slice(0, 12) || [];
+  const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
 
   const handleCategoryClick = (categoryId: string) => {
-    console.log("Selected category:", categoryId);
-    // TODO: Navigate to category page or filter products
+    // Navigate to marketplace page with category filter
+    window.location.href = `/marketplace?categoryId=${categoryId}`;
   };
 
   return (
@@ -94,7 +94,7 @@ export default function FeaturedCategories() {
                 );
               })}
             </div>
-            {categories && categories.length > 12 && (
+            {Array.isArray(categories) && categories.length > 12 && (
               <div className="text-center mt-8">
                 <button 
                   className="text-fresh-green hover:text-deep-green font-medium text-sm"

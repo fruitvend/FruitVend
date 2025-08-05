@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,6 +13,7 @@ export default function Navigation() {
   const { user, isAuthenticated, isAdmin, isVendor } = useAuth();
   const { itemCount, toggleCart } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { toast } = useToast();
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
@@ -110,10 +112,21 @@ export default function Navigation() {
           
           <div className="flex items-center space-x-4">
             {/* Location Display */}
-            <div className="hidden md:flex items-center text-sm text-gray-600">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden md:flex items-center text-sm text-gray-600 hover:text-fresh-green"
+              onClick={() => {
+                const location = prompt("Enter your location:", user?.location || "");
+                if (location) {
+                  // TODO: Update user location via API
+                  toast({ title: "Location updated", description: `Location set to: ${location}` });
+                }
+              }}
+            >
               <MapPin className="h-4 w-4 text-fresh-green mr-1" />
               <span>{user?.location || "Set Location"}</span>
-            </div>
+            </Button>
             
             {/* Cart Button */}
             <Button

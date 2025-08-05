@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, Info } from "lucide-react";
 import { useState } from "react";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { CategoryInfoDialog } from "@/components/category-info-dialog";
 
 // Helper function to convert hex color to Tailwind-compatible background
 const getBackgroundFromColor = (hexColor: string) => {
@@ -128,9 +129,29 @@ export default function AllCategories() {
                       onClick={() => handleCategoryClick(category.id)}
                     >
                       <CardContent className="p-4 text-center">
-                        <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
-                          <div className="text-2xl">
-                            {category.icon || '🍎'}
+                        <div className="relative">
+                          <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-3 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+                            <div className="text-2xl">
+                              {category.icon || '🍎'}
+                            </div>
+                          </div>
+                          <div className="absolute top-0 right-0">
+                            <CategoryInfoDialog
+                              categoryName={category.name}
+                              categoryDescription={category.description}
+                              examples={[]}
+                            >
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0 hover:bg-white/80"
+                                onClick={(e) => {
+                                  e.stopPropagation(); // Prevent triggering the category click
+                                }}
+                              >
+                                <Info className="h-3 w-3 text-gray-400 hover:text-fresh-green" />
+                              </Button>
+                            </CategoryInfoDialog>
                           </div>
                         </div>
                         <h3 className="font-semibold text-gray-800 text-sm mb-1 leading-tight">

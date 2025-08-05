@@ -12,9 +12,9 @@ export default function Home() {
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50">
       <Navigation />
       <HeroSection />
+      <FeaturedProducts />
       <FeaturedCategories />
       <MapAndVendors />
-      <FeaturedProducts />
       <Footer />
       <CartSidebar />
       <LiveChat recipientType="support" />

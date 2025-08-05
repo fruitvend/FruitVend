@@ -21,6 +21,12 @@ export default function VendorDashboard() {
     enabled: !!user?.id,
   });
 
+  // Get vendor's products
+  const { data: vendorProducts = [] } = useQuery({
+    queryKey: ["/api/products/vendor", userVendor?.id],
+    enabled: !!userVendor?.id,
+  });
+
   // Handle unauthorized errors at page level
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -124,7 +130,7 @@ export default function VendorDashboard() {
                     <Package className="h-6 w-6 text-fruit-orange" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">0</p>
+                    <p className="text-2xl font-bold text-gray-900">{vendorProducts.length}</p>
                     <p className="text-sm text-gray-600">Products</p>
                   </div>
                 </div>
@@ -193,21 +199,56 @@ export default function VendorDashboard() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    No products yet
-                  </h3>
-                  <p className="text-gray-600 mb-4">
-                    Start by adding your first fruit product to your inventory
-                  </p>
-                  <Link href="/add-product">
-                    <Button className="bg-fresh-green hover:bg-deep-green">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Your First Product
-                    </Button>
-                  </Link>
-                </div>
+                {vendorProducts.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                      No products yet
+                    </h3>
+                    <p className="text-gray-600 mb-4">
+                      Start by adding your first fruit product to your inventory
+                    </p>
+                    <Link href="/add-product">
+                      <Button className="bg-fresh-green hover:bg-deep-green">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Your First Product
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {vendorProducts.slice(0, 3).map((product: any) => (
+                      <div key={product.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center space-x-3">
+                          {product.imageUrl && (
+                            <img 
+                              src={product.imageUrl.startsWith('/objects/') 
+                                ? `/api${product.imageUrl}` 
+                                : product.imageUrl
+                              } 
+                              alt={product.name}
+                              className="w-12 h-12 object-cover rounded-lg"
+                            />
+                          )}
+                          <div>
+                            <h4 className="font-medium text-gray-900">{product.name}</h4>
+                            <p className="text-sm text-gray-600">${product.price}/{product.unit}</p>
+                          </div>
+                        </div>
+                        <Badge variant={product.stockQuantity > 0 ? "default" : "secondary"}>
+                          {product.stockQuantity > 0 ? "In Stock" : "Out of Stock"}
+                        </Badge>
+                      </div>
+                    ))}
+                    {vendorProducts.length > 3 && (
+                      <div className="text-center pt-2">
+                        <p className="text-sm text-gray-600">
+                          +{vendorProducts.length - 3} more products
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
