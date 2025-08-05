@@ -13,10 +13,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Package, ArrowLeft, Upload, Calendar, DollarSign, Image } from "lucide-react";
+import { Package, ArrowLeft, Upload, Calendar, DollarSign, Image, Info } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
@@ -511,8 +512,46 @@ export default function AddProduct() {
                       name="isFeatured"
                       render={({ field }) => (
                         <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">Featured Product</FormLabel>
+                          <div className="space-y-0.5 flex-1">
+                            <div className="flex items-center space-x-2">
+                              <FormLabel className="text-base">Featured Product</FormLabel>
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="h-5 w-5 p-0">
+                                    <Info className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-md">
+                                  <DialogHeader>
+                                    <DialogTitle>Featured Product Information</DialogTitle>
+                                    <DialogDescription>
+                                      Learn about featured product fees and benefits.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  <div className="space-y-4">
+                                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                                      <h4 className="font-semibold text-yellow-800 mb-2">Featured Product Fee</h4>
+                                      <p className="text-sm text-yellow-700">
+                                        Featured products in "Fresh picks this week" section incur an additional 
+                                        <span className="font-semibold"> $2.99 per week</span> promotion fee.
+                                      </p>
+                                    </div>
+                                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                                      <h4 className="font-semibold text-green-800 mb-2">Benefits</h4>
+                                      <ul className="text-sm text-green-700 space-y-1">
+                                        <li>• Priority placement on homepage</li>
+                                        <li>• Increased visibility to customers</li>
+                                        <li>• Higher conversion rates</li>
+                                        <li>• Featured badge on product</li>
+                                      </ul>
+                                    </div>
+                                    <p className="text-xs text-gray-600">
+                                      Fee is charged weekly while the product remains featured and active.
+                                    </p>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
+                            </div>
                             <div className="text-sm text-gray-600">
                               Show in "Fresh picks this week"?
                             </div>

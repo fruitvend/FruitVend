@@ -10,6 +10,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### February 5, 2025
+- ✅ **Vendor Dashboard UX Enhancement**: Removed "Join as Vendor" button for users who are already registered vendors
+- ✅ **Featured Product Fee Information**: Added informative popup dialog explaining $2.99/week fee and benefits for featured products
+- ✅ **Conditional Navigation**: Enhanced vendor dashboard to show personalized welcome message for existing vendors
+- ✅ **Product Display Optimization**: Fixed marketplace page by removing duplicate product sections and improving category messaging
+- 🚀 **Deployment Ready**: Application prepared for custom domain deployment to fruitvend.com
+
 ### February 4, 2025
 - ✅ **User Role Separation System**: Implemented comprehensive role-based access control with three distinct user types
 - ✅ **Admin Access Control**: Secured admin-only functions (fee management, subscription plans, category creation) to fruitvend123@gmail.com

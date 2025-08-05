@@ -13,7 +13,13 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 
 export default function VendorDashboard() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  // Check if user is already a vendor
+  const { data: userVendor } = useQuery({
+    queryKey: ["/api/vendors/by-user", user?.id],
+    enabled: !!user?.id,
+  });
 
   // Handle unauthorized errors at page level
   useEffect(() => {
@@ -58,14 +64,23 @@ export default function VendorDashboard() {
             <p className="text-xl text-green-100 mb-6">
               Manage your fruit business with our comprehensive vendor tools
             </p>
-            <Link href="/vendor-registration">
-              <Button 
-                size="lg"
-                className="bg-fruit-orange hover:bg-fruit-orange/90 text-white"
-              >
-                Join as a Vendor
-              </Button>
-            </Link>
+            {!userVendor && (
+              <Link href="/vendor-registration">
+                <Button 
+                  size="lg"
+                  className="bg-fruit-orange hover:bg-fruit-orange/90 text-white"
+                >
+                  Join as a Vendor
+                </Button>
+              </Link>
+            )}
+            {userVendor && (
+              <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
+                <p className="text-white font-medium">
+                  Welcome back, {(userVendor as any)?.businessName || 'Vendor'}!
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </section>
