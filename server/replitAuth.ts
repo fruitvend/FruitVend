@@ -8,8 +8,10 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 
-if (!process.env.REPLIT_DOMAINS) {
-  throw new Error("Environment variable REPLIT_DOMAINS not provided");
+// For deployment to custom domains, ensure we have the necessary domain configuration
+const replitDomains = process.env.REPLIT_DOMAINS || '';
+if (!replitDomains) {
+  console.warn("REPLIT_DOMAINS environment variable not provided - this may cause authentication issues in production");
 }
 
 const getOidcConfig = memoize(
@@ -85,43 +87,41 @@ export async function setupAuth(app: Express) {
     verified(null, user);
   };
 
-  // For custom domains, we need to use the Replit domain for the callback
-  // but register strategies for all domains that might access the site
-  const replitDomains = process.env.REPLIT_DOMAINS!.split(",");
-  const primaryReplitDomain = replitDomains[0]; // Use the first (primary) Replit domain
+  // For deployment, we need to handle both development and production domains
+  const replitDomainsEnv = process.env.REPLIT_DOMAINS || '';
+  const replitDomains = replitDomainsEnv ? replitDomainsEnv.split(",") : [];
+  const primaryReplitDomain = replitDomains[0] || 'localhost:5000'; // Fallback for development
   
   console.log("Primary Replit domain for callbacks:", primaryReplitDomain);
   console.log("Registering authentication strategies for domains:", replitDomains);
 
-  // Register the primary strategy for the Replit domain
-  const primaryStrategy = new Strategy(
-    {
-      name: `replitauth:${primaryReplitDomain}`,
-      config,
-      scope: "openid email profile offline_access",
-      callbackURL: `https://${primaryReplitDomain}/api/callback`,
-    },
-    verify,
-  );
-  passport.use(primaryStrategy);
-  console.log(`Registered primary strategy: replitauth:${primaryReplitDomain}`);
+  // Get all domains that need authentication strategies
+  const allDomains = [
+    ...replitDomains,
+    "fruitvend.com", 
+    "www.fruitvend.com", 
+    "localhost"
+  ];
 
-  // For custom domains like fruitvend.com, create alias strategies that use the same config
-  // but redirect to the Replit domain callback URL
-  const customDomains = ["fruitvend.com", "www.fruitvend.com", "localhost"];
-  for (const domain of customDomains) {
-    const aliasStrategy = new Strategy(
+  // Register strategies for each domain with proper callback URLs
+  for (const domain of allDomains) {
+    // For custom domains (fruitvend.com), we need to handle the callback on the same domain
+    // to avoid CORS and redirect issues during deployment
+    const callbackURL = domain.includes('fruitvend.com') 
+      ? `https://${domain}/api/callback`  // Custom domain uses its own callback
+      : `https://${domain}/api/callback`; // Replit domain uses its own callback
+    
+    const strategy = new Strategy(
       {
         name: `replitauth:${domain}`,
         config,
         scope: "openid email profile offline_access",
-        // Use the primary Replit domain for the callback URL
-        callbackURL: `https://${primaryReplitDomain}/api/callback`,
+        callbackURL: callbackURL,
       },
       verify,
     );
-    passport.use(aliasStrategy);
-    console.log(`Registered alias strategy: replitauth:${domain} -> ${primaryReplitDomain}`);
+    passport.use(strategy);
+    console.log(`Registered strategy: replitauth:${domain} -> callback: ${callbackURL}`);
   }
 
   // Log all registered strategies for debugging
@@ -227,43 +227,69 @@ export async function setupAuth(app: Express) {
     console.log(`Query params:`, req.query);
     console.log(`User-Agent: ${req.headers['user-agent']}`);
     
-    // Always use the primary Replit domain strategy for callbacks
-    // since that's where the OIDC provider sends the response
-    const replitDomains = process.env.REPLIT_DOMAINS!.split(",");
-    const primaryDomain = replitDomains[0];
-    const primaryStrategy = `replitauth:${primaryDomain}`;
+    // Check for auth errors in query params first
+    if (req.query.error) {
+      console.log(`OAuth error detected: ${req.query.error}`);
+      console.log(`Error description: ${req.query.error_description}`);
+      
+      let errorMessage = 'Authentication was cancelled or failed.';
+      if (req.query.error === 'access_denied') {
+        errorMessage = 'Login was cancelled. Please try again if you want to access FruitVend.';
+      }
+      
+      console.log(`Redirecting to landing with error message`);
+      return res.redirect(`/?error=auth_cancelled&message=${encodeURIComponent(errorMessage)}`);
+    }
     
-    console.log(`Primary Domain: ${primaryDomain}`);
-    console.log(`Using Strategy: ${primaryStrategy}`);
+    // Use the strategy that matches the current hostname
+    const strategyName = `replitauth:${hostname}`;
+    
+    console.log(`Hostname Strategy: ${strategyName}`);
     console.log(`Available Strategies: ${Object.keys((passport as any)._strategies).join(', ')}`);
+    
+    // Fallback to primary domain strategy if hostname strategy doesn't exist
+    const availableStrategies = Object.keys((passport as any)._strategies);
+    let finalStrategy = strategyName;
+    
+    if (!availableStrategies.includes(strategyName)) {
+      const replitStrategy = availableStrategies.find(s => s.includes('replit.dev'));
+      if (replitStrategy) {
+        finalStrategy = replitStrategy;
+        console.log(`Falling back to Replit strategy: ${finalStrategy}`);
+      }
+    }
+    
+    console.log(`Using Strategy: ${finalStrategy}`);
     console.log(`=== CALLBACK REQUEST END ===\n`);
     
-    const authenticator = passport.authenticate(primaryStrategy, {
+    const authenticator = passport.authenticate(finalStrategy, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/?error=auth_callback_failed",
       failureFlash: false,
-      // Add session false to avoid session issues
       session: true
     });
     
-    // Wrap to catch callback errors too
+    // Enhanced error handling for callback
     authenticator(req, res, (error: any) => {
       if (error) {
         console.error(`\n=== CALLBACK ERROR ===`);
         console.error(`Timestamp: ${new Date().toISOString()}`);
         console.error(`Error:`, error);
-        console.error(`Strategy: ${primaryStrategy}`);
+        console.error(`Strategy: ${finalStrategy}`);
         console.error(`Hostname: ${hostname}`);
-        
-        if (error.message && error.message.includes('Unknown authentication strategy')) {
-          console.error('ERROR: "Unknown authentication strategy" error in CALLBACK!');
-          console.error('Available strategies:', Object.keys((passport as any)._strategies));
-        }
-        
+        console.error(`Error message: ${error.message}`);
+        console.error(`Error stack:`, error.stack);
         console.error(`=== CALLBACK ERROR END ===\n`);
         
-        // Redirect to error page instead of JSON response for better UX
-        return res.redirect(`/?error=callback_failed&details=${encodeURIComponent(error.message)}`);
+        // More specific error handling
+        let errorMessage = 'Login failed unexpectedly.';
+        if (error.message?.includes('state')) {
+          errorMessage = 'Login session expired. Please try logging in again.';
+        } else if (error.message?.includes('code')) {
+          errorMessage = 'Invalid login response. Please try again.';
+        }
+        
+        return res.redirect(`/?error=callback_failed&message=${encodeURIComponent(errorMessage)}`);
       }
       if (next) next(error);
     });

@@ -14,15 +14,20 @@ export default function Landing() {
     const details = urlParams.get('details');
     
     if (error) {
+      const message = urlParams.get('message');
+      
       switch (error) {
         case 'auth_failed':
           setAuthError(`Authentication failed: ${details || 'Please try again'}`);
           break;
         case 'auth_callback_failed':
-          setAuthError('Login callback failed. Please try logging in again.');
+          setAuthError('Login callback failed. Please try logging in again. If this problem persists, try clearing your browser cache or using an incognito/private window.');
           break;
         case 'callback_failed':
-          setAuthError(`Login completion failed: ${details || 'Please try again'}`);
+          setAuthError(message || `Login completion failed: ${details || 'Please try again'}`);
+          break;
+        case 'auth_cancelled':
+          setAuthError(message || 'Login was cancelled. Please try again if you want to access FruitVend.');
           break;
         default:
           setAuthError('An authentication error occurred. Please try again.');
