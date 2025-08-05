@@ -106,18 +106,52 @@ export default function Marketplace() {
                 <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
                 <p className="text-gray-600 mt-4">{hasSearchParams ? 'Searching products...' : 'Loading products...'}</p>
               </div>
-            ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
+            ) : Array.isArray(searchResults) && searchResults.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {(Array.isArray(searchResults) ? searchResults : []).map((product: any) => (
+                {(searchResults || []).map((product: any) => (
                   <Card key={product.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-4">
+                      <div className="aspect-square bg-gray-100 rounded-lg mb-4 flex items-center justify-center">
+                        {product.imageUrl ? (
+                          <img 
+                            src={product.imageUrl} 
+                            alt={product.name}
+                            className="w-full h-full object-cover rounded-lg"
+                          />
+                        ) : (
+                          <div className="text-gray-400 text-center">
+                            <div className="text-2xl mb-2">📦</div>
+                            <div className="text-xs">No image</div>
+                          </div>
+                        )}
+                      </div>
                       <h3 className="font-semibold text-lg mb-2">{product.name}</h3>
-                      <p className="text-gray-600 text-sm mb-2">{product.description}</p>
-                      <div className="flex justify-between items-center">
+                      <p className="text-gray-600 text-sm mb-2 line-clamp-2">{product.description}</p>
+                      <div className="flex justify-between items-center mb-3">
                         <span className="text-lg font-bold text-fresh-green">
-                          ${product.price}
+                          ${product.price} {product.unit && `/ ${product.unit}`}
                         </span>
-                        <Badge variant="outline">{product.category?.name}</Badge>
+                        {product.category && (
+                          <Badge variant="outline">{product.category.name}</Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs text-gray-500">
+                          {product.vendor && (
+                            <span className="flex items-center">
+                              <Store className="h-3 w-3 mr-1" />
+                              {product.vendor.businessName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          {product.isOrganic && (
+                            <Badge variant="secondary" className="text-xs">Organic</Badge>
+                          )}
+                          {product.isInSeason && (
+                            <Badge variant="secondary" className="text-xs">In Season</Badge>
+                          )}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>

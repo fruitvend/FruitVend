@@ -54,10 +54,10 @@ export default function AllCategories() {
     queryKey: ["/api/categories"],
   });
 
-  const filteredCategories = categories?.filter((category: any) =>
+  const filteredCategories = Array.isArray(categories) ? categories.filter((category: any) =>
     category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     category.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  ) : [];
 
   const handleCategoryClick = (categoryId: string) => {
     // Navigate to marketplace page with category filter
@@ -86,8 +86,8 @@ export default function AllCategories() {
             <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
               All Categories
             </h1>
-            <p className="text-3xl font-bold text-gray-900 mb-4">
-              Browse all {categories?.length || 0} produce categories
+            <p className="text-xl text-green-100 mb-4">
+              Browse all {Array.isArray(categories) ? categories.length : 0} produce categories
             </p>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function AllCategories() {
               {searchTerm && (
                 <div className="text-center mt-8 bg-gradient-to-r from-fresh-green/10 to-orange-100/50 py-4 px-6 rounded-lg">
                   <p className="text-gray-700 font-medium">
-                    Showing {filteredCategories.length} of {categories?.length || 0} categories
+                    Showing {filteredCategories.length} of {Array.isArray(categories) ? categories.length : 0} categories
                   </p>
                 </div>
               )}
