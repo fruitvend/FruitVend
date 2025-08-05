@@ -99,6 +99,10 @@ export async function setupAuth(app: Express) {
       config,
       scope: "openid email profile offline_access",
       callbackURL: `https://${primaryReplitDomain}/api/callback`,
+      // Add parameters to help with consent handling
+      params: {
+        access_type: 'offline'
+      }
     },
     verify,
   );
@@ -181,7 +185,7 @@ export async function setupAuth(app: Express) {
     // Add error handling for the authentication
     try {
       const authenticator = passport.authenticate(finalStrategy, {
-        prompt: "login consent",
+        // Remove prompt to let OIDC handle consent naturally
         scope: ["openid", "email", "profile", "offline_access"],
       });
       
@@ -201,12 +205,9 @@ export async function setupAuth(app: Express) {
             });
           }
           
-          return res.status(500).json({ 
-            message: `Authentication failed: ${error.message}`,
-            strategy: finalStrategy,
-            hostname: hostname,
-            errorType: error.name || 'Unknown'
-          });
+          // Instead of returning JSON error, redirect to a more user-friendly error page
+          console.error(`Redirecting to error page due to auth failure`);
+          return res.redirect(`/?error=auth_failed&details=${encodeURIComponent(error.message)}`);
         }
         if (next) next(error);
       });
@@ -242,7 +243,10 @@ export async function setupAuth(app: Express) {
     
     const authenticator = passport.authenticate(primaryStrategy, {
       successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+      failureRedirect: "/?error=auth_callback_failed",
+      failureFlash: false,
+      // Add session false to avoid session issues
+      session: true
     });
     
     // Wrap to catch callback errors too
@@ -261,15 +265,24 @@ export async function setupAuth(app: Express) {
         
         console.error(`=== CALLBACK ERROR END ===\n`);
         
-        return res.status(500).json({ 
-          message: `Callback authentication failed: ${error.message}`,
-          strategy: primaryStrategy,
-          hostname: hostname,
-          error: error.message
-        });
+        // Redirect to error page instead of JSON response for better UX
+        return res.redirect(`/?error=callback_failed&details=${encodeURIComponent(error.message)}`);
       }
       if (next) next(error);
     });
+  });
+
+  // Add a consent route to handle OIDC consent issues
+  app.get("/api/auth/consent", (req, res) => {
+    console.log(`\n=== CONSENT ROUTE HIT ===`);
+    console.log(`Timestamp: ${new Date().toISOString()}`);
+    console.log(`Hostname: ${req.hostname}`);
+    console.log(`Query params:`, req.query);
+    console.log(`Headers:`, req.headers);
+    console.log(`=== CONSENT ROUTE END ===\n`);
+    
+    // Redirect back to login with a fresh attempt
+    res.redirect('/api/login');
   });
 
   app.get("/api/logout", (req, res) => {

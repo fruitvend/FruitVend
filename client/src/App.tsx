@@ -18,6 +18,7 @@ import VendorSupport from "@/pages/vendor-support";
 import SellerResources from "@/pages/seller-resources";
 import AddProduct from "@/pages/add-product";
 import AllCategories from "@/pages/all-categories";
+import AuthHelp from "@/pages/auth-help";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,7 +26,10 @@ function Router() {
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/auth-help" component={AuthHelp} />
+        </>
       ) : (
         <>
           <Route path="/" component={Marketplace} />

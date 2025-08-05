@@ -1,17 +1,52 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Apple, Users, MapPin, ShoppingCart } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Apple, Users, MapPin, ShoppingCart, AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export default function Landing() {
+  const [authError, setAuthError] = useState<string | null>(null);
+  
+  useEffect(() => {
+    // Check for authentication errors in URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const error = urlParams.get('error');
+    const details = urlParams.get('details');
+    
+    if (error) {
+      switch (error) {
+        case 'auth_failed':
+          setAuthError(`Authentication failed: ${details || 'Please try again'}`);
+          break;
+        case 'auth_callback_failed':
+          setAuthError('Login callback failed. Please try logging in again.');
+          break;
+        case 'callback_failed':
+          setAuthError(`Login completion failed: ${details || 'Please try again'}`);
+          break;
+        default:
+          setAuthError('An authentication error occurred. Please try again.');
+      }
+      
+      // Clear the error parameters from URL after showing the message
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, []);
+
   const handleLogin = () => {
     console.log("FruitVend: Initiating login...");
     console.log("FruitVend: Current URL:", window.location.href);
     console.log("FruitVend: Redirecting to /api/login");
     
+    // Clear any existing auth errors
+    setAuthError(null);
+    
     try {
       window.location.href = "/api/login";
     } catch (error) {
       console.error("FruitVend: Error during login redirect:", error);
+      setAuthError("Failed to start login process. Please try again.");
     }
   };
 
@@ -37,6 +72,30 @@ export default function Landing() {
 
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        {/* Authentication Error Alert */}
+        {authError && (
+          <div className="mb-8">
+            <Alert variant="destructive" className="bg-red-50 border-red-200">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                {authError}
+                <br />
+                <span className="text-sm text-red-600 mt-2 block">
+                  If this problem persists, try clearing your browser cache or using an incognito/private window.
+                </span>
+              </AlertDescription>
+            </Alert>
+            <div className="text-center mt-4">
+              <Button 
+                onClick={() => window.location.href = "/auth-help"}
+                variant="outline"
+                className="bg-white/80 hover:bg-white"
+              >
+                Need Help Signing In?
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="text-center mb-16">
           <h1 className="text-5xl lg:text-6xl font-bold mb-6 drop-shadow-lg">
             <span className="text-gray-700" style={{ textShadow: '2px 2px 4px rgba(255,255,255,0.8), 0px 0px 8px rgba(255,255,255,0.4)' }}>
