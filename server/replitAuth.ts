@@ -111,7 +111,7 @@ export async function setupAuth(app: Express) {
 
   // For custom domains like fruitvend.com, create alias strategies that use the same config
   // but redirect to the Replit domain callback URL
-  const customDomains = ["fruitvend.com", "www.fruitvend.com"];
+  const customDomains = ["fruitvend.com", "www.fruitvend.com", "localhost"];
   for (const domain of customDomains) {
     const aliasStrategy = new Strategy(
       {

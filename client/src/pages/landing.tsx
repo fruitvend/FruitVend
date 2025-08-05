@@ -93,6 +93,13 @@ export default function Landing() {
               >
                 Need Help Signing In?
               </Button>
+              <Button 
+                onClick={() => window.location.href = "/auth-test"}
+                variant="outline"
+                className="bg-white/60 hover:bg-white/80 ml-4"
+              >
+                Test Authentication
+              </Button>
             </div>
           </div>
         )}
