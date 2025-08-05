@@ -34,6 +34,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Debug endpoint to check authentication status
+  app.get('/api/auth/status', (req: any, res) => {
+    const isAuth = req.isAuthenticated();
+    const userInfo = req.user || null;
+    
+    res.json({
+      isAuthenticated: isAuth,
+      hasUser: !!userInfo,
+      sessionID: req.sessionID,
+      userClaims: userInfo?.claims || null,
+      timestamp: new Date().toISOString()
+    });
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
