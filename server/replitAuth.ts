@@ -38,11 +38,12 @@ export function getSession() {
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    rolling: true, // Refresh session on activity
     cookie: {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       maxAge: sessionTtl,
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      sameSite: 'lax', // Changed from 'none' to 'lax' for better compatibility
     },
   });
 }
@@ -105,11 +106,16 @@ export async function setupAuth(app: Express) {
 
   // Register strategies for each domain with proper callback URLs
   for (const domain of allDomains) {
-    // For custom domains (fruitvend.com), we need to handle the callback on the same domain
-    // to avoid CORS and redirect issues during deployment
-    const callbackURL = domain.includes('fruitvend.com') 
-      ? `https://${domain}/api/callback`  // Custom domain uses its own callback
-      : `https://${domain}/api/callback`; // Replit domain uses its own callback
+    // CRITICAL FIX: For development (localhost), always use the primary Replit domain
+    // For production custom domains, use their own callback URLs
+    let callbackURL;
+    if (domain === 'localhost') {
+      callbackURL = `https://${primaryReplitDomain}/api/callback`;
+    } else if (domain.includes('fruitvend.com')) {
+      callbackURL = `https://${domain}/api/callback`;
+    } else {
+      callbackURL = `https://${domain}/api/callback`;
+    }
     
     const strategy = new Strategy(
       {
@@ -128,12 +134,24 @@ export async function setupAuth(app: Express) {
   const registeredStrategies = Object.keys((passport as any)._strategies);
   console.log("All registered passport strategies:", registeredStrategies);
   
-  // Add a debug route to check strategies
+  // Add debug routes
   app.get("/api/debug/strategies", (req, res) => {
     res.json({
       hostname: req.hostname,
       availableStrategies: Object.keys((passport as any)._strategies),
-      targetStrategy: `replitauth:${req.hostname}`
+      targetStrategy: `replitauth:${req.hostname}`,
+      primaryDomain: primaryReplitDomain,
+      replitDomains: replitDomains
+    });
+  });
+
+  app.get("/api/debug/session", (req, res) => {
+    res.json({
+      sessionExists: !!req.session,
+      sessionId: req.sessionID,
+      isAuthenticated: req.isAuthenticated?.() || false,
+      user: req.user || null,
+      hostname: req.hostname
     });
   });
 
