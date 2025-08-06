@@ -84,10 +84,10 @@ export default function AllCategories() {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
+            <h1 className="text-4xl font-bold text-black mb-3 drop-shadow-sm">
               All Categories
             </h1>
-            <p className="text-xl text-green-100 mb-4">
+            <p className="text-xl text-black mb-4">
               Browse all {Array.isArray(categories) ? categories.length : 0} produce categories
             </p>
           </div>
