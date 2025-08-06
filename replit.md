@@ -12,10 +12,12 @@ Preferred communication style: Simple, everyday language.
 
 ### August 6, 2025
 - ✅ **Location Search Functionality Fixed**: Enhanced searchProducts function to properly handle location-based filtering with vendor address matching
-- ✅ **Frontend Data Structure Update**: Updated marketplace page to handle nested API response structure (products, categories, vendors)
+- ✅ **Frontend Data Structure Update**: Updated marketplace page to handle nested API response structure (products, categories, vendors)  
 - ✅ **Search Result Accuracy**: Location searches now correctly filter by vendor address and business name (e.g., "Minnesota", "Saint Paul")
 - ✅ **Empty Search Handling**: Searches for non-existent locations now return empty results instead of all products
 - ✅ **Product Display Enhancement**: Fixed marketplace and categories pages to show proper messages for different loading and empty states
+- ✅ **UI Text Color Fix**: Updated "All Categories" page header text to display in black for better readability
+- 🔄 **Cross-Domain Authentication Issue**: Addressing authentication failures on replit.run production domain by implementing universal callback strategy and enhanced domain fallback logic
 
 ### February 5, 2025
 - ✅ **Vendor Dashboard UX Enhancement**: Removed "Join as Vendor" button for users who are already registered vendors

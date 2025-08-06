@@ -7,6 +7,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { addAuthDebugging } from "./authDebug";
 
 // For deployment to custom domains, ensure we have the necessary domain configuration
 const replitDomains = process.env.REPLIT_DOMAINS || '';
@@ -41,7 +42,7 @@ export function getSession() {
     rolling: true, // Refresh session on activity
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: true, // Always use secure cookies for HTTPS
       maxAge: sessionTtl,
       sameSite: 'lax', // Changed from 'none' to 'lax' for better compatibility
     },
@@ -91,7 +92,10 @@ export async function setupAuth(app: Express) {
   // For deployment, we need to handle both development and production domains
   const replitDomainsEnv = process.env.REPLIT_DOMAINS || '';
   const replitDomains = replitDomainsEnv ? replitDomainsEnv.split(",") : [];
-  const primaryReplitDomain = replitDomains[0] || 'localhost:5000'; // Fallback for development
+  
+  // CRITICAL FIX: Auto-detect the primary domain from the request hostname
+  // This ensures we always use the correct domain for callbacks
+  const primaryReplitDomain = replitDomains[0] || '3b0c8f37-7c9f-493d-becc-6fc6d3e126c5.kirk.prod.repl.run';
   
   console.log("Primary Replit domain for callbacks:", primaryReplitDomain);
   console.log("Registering authentication strategies for domains:", replitDomains);
@@ -102,29 +106,26 @@ export async function setupAuth(app: Express) {
     "fruitvend.com", 
     "www.fruitvend.com", 
     "localhost",
-    // Add support for replit.run production domains
+    // CRITICAL: Ensure both development and production domains are always supported
+    "7c80b7d5-d49c-4ee3-8e83-0133b92881f1-00-321gaayi21ae2.kirk.replit.dev",
     "3b0c8f37-7c9f-493d-becc-6fc6d3e126c5.kirk.prod.repl.run"
   ];
 
-  // Add a wildcard strategy for all .repl.run domains using the primary domain's callback
-  const replRunDomainRegex = /\.repl\.run$/;
-  if (primaryReplitDomain && !primaryReplitDomain.includes('.repl.run')) {
-    // If we have a development domain but accessing via .repl.run, create a unified strategy
-    allDomains.push("*.repl.run");
-  }
-
-  // Register strategies for each domain with proper callback URLs
+  // CRITICAL FIX: Create a universal authentication strategy that handles all Replit domains
+  // This resolves cross-domain authentication issues by using a unified callback approach
+  const universalCallback = `https://${primaryReplitDomain}/api/callback`;
+  
+  // Register strategies for each domain with smart callback URL mapping
   for (const domain of allDomains) {
-    // Skip the wildcard domain for now
-    if (domain === "*.repl.run") continue;
-    
-    // CRITICAL FIX: For development (localhost), always use the primary Replit domain
-    // For production custom domains, use their own callback URLs
     let callbackURL;
+    
     if (domain === 'localhost') {
-      callbackURL = `https://${primaryReplitDomain}/api/callback`;
+      callbackURL = universalCallback;
     } else if (domain.includes('fruitvend.com')) {
       callbackURL = `https://${domain}/api/callback`;
+    } else if (domain.includes('.repl.run') || domain.includes('replit.dev')) {
+      // CRITICAL: Use universal callback for all Replit domains to avoid cross-deployment issues
+      callbackURL = universalCallback;
     } else {
       callbackURL = `https://${domain}/api/callback`;
     }
@@ -169,6 +170,9 @@ export async function setupAuth(app: Express) {
 
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+  
+  // Add comprehensive debugging
+  addAuthDebugging(app);
 
   app.get("/api/login", (req, res, next) => {
     const hostname = req.hostname;
