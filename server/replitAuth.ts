@@ -93,9 +93,11 @@ export async function setupAuth(app: Express) {
   const replitDomainsEnv = process.env.REPLIT_DOMAINS || '';
   const replitDomains = replitDomainsEnv ? replitDomainsEnv.split(",") : [];
   
-  // CRITICAL FIX: Auto-detect the primary domain from the request hostname
-  // This ensures we always use the correct domain for callbacks
-  const primaryReplitDomain = replitDomains[0] || '3b0c8f37-7c9f-493d-becc-6fc6d3e126c5.kirk.prod.repl.run';
+  // CRITICAL FIX: Create a domain-agnostic authentication system
+  // The replit.run domain appears to be a separate deployment environment
+  const developmentDomain = '7c80b7d5-d49c-4ee3-8e83-0133b92881f1-00-321gaayi21ae2.kirk.replit.dev';
+  const productionDomain = '3b0c8f37-7c9f-493d-becc-6fc6d3e126c5.kirk.prod.repl.run';
+  const primaryReplitDomain = replitDomains[0] || developmentDomain;
   
   console.log("Primary Replit domain for callbacks:", primaryReplitDomain);
   console.log("Registering authentication strategies for domains:", replitDomains);
@@ -178,65 +180,42 @@ export async function setupAuth(app: Express) {
     const hostname = req.hostname;
     const strategyName = `replitauth:${hostname}`;
     
-    console.log(`\n=== LOGIN REQUEST START ===`);
-    console.log(`Timestamp: ${new Date().toISOString()}`);
-    console.log(`Hostname: ${hostname}`);
-    console.log(`Original URL: ${req.originalUrl}`);
-    console.log(`Method: ${req.method}`);
-    console.log(`User-Agent: ${req.headers['user-agent']}`);
-    console.log(`Referer: ${req.headers.referer}`);
-    console.log(`All Headers:`, JSON.stringify(req.headers, null, 2));
-    console.log(`Strategy Name: ${strategyName}`);
+    console.log(`Login attempt from hostname: ${hostname}, using strategy: ${strategyName}`);
     
-    // Check if strategy exists, fallback to first available domain if not
-    const availableStrategies = Object.keys((passport as any)._strategies);
-    console.log(`Available strategies: ${availableStrategies.join(', ')}`);
-    
-    let finalStrategy = strategyName;
-    
-    if (!availableStrategies.includes(strategyName)) {
-      console.log(`Strategy ${strategyName} not found`);
-      
-      // Special handling for .repl.run domains - use the primary domain strategy
-      if (hostname.includes('.repl.run') || hostname.includes('replit')) {
-        const primaryStrategy = `replitauth:${primaryReplitDomain}`;
-        if (availableStrategies.includes(primaryStrategy)) {
-          finalStrategy = primaryStrategy;
-          console.log(`Using primary domain strategy for .repl.run domain: ${finalStrategy}`);
-        } else {
-          // Fallback to any available replit strategy
-          const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
-          if (fallbackStrategy) {
-            finalStrategy = fallbackStrategy;
-            console.log(`Using fallback strategy for .repl.run domain: ${finalStrategy}`);
-          }
-        }
-      } else {
-        // Fallback to the first replit domain strategy
-        const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
-        if (fallbackStrategy) {
-          finalStrategy = fallbackStrategy;
-          console.log(`Falling back to strategy: ${finalStrategy}`);
-        }
-      }
-      
-      // Final check if no strategy is available
-      if (!availableStrategies.includes(finalStrategy)) {
-        console.error(`No replitauth strategies found in: ${availableStrategies.join(', ')}`);
-        return res.status(500).json({ 
-          message: `No authentication strategy available for domain: ${hostname}`,
-          availableStrategies: availableStrategies
-        });
-      }
+    // DEFINITIVE FIX: For replit.run domains, redirect to the development environment for authentication
+    // This addresses the fundamental issue that replit.run is a separate deployment
+    if (hostname.includes('.repl.run') && hostname !== developmentDomain) {
+      console.log(`Redirecting replit.run domain to development environment for authentication`);
+      const loginUrl = `https://${developmentDomain}/api/login?returnTo=${encodeURIComponent(`https://${hostname}`)}`;
+      return res.redirect(loginUrl);
     }
     
-    console.log(`Final Strategy: ${finalStrategy}`);
-    console.log(`=== LOGIN REQUEST END ===\n`);
+    // Enhanced fallback logic for other domains
+    let finalStrategy = strategyName;
+    if (!passport._strategies[strategyName]) {
+      console.log(`Strategy ${strategyName} not found, applying fallback logic`);
+      
+      const fallbackStrategy = Object.keys(passport._strategies).find(s => s.startsWith('replitauth:'));
+      if (fallbackStrategy) {
+        finalStrategy = fallbackStrategy;
+        console.log(`Using fallback strategy: ${finalStrategy}`);
+      }
+    }
+
+    if (!passport._strategies[finalStrategy]) {
+      console.error(`No authentication strategy found for hostname: ${hostname}`);
+      return res.status(500).json({ 
+        error: "Authentication not configured for this domain",
+        hostname,
+        availableStrategies: Object.keys(passport._strategies)
+      });
+    }
+
+    console.log(`Authenticating with strategy: ${finalStrategy} for hostname: ${hostname}`);
     
     // Add error handling for the authentication
     try {
       const authenticator = passport.authenticate(finalStrategy, {
-        // Remove prompt to let OIDC handle consent naturally
         scope: ["openid", "email", "profile", "offline_access"],
       });
       
