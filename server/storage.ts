@@ -230,62 +230,53 @@ export class DatabaseStorage implements IStorage {
     return updatedProduct;
   }
 
-  async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<Product[]> {
+  async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<any[]> {
     const { query, location, radius = 25, categoryId } = params;
     
-    // Handle category filtering only
-    if (categoryId && !query && !location) {
-      return await this.getProductsByCategory(categoryId);
+    let baseQuery = db
+      .select({
+        products: products,
+        categories: categories,
+        vendors: vendors
+      })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(vendors, eq(products.vendorId, vendors.id));
+    
+    let conditions = [];
+    
+    // Add text search condition
+    if (query) {
+      conditions.push(sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) 
+                          OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`})
+                          OR LOWER(${categories.name}) LIKE LOWER(${`%${query}%`}))`);
     }
     
-    // Handle text search only
-    if (query && !location && !categoryId) {
-      return await db
-        .select()
-        .from(products)
-        .leftJoin(categories, eq(products.categoryId, categories.id))
-        .where(
-          sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`
-        )
-        .limit(50);
+    // Add category filter condition
+    if (categoryId) {
+      conditions.push(sql`${products.categoryId} = ${categoryId}`);
     }
     
-    // Handle location search only
-    if (location && !query && !categoryId) {
-      // For now, return all products since we don't have geocoding
-      return await db
-        .select()
-        .from(products)
-        .leftJoin(categories, eq(products.categoryId, categories.id))
-        .limit(50);
+    // Add location-based filtering
+    if (location) {
+      // For now, we'll search by address/business name that contains the location
+      // In a real implementation, you'd use geocoding and distance calculations
+      conditions.push(sql`(LOWER(${vendors.address}) LIKE LOWER(${`%${location}%`}) 
+                          OR LOWER(${vendors.businessName}) LIKE LOWER(${`%${location}%`}))`);
     }
     
-    // Handle combinations of filters
-    if ((query || categoryId) && (location || query || categoryId)) {
-      let conditions = [];
+    // Apply conditions if any
+    if (conditions.length > 0) {
+      const whereCondition = conditions.length === 1 
+        ? conditions[0] 
+        : conditions.reduce((acc, condition, index) => 
+            index === 1 ? sql`${acc} AND ${condition}` : sql`${acc} AND ${condition}`);
       
-      // Add text search condition
-      if (query) {
-        conditions.push(sql`(LOWER(${products.name}) LIKE LOWER(${`%${query}%`}) OR LOWER(${products.description}) LIKE LOWER(${`%${query}%`}))`);
-      }
-      
-      // Add category filter condition
-      if (categoryId) {
-        conditions.push(sql`${products.categoryId} = ${categoryId}`);
-      }
-      
-      const whereCondition = conditions.length > 1 ? sql`${conditions[0]} AND ${conditions[1]}` : conditions[0];
-      
-      return await db
-        .select()
-        .from(products)
-        .leftJoin(categories, eq(products.categoryId, categories.id))
-        .where(whereCondition)
-        .limit(50);
+      return await baseQuery.where(whereCondition).limit(50);
     }
     
-    // Default case: return featured products
-    return await this.getFeaturedProducts();
+    // If no specific filters, return all products with joined data
+    return await baseQuery.limit(50);
   }
 
   // Team operations

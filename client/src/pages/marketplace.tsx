@@ -108,7 +108,9 @@ export default function Marketplace() {
               </div>
             ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {(searchResults || []).map((product: any) => (
+                {(searchResults || []).map((item: any) => {
+                  // Handle both old flat structure and new nested structure
+                  const product = item.products || item;
                   <Card key={product.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-4">
                       <div className="aspect-square bg-gray-100 rounded-lg mb-4 flex items-center justify-center">
@@ -131,16 +133,16 @@ export default function Marketplace() {
                         <span className="text-lg font-bold text-fresh-green">
                           ${product.price} {product.unit && `/ ${product.unit}`}
                         </span>
-                        {product.category && (
-                          <Badge variant="outline">{product.category.name}</Badge>
+                        {(item.categories || product.category) && (
+                          <Badge variant="outline">{(item.categories || product.category).name}</Badge>
                         )}
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="text-xs text-gray-500">
-                          {product.vendor && (
+                          {(item.vendors || product.vendor) && (
                             <span className="flex items-center">
                               <Store className="h-3 w-3 mr-1" />
-                              {product.vendor.businessName}
+                              {(item.vendors || product.vendor).businessName}
                             </span>
                           )}
                         </div>
@@ -155,7 +157,7 @@ export default function Marketplace() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                })}
               </div>
             ) : (
               <div className="text-center py-12">
