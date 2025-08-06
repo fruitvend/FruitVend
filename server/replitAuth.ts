@@ -101,11 +101,23 @@ export async function setupAuth(app: Express) {
     ...replitDomains,
     "fruitvend.com", 
     "www.fruitvend.com", 
-    "localhost"
+    "localhost",
+    // Add support for replit.run production domains
+    "3b0c8f37-7c9f-493d-becc-6fc6d3e126c5.kirk.prod.repl.run"
   ];
+
+  // Add a wildcard strategy for all .repl.run domains using the primary domain's callback
+  const replRunDomainRegex = /\.repl\.run$/;
+  if (primaryReplitDomain && !primaryReplitDomain.includes('.repl.run')) {
+    // If we have a development domain but accessing via .repl.run, create a unified strategy
+    allDomains.push("*.repl.run");
+  }
 
   // Register strategies for each domain with proper callback URLs
   for (const domain of allDomains) {
+    // Skip the wildcard domain for now
+    if (domain === "*.repl.run") continue;
+    
     // CRITICAL FIX: For development (localhost), always use the primary Replit domain
     // For production custom domains, use their own callback URLs
     let callbackURL;
@@ -180,12 +192,32 @@ export async function setupAuth(app: Express) {
     
     if (!availableStrategies.includes(strategyName)) {
       console.log(`Strategy ${strategyName} not found`);
-      // Fallback to the first replit domain strategy
-      const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
-      if (fallbackStrategy) {
-        finalStrategy = fallbackStrategy;
-        console.log(`Falling back to strategy: ${finalStrategy}`);
+      
+      // Special handling for .repl.run domains - use the primary domain strategy
+      if (hostname.includes('.repl.run') || hostname.includes('replit')) {
+        const primaryStrategy = `replitauth:${primaryReplitDomain}`;
+        if (availableStrategies.includes(primaryStrategy)) {
+          finalStrategy = primaryStrategy;
+          console.log(`Using primary domain strategy for .repl.run domain: ${finalStrategy}`);
+        } else {
+          // Fallback to any available replit strategy
+          const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+          if (fallbackStrategy) {
+            finalStrategy = fallbackStrategy;
+            console.log(`Using fallback strategy for .repl.run domain: ${finalStrategy}`);
+          }
+        }
       } else {
+        // Fallback to the first replit domain strategy
+        const fallbackStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+        if (fallbackStrategy) {
+          finalStrategy = fallbackStrategy;
+          console.log(`Falling back to strategy: ${finalStrategy}`);
+        }
+      }
+      
+      // Final check if no strategy is available
+      if (!availableStrategies.includes(finalStrategy)) {
         console.error(`No replitauth strategies found in: ${availableStrategies.join(', ')}`);
         return res.status(500).json({ 
           message: `No authentication strategy available for domain: ${hostname}`,
@@ -270,10 +302,29 @@ export async function setupAuth(app: Express) {
     let finalStrategy = strategyName;
     
     if (!availableStrategies.includes(strategyName)) {
-      const replitStrategy = availableStrategies.find(s => s.includes('replit.dev'));
-      if (replitStrategy) {
-        finalStrategy = replitStrategy;
-        console.log(`Falling back to Replit strategy: ${finalStrategy}`);
+      console.log(`Strategy ${strategyName} not found`);
+      
+      // Special handling for .repl.run domains - use the primary domain strategy
+      if (hostname.includes('.repl.run') || hostname.includes('replit')) {
+        const primaryStrategy = `replitauth:${primaryReplitDomain}`;
+        if (availableStrategies.includes(primaryStrategy)) {
+          finalStrategy = primaryStrategy;
+          console.log(`Using primary domain strategy for .repl.run callback: ${finalStrategy}`);
+        } else {
+          // Fallback to any available replit strategy
+          const replitStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+          if (replitStrategy) {
+            finalStrategy = replitStrategy;
+            console.log(`Using fallback strategy for .repl.run callback: ${finalStrategy}`);
+          }
+        }
+      } else {
+        // Fallback for other domains
+        const replitStrategy = availableStrategies.find(s => s.startsWith('replitauth:'));
+        if (replitStrategy) {
+          finalStrategy = replitStrategy;
+          console.log(`Falling back to Replit strategy: ${finalStrategy}`);
+        }
       }
     }
     
