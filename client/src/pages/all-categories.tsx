@@ -186,6 +186,13 @@ export default function AllCategories() {
                 <p className="text-gray-500 text-sm mt-2">Try a different search term</p>
               </div>
             </div>
+          ) : categories && Array.isArray(categories) && categories.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">
+                <p className="text-gray-600 text-lg">No categories available</p>
+                <p className="text-gray-500 text-sm mt-2">Check back soon for fresh product categories from local vendors</p>
+              </div>
+            </div>
           ) : (
             <div className="text-center py-12">
               <div className="bg-gradient-to-r from-gray-50 to-orange-50 rounded-lg p-8">

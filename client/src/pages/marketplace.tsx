@@ -35,7 +35,7 @@ export default function Marketplace() {
     enabled: hasSearchParams, // Only fetch when searching
   });
 
-  // Also fetch all products for the general marketplace view
+  // Always fetch all products for the general marketplace view when no search params
   const { data: allProducts, isLoading: allProductsLoading } = useQuery({
     queryKey: ["/api/products"],
     enabled: !hasSearchParams, // Only fetch when not searching
@@ -106,7 +106,7 @@ export default function Marketplace() {
                 <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
                 <p className="text-gray-600 mt-4">{hasSearchParams ? 'Searching products...' : 'Loading products...'}</p>
               </div>
-            ) : Array.isArray(searchResults) && searchResults.length > 0 ? (
+            ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {(searchResults || []).map((product: any) => (
                   <Card key={product.id} className="hover:shadow-lg transition-shadow">
@@ -162,13 +162,13 @@ export default function Marketplace() {
                 <p className="text-gray-600 text-lg">
                   {hasSearchParams 
                     ? 'No products found matching your criteria.' 
-                    : 'Browse all available products from local vendors'
+                    : 'No products available at this time. Check back soon for fresh products from local vendors!'
                   }
                 </p>
                 <p className="text-gray-500 text-sm mt-2">
                   {hasSearchParams 
                     ? 'Try adjusting your search terms, location, or category selection.' 
-                    : 'Explore fresh fruits, vegetables, and specialty produce from local growers.'
+                    : 'Browse available categories and vendors while we add more fresh produce.'
                   }
                 </p>
               </div>
