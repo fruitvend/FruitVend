@@ -298,6 +298,7 @@ export class DatabaseStorage implements IStorage {
 
   async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<any[]> {
     const { query, location, radius = 25, categoryId } = params;
+    console.log('SearchProducts called with params:', params);
     
     let baseQuery = db
       .select({
@@ -320,6 +321,7 @@ export class DatabaseStorage implements IStorage {
     
     // Add category filter condition
     if (categoryId) {
+      console.log('Adding category filter for categoryId:', categoryId);
       conditions.push(sql`${products.categoryId} = ${categoryId}`);
     }
     
@@ -338,11 +340,15 @@ export class DatabaseStorage implements IStorage {
         : conditions.reduce((acc, condition, index) => 
             index === 1 ? sql`${acc} AND ${condition}` : sql`${acc} AND ${condition}`);
       
-      return await baseQuery.where(whereCondition).limit(50);
+      const results = await baseQuery.where(whereCondition).limit(50);
+      console.log('SearchProducts returning filtered results, count:', results.length);
+      return results;
     }
     
     // If no specific filters, return all products with joined data
-    return await baseQuery.limit(50);
+    const results = await baseQuery.limit(50);
+    console.log('SearchProducts returning all results, count:', results.length);
+    return results;
   }
 
   // Team operations

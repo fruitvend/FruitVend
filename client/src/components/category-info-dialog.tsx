@@ -166,9 +166,12 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
             <Button 
               className="flex-1" 
               onClick={() => {
+                console.log('Shop button clicked, categoryId:', categoryId, 'categoryName:', categoryName);
                 onClose();
-                // Navigate to marketplace with category filter using the category ID from the dialog
-                setLocation(`/marketplace?categoryId=${categoryId || categoryName}`);
+                // Navigate to marketplace with category filter - use categoryId if available, otherwise categoryName
+                const filterValue = categoryId || categoryName;
+                console.log('Navigating to marketplace with filter:', filterValue);
+                setLocation(`/marketplace?categoryId=${encodeURIComponent(filterValue)}`);
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
