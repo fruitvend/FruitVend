@@ -82,18 +82,13 @@ const categoryData: { [key: string]: {
 };
 
 export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, onClose }: CategoryInfoDialogProps) {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
   const categoryInfo = categoryData[categoryName] || {
     description: categoryDescription || `Explore our selection of ${categoryName.toLowerCase()} from local vendors.`,
     examples: [`Fresh ${categoryName.toLowerCase()}`, "Locally sourced", "Seasonal varieties"],
     benefits: ["Fresh produce", "Local sourcing", "Quality guaranteed", "Farm to table"],
     icon: "🌱"
   };
-
-  // Get current search parameters from URL to preserve them
-  const currentParams = new URLSearchParams(location.split('?')[1] || '');
-  const currentLocationParam = currentParams.get('location');
-  const currentRadius = currentParams.get('radius');
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
@@ -171,28 +166,9 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
             <Button 
               className="flex-1" 
               onClick={() => {
-                console.log('Shop button clicked, categoryId:', categoryId);
-                console.log('Current location param:', currentLocationParam, 'radius:', currentRadius);
                 onClose();
-                // Navigate to marketplace with category filter while preserving existing search parameters
-                if (categoryId) {
-                  const params = new URLSearchParams();
-                  params.set('categoryId', categoryId);
-                  
-                  // Preserve existing location and radius parameters if they exist
-                  if (currentLocationParam) {
-                    params.set('location', currentLocationParam);
-                  }
-                  if (currentRadius) {
-                    params.set('radius', currentRadius);
-                  }
-                  
-                  const url = `/marketplace?${params.toString()}`;
-                  console.log('Navigating to:', url);
-                  setLocation(url);
-                } else {
-                  console.error('No categoryId provided to CategoryInfoDialog');
-                }
+                // Navigate to marketplace with category filter using the category ID from the dialog
+                setLocation(`/marketplace?categoryId=${categoryId || categoryName}`);
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />

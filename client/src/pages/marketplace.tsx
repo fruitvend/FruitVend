@@ -184,11 +184,7 @@ export default function Marketplace() {
             {/* Show vendors when filtering by category */}
             {categoryId && hasSearchParams && (
               <div className="mb-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                  Vendors in this Category
-                  {location && ` near ${location}`}
-                  {radius && ` (within ${radius} miles)`}
-                </h2>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Vendors in this Category</h2>
                 {currentIsLoading ? (
                   <div className="text-center py-8">
                     <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-fresh-green"></div>
@@ -235,8 +231,6 @@ export default function Marketplace() {
               <>
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">
                   {categoryId ? 'Products in this Category' : 'Products'}
-                  {location && ` near ${location}`}
-                  {radius && ` (within ${radius} miles)`}
                 </h2>
                 {currentIsLoading ? (
                   <div className="text-center py-12">
