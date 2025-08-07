@@ -11,10 +11,12 @@ import LiveChat from "@/components/live-chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Store } from "lucide-react";
+import { Store, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 export default function Marketplace() {
   const [searchParams, setSearchParams] = useState<URLSearchParams | null>(null);
+  const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
 
   useEffect(() => {
     // Parse URL search parameters
@@ -43,6 +45,16 @@ export default function Marketplace() {
 
   const searchResults = hasSearchParams ? products : allProducts;
   const currentIsLoading = hasSearchParams ? isLoading : allProductsLoading;
+
+  const handleQuickSearch = () => {
+    if (!tempSearchQuery.trim()) return;
+    
+    const params = new URLSearchParams();
+    params.set('q', tempSearchQuery.trim());
+    window.history.pushState({}, '', `/marketplace?${params.toString()}`);
+    setSearchParams(new URLSearchParams(params));
+    setTempSearchQuery(''); // Clear the input after search
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -95,9 +107,42 @@ export default function Marketplace() {
                 </>
               )}
               {!hasSearchParams && (
-                <p className="text-gray-600 mb-4">
-                  Browse all available products from local vendors
-                </p>
+                <div className="mb-6">
+                  <div className="max-w-2xl">
+                    <div className="flex gap-3">
+                      <div className="flex-1 relative">
+                        <Input
+                          type="text"
+                          placeholder="Browse all available products from local vendors"
+                          value={tempSearchQuery}
+                          onChange={(e) => setTempSearchQuery(e.target.value)}
+                          onKeyPress={(e) => {
+                            if (e.key === 'Enter') {
+                              handleQuickSearch();
+                            }
+                          }}
+                          className="focus:ring-2 focus:ring-fresh-green focus:border-transparent pr-10"
+                        />
+                        {tempSearchQuery && (
+                          <button
+                            onClick={() => setTempSearchQuery('')}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                      <Button 
+                        onClick={handleQuickSearch}
+                        className="bg-fresh-green hover:bg-deep-green text-white px-6"
+                        disabled={!tempSearchQuery.trim()}
+                      >
+                        <Search className="h-4 w-4 mr-2" />
+                        Search
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
 
@@ -111,6 +156,7 @@ export default function Marketplace() {
                 {(searchResults || []).map((item: any) => {
                   // Handle both old flat structure and new nested structure
                   const product = item.products || item;
+                  return (
                   <Card key={product.id} className="hover:shadow-lg transition-shadow">
                     <CardContent className="p-4">
                       <div className="aspect-square bg-gray-100 rounded-lg mb-4 flex items-center justify-center">
@@ -157,6 +203,7 @@ export default function Marketplace() {
                       </div>
                     </CardContent>
                   </Card>
+                  );
                 })}
               </div>
             ) : (
