@@ -168,7 +168,11 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
               onClick={() => {
                 onClose();
                 // Navigate to marketplace with category filter using the category ID from the dialog
-                setLocation(`/marketplace?categoryId=${categoryId || categoryName}`);
+                if (categoryId) {
+                  setLocation(`/marketplace?categoryId=${categoryId}`);
+                } else {
+                  console.error('No categoryId provided to CategoryInfoDialog');
+                }
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
