@@ -52,7 +52,18 @@ export default function Marketplace() {
 
   // Fetch all products when no search parameters, or search results when we have parameters
   const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", { q: searchQuery, location, radius, categoryId }],
+    queryKey: ["/api/products", searchQuery, location, radius, categoryId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) params.set('q', searchQuery);
+      if (location) params.set('location', location);
+      if (radius) params.set('radius', radius);
+      if (categoryId) params.set('categoryId', categoryId);
+      
+      const response = await fetch(`/api/products?${params.toString()}`);
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
+    },
     enabled: hasSearchParams, // Only fetch when searching
   });
 
@@ -86,7 +97,7 @@ export default function Marketplace() {
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 {hasSearchParams 
-                  ? (categoryId ? 'Category Products' : 'Search Results')
+                  ? (categoryId ? 'Products & Vendors' : 'Search Results')
                   : 'All Products'
                 }
               </h1>
@@ -164,9 +175,57 @@ export default function Marketplace() {
               </div>
             </div>
 
+            {/* Show vendors when filtering by category */}
+            {categoryId && hasSearchParams && (
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Vendors in this Category</h2>
+                {currentIsLoading ? (
+                  <div className="text-center py-8">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-fresh-green"></div>
+                    <p className="text-gray-600 mt-2">Loading vendors...</p>
+                  </div>
+                ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    {Array.from(new Map(searchResults.map((item: any) => [item.vendors.id, item.vendors])).values()).map((vendor: any) => (
+                      <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex items-start space-x-4">
+                            <div className="flex-shrink-0">
+                              <div className="w-16 h-16 bg-fresh-green rounded-full flex items-center justify-center text-white text-xl font-bold">
+                                {vendor.businessName.charAt(0).toUpperCase()}
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-lg font-semibold text-gray-900 truncate">{vendor.businessName}</h3>
+                              <p className="text-sm text-gray-600 mt-1 line-clamp-2">{vendor.description}</p>
+                              <div className="flex items-center text-sm text-gray-500 mt-2">
+                                <Store className="h-4 w-4 mr-1" />
+                                <span>{vendor.address}</span>
+                              </div>
+                              <div className="flex flex-wrap gap-2 mt-3">
+                                {vendor.deliveryAvailable && (
+                                  <Badge variant="outline" className="text-xs">Delivery</Badge>
+                                )}
+                                {vendor.pickupAvailable && (
+                                  <Badge variant="outline" className="text-xs">Pickup</Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            )}
+
             {/* Show search results when user performs a search */}
             {hasSearchParams && (
               <>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  {categoryId ? 'Products in this Category' : 'Products'}
+                </h2>
                 {currentIsLoading ? (
                   <div className="text-center py-12">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
