@@ -37,7 +37,7 @@ import {
   type InsertFeeStructure,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, sql, like, or } from "drizzle-orm";
+import { eq, and, desc, sql, like, or, isNotNull } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -198,21 +198,43 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCategoriesWithProductCount(): Promise<(Category & { productCount: number })[]> {
-    const result = await db
-      .select({
-        id: categories.id,
-        name: categories.name,
-        description: categories.description,
-        icon: categories.icon,
-        color: categories.color,
-        createdAt: categories.createdAt,
-        productCount: sql<number>`CAST(COALESCE(COUNT(${products.id}), 0) AS INTEGER)`
-      })
-      .from(categories)
-      .leftJoin(products, eq(categories.id, products.categoryId))
-      .groupBy(categories.id, categories.name, categories.description, categories.icon, categories.color, categories.createdAt);
-    
-    return result;
+    try {
+      // Get all categories first
+      const allCategories = await db.select().from(categories);
+      console.log(`Found ${allCategories.length} categories`);
+      
+      // Get product counts for each category
+      const productCountResults = await db
+        .select({
+          categoryId: products.categoryId,
+          count: sql<number>`CAST(COUNT(*) AS INTEGER)`
+        })
+        .from(products)
+        .where(isNotNull(products.categoryId))
+        .groupBy(products.categoryId);
+      
+      console.log(`Found ${productCountResults.length} categories with products`);
+      
+      // Create a map for quick lookup
+      const countMap = new Map<string, number>();
+      productCountResults.forEach(result => {
+        if (result.categoryId) {
+          countMap.set(result.categoryId, result.count);
+        }
+      });
+      
+      // Combine categories with their product counts
+      const result = allCategories.map(category => ({
+        ...category,
+        productCount: countMap.get(category.id) || 0
+      }));
+      
+      console.log(`Returning ${result.length} categories with counts`);
+      return result;
+    } catch (error) {
+      console.error("Error in getCategoriesWithProductCount:", error);
+      throw error;
+    }
   }
 
   // Product operations

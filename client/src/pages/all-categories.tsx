@@ -52,7 +52,7 @@ export default function AllCategories() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["/api/categories"],
+    queryKey: ["/api/categories?withCount=true"],
   });
 
   const filteredCategories = Array.isArray(categories) ? categories.filter((category: any) =>
@@ -158,7 +158,7 @@ export default function AllCategories() {
                           {category.name}
                         </h3>
                         <p className="text-xs text-fresh-green font-medium mb-2">
-                          {category.vendorCount || 0} vendors
+                          {category.productCount || 0} products
                         </p>
                         {category.description && (
                           <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
