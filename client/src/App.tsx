@@ -22,6 +22,7 @@ import AllCategories from "@/pages/all-categories";
 import AuthHelp from "@/pages/auth-help";
 import AuthTest from "@/pages/auth-test";
 import LoginTest from "@/pages/login-test";
+import FeaturedProducts from "@/pages/featured-products";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,6 +33,7 @@ function Router() {
         <>
           <Route path="/" component={Landing} />
           <Route path="/marketplace" component={Marketplace} />
+          <Route path="/featured-products" component={FeaturedProducts} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />
           <Route path="/auth-help" component={AuthHelp} />
@@ -52,6 +54,7 @@ function Router() {
           <Route path="/seller-resources" component={SellerResources} />
           <Route path="/add-product" component={AddProduct} />
           <Route path="/edit-product/:id" component={EditProduct} />
+          <Route path="/featured-products" component={FeaturedProducts} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />
           <Route path="/marketplace" component={Marketplace} />

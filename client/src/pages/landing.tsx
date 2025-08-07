@@ -270,7 +270,7 @@ export default function Landing() {
                 </div>
                 <div className="text-center mt-8">
                   <Button
-                    onClick={() => window.location.href = '/marketplace'}
+                    onClick={() => window.location.href = '/featured-products'}
                     className="bg-white/80 text-fresh-green hover:bg-white border border-fresh-green/20"
                   >
                     View All Products
