@@ -183,6 +183,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get vendor dashboard statistics
+  app.get('/api/vendors/:vendorId/stats', isAuthenticated, async (req, res) => {
+    try {
+      const vendorId = req.params.vendorId;
+      const userId = (req as any).user.claims.sub;
+      
+      // Verify vendor ownership
+      const vendor = await storage.getVendorByUserId(userId);
+      if (!vendor || vendor.id !== vendorId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getVendorStatistics(vendorId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching vendor stats:", error);
+      res.status(500).json({ message: "Failed to fetch vendor statistics" });
+    }
+  });
+
   // Get products by vendor
   app.get('/api/products/vendor/:vendorId', async (req, res) => {
     try {
@@ -266,6 +286,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating product:", error);
       res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
+  // Update product
+  app.patch('/api/products/:id', isAuthenticated, requireVendor, async (req, res) => {
+    try {
+      const productId = req.params.id;
+      const userId = (req as any).user.claims.sub;
+      
+      // Check if product exists and belongs to the vendor
+      const existingProduct = await storage.getProduct(productId);
+      if (!existingProduct) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      // Get vendor by user ID to verify ownership
+      const vendor = await storage.getVendorByUserId(userId);
+      if (!vendor || existingProduct.vendorId !== vendor.id) {
+        return res.status(403).json({ message: "You can only edit your own products" });
+      }
+      
+      // Transform form data to match schema expectations
+      const transformedData = {
+        ...req.body,
+        price: typeof req.body.price === 'number' ? req.body.price.toString() : req.body.price,
+        stockQuantity: typeof req.body.stockQuantity === 'string' ? parseInt(req.body.stockQuantity) : req.body.stockQuantity,
+        availableFrom: req.body.availableFrom && req.body.availableFrom !== '' ? new Date(req.body.availableFrom) : null,
+        availableUntil: req.body.availableUntil && req.body.availableUntil !== '' ? new Date(req.body.availableUntil) : null,
+      };
+      
+      const updatedProduct = await storage.updateProduct(productId, transformedData);
+      res.json(updatedProduct);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      res.status(500).json({ message: "Failed to update product" });
+    }
+  });
+
+  // Delete product
+  app.delete('/api/products/:id', isAuthenticated, requireVendor, async (req, res) => {
+    try {
+      const productId = req.params.id;
+      const userId = (req as any).user.claims.sub;
+      
+      // Check if product exists and belongs to the vendor
+      const existingProduct = await storage.getProduct(productId);
+      if (!existingProduct) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      // Get vendor by user ID to verify ownership
+      const vendor = await storage.getVendorByUserId(userId);
+      if (!vendor || existingProduct.vendorId !== vendor.id) {
+        return res.status(403).json({ message: "You can only delete your own products" });
+      }
+      
+      await storage.deleteProduct(productId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Get single product by ID
+  app.get('/api/products/:id', async (req, res) => {
+    try {
+      const productId = req.params.id;
+      const product = await storage.getProduct(productId);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      console.error("Error fetching product:", error);
+      res.status(500).json({ message: "Failed to fetch product" });
     }
   });
 

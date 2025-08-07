@@ -63,7 +63,9 @@ export interface IStorage {
   getProductsByCategory(categoryId: string): Promise<Product[]>;
   getFeaturedProducts(): Promise<Product[]>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
   searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<Product[]>;
+  getVendorStatistics(vendorId: string): Promise<{ totalOrders: number; revenue: number; totalProducts: number; rating: number }>;
   
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
@@ -228,6 +230,29 @@ export class DatabaseStorage implements IStorage {
       .where(eq(products.id, id))
       .returning();
     return updatedProduct;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  }
+
+  async getVendorStatistics(vendorId: string): Promise<{ totalOrders: number; revenue: number; totalProducts: number; rating: number }> {
+    // Get total products for this vendor
+    const vendorProducts = await db.select().from(products).where(eq(products.vendorId, vendorId));
+    const totalProducts = vendorProducts.length;
+
+    // For now, we'll return placeholder values for orders and revenue since order system isn't fully implemented
+    // In a real implementation, you'd query orders table and calculate real statistics
+    const totalOrders = 0;
+    const revenue = 0;
+    const rating = 4.5; // Default rating
+
+    return {
+      totalOrders,
+      revenue,
+      totalProducts,
+      rating
+    };
   }
 
   async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<any[]> {

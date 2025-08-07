@@ -27,6 +27,12 @@ export default function VendorDashboard() {
     enabled: !!userVendor?.id,
   });
 
+  // Get vendor statistics
+  const { data: vendorStats } = useQuery({
+    queryKey: ["/api/vendors", userVendor?.id, "stats"],
+    enabled: !!userVendor?.id,
+  });
+
   // Handle unauthorized errors at page level
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -102,7 +108,7 @@ export default function VendorDashboard() {
                     <ShoppingCart className="h-6 w-6 text-fresh-green" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">0</p>
+                    <p className="text-2xl font-bold text-gray-900">{vendorStats?.totalOrders ?? 0}</p>
                     <p className="text-sm text-gray-600">Total Orders</p>
                   </div>
                 </div>
@@ -116,7 +122,7 @@ export default function VendorDashboard() {
                     <DollarSign className="h-6 w-6 text-fruit-yellow" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">$0</p>
+                    <p className="text-2xl font-bold text-gray-900">${vendorStats?.revenue ?? 0}</p>
                     <p className="text-sm text-gray-600">Revenue</p>
                   </div>
                 </div>
@@ -130,7 +136,7 @@ export default function VendorDashboard() {
                     <Package className="h-6 w-6 text-fruit-orange" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">{vendorProducts.length}</p>
+                    <p className="text-2xl font-bold text-gray-900">{vendorStats?.totalProducts ?? vendorProducts.length}</p>
                     <p className="text-sm text-gray-600">Products</p>
                   </div>
                 </div>
@@ -144,7 +150,7 @@ export default function VendorDashboard() {
                     <Star className="h-6 w-6 text-fruit-purple" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">-</p>
+                    <p className="text-2xl font-bold text-gray-900">{vendorStats?.rating ?? '-'}</p>
                     <p className="text-sm text-gray-600">Rating</p>
                   </div>
                 </div>
