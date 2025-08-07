@@ -128,6 +128,127 @@ export default function Landing() {
             <br />
             Support your community while enjoying the best seasonal produce.
           </p>
+          {/* Fresh Picks This Week Section */}
+          <div className="mb-16">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl font-bold text-gray-800 mb-4">
+                Fresh Picks This Week
+              </h2>
+              <p className="text-lg text-gray-700 mb-4">
+                Handpicked seasonal fruits from trusted local vendors
+              </p>
+              <p className="text-md text-gray-600">
+                Sign in to start ordering and support your community
+              </p>
+            </div>
+            
+            {products && Array.isArray(products) && products.length > 0 ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {products.slice(0, 6).map((product: any) => (
+                    <Card
+                      key={product.id}
+                      className="bg-white/25 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/30 transition-all duration-300 overflow-hidden group cursor-pointer"
+                      onClick={handleLogin}
+                    >
+                      <div className="relative overflow-hidden">
+                        <div className="w-full h-48 bg-gradient-to-br from-gray-100/50 to-gray-200/50 flex items-center justify-center">
+                          {product.imageUrl ? (
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="text-center">
+                              <Apple className="h-12 w-12 text-gray-500 mx-auto mb-2" />
+                              <p className="text-sm text-gray-600">{product.name}</p>
+                            </div>
+                          )}
+                        </div>
+                        <div className="absolute top-2 left-2">
+                          {product.isOrganic && (
+                            <Badge className="bg-fresh-green text-white">
+                              Organic
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="absolute top-2 right-2 p-2 bg-white/80 rounded-full">
+                          <Heart className="h-4 w-4 text-gray-600" />
+                        </div>
+                      </div>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-semibold text-gray-900 text-sm">
+                            {product.name}
+                          </h3>
+                          <span className="text-lg font-bold text-fresh-green">
+                            ${product.price}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-2">
+                          per {product.unit}
+                        </p>
+                        <p className="text-sm text-gray-500 mb-3">
+                          {product.vendor?.businessName || "Local vendor"} • Available now
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center text-sm text-gray-500">
+                            {product.vendor?.deliveryAvailable ? (
+                              <>
+                                <Truck className="h-3 w-3 mr-1" />
+                                <span>Delivery</span>
+                              </>
+                            ) : (
+                              <>
+                                <Store className="h-3 w-3 mr-1" />
+                                <span>Pickup only</span>
+                              </>
+                            )}
+                          </div>
+                          <Button
+                            size="sm"
+                            className="bg-fresh-green hover:bg-deep-green text-white"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleLogin();
+                            }}
+                          >
+                            Sign In to Order
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                <div className="text-center mt-8">
+                  <Button
+                    onClick={handleLogin}
+                    className="bg-white/80 text-fresh-green hover:bg-white border border-fresh-green/20"
+                  >
+                    View All Products
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-12">
+                <Apple className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                  Fresh products coming soon
+                </h3>
+                <p className="text-gray-600 mb-6">
+                  Local vendors are preparing their seasonal offerings
+                </p>
+                <Button 
+                  onClick={handleLogin}
+                  className="bg-white text-fresh-green hover:bg-gray-100"
+                >
+                  Sign In to Explore
+                </Button>
+              </div>
+            )}
+          </div>
+
           <Button 
             onClick={handleLogin}
             size="lg"
@@ -138,8 +259,8 @@ export default function Landing() {
         </div>
 
         {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300 cursor-pointer" onClick={handleLogin}>
             <CardHeader>
               <MapPin className="h-12 w-12 text-fruit-yellow mb-4" />
               <CardTitle className="text-gray-800 font-semibold text-lg">Find Local Vendors</CardTitle>
@@ -151,7 +272,7 @@ export default function Landing() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300 cursor-pointer" onClick={handleLogin}>
             <CardHeader>
               <ShoppingCart className="h-12 w-12 text-fruit-orange mb-4" />
               <CardTitle className="text-gray-800 font-semibold text-lg">Easy Ordering</CardTitle>
@@ -163,7 +284,7 @@ export default function Landing() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300 cursor-pointer" onClick={handleLogin}>
             <CardHeader>
               <Users className="h-12 w-12 text-fruit-purple mb-4" />
               <CardTitle className="text-gray-800 font-semibold text-lg">Team Collaboration</CardTitle>
@@ -175,7 +296,7 @@ export default function Landing() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300">
+          <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300 cursor-pointer" onClick={handleLogin}>
             <CardHeader>
               <Apple className="h-12 w-12 text-fruit-red mb-4" />
               <CardTitle className="text-gray-800 font-semibold text-lg">Fresh Quality</CardTitle>
@@ -186,113 +307,6 @@ export default function Landing() {
               </p>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Fresh Picks This Week Section */}
-        <div className="mt-16">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-800 mb-4">
-              Fresh Picks This Week
-            </h2>
-            <p className="text-lg text-gray-700 mb-4">
-              Handpicked seasonal fruits from trusted local vendors
-            </p>
-            <p className="text-md text-gray-600">
-              Sign in to start ordering and support your community
-            </p>
-          </div>
-          
-          {products && Array.isArray(products) && products.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.slice(0, 6).map((product: any) => (
-                <Card
-                  key={product.id}
-                  className="bg-white/25 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/30 transition-all duration-300 overflow-hidden group"
-                >
-                  <div className="relative overflow-hidden">
-                    <div className="w-full h-48 bg-gradient-to-br from-gray-100/50 to-gray-200/50 flex items-center justify-center">
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="text-center">
-                          <Apple className="h-12 w-12 text-gray-500 mx-auto mb-2" />
-                          <p className="text-sm text-gray-600">{product.name}</p>
-                        </div>
-                      )}
-                    </div>
-                    <div className="absolute top-2 left-2">
-                      {product.isOrganic && (
-                        <Badge className="bg-fresh-green text-white">
-                          Organic
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="absolute top-2 right-2 p-2 bg-white/80 rounded-full">
-                      <Heart className="h-4 w-4 text-gray-600" />
-                    </div>
-                  </div>
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-semibold text-gray-900 text-sm">
-                        {product.name}
-                      </h3>
-                      <span className="text-lg font-bold text-fresh-green">
-                        ${product.price}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-600 mb-2">
-                      per {product.unit}
-                    </p>
-                    <p className="text-sm text-gray-500 mb-3">
-                      {product.vendor?.businessName || "Local vendor"} • Available now
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center text-sm text-gray-500">
-                        {product.vendor?.deliveryAvailable ? (
-                          <>
-                            <Truck className="h-3 w-3 mr-1" />
-                            <span>Delivery</span>
-                          </>
-                        ) : (
-                          <>
-                            <Store className="h-3 w-3 mr-1" />
-                            <span>Pickup only</span>
-                          </>
-                        )}
-                      </div>
-                      <Button
-                        size="sm"
-                        className="bg-fresh-green hover:bg-deep-green text-white"
-                        onClick={handleLogin}
-                      >
-                        Sign In to Order
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-12">
-              <Apple className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                Fresh products coming soon
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Local vendors are preparing their seasonal offerings
-              </p>
-              <Button 
-                onClick={handleLogin}
-                className="bg-white text-fresh-green hover:bg-gray-100"
-              >
-                Sign In to Explore
-              </Button>
-            </div>
-          )}
         </div>
 
         {/* Call to Action */}
