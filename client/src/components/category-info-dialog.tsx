@@ -8,6 +8,7 @@ interface CategoryInfoDialogProps {
   categoryName: string;
   categoryDescription?: string;
   productCount: number;
+  categoryId?: string;
   onClose: () => void;
 }
 
@@ -79,7 +80,7 @@ const categoryData: { [key: string]: {
   }
 };
 
-export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, onClose }: CategoryInfoDialogProps) {
+export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, onClose }: CategoryInfoDialogProps) {
   const categoryInfo = categoryData[categoryName] || {
     description: categoryDescription || `Explore our selection of ${categoryName.toLowerCase()} from local vendors.`,
     examples: [`Fresh ${categoryName.toLowerCase()}`, "Locally sourced", "Seasonal varieties"],
@@ -164,8 +165,8 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
               className="flex-1" 
               onClick={() => {
                 onClose();
-                // Navigate to marketplace with category filter
-                window.location.href = `/marketplace?categoryId=${categoryName}`;
+                // Navigate to marketplace with category filter using the category ID from the dialog
+                window.location.href = `/marketplace?categoryId=${categoryId || categoryName}`;
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />

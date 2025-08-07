@@ -119,44 +119,43 @@ export default function Marketplace() {
                   </Button>
                 </>
               )}
-              {!hasSearchParams && (
-                <div className="mb-6">
-                  <div className="max-w-2xl">
-                    <div className="flex gap-3">
-                      <div className="flex-1 relative">
-                        <Input
-                          type="text"
-                          placeholder="Browse all available products from local vendors"
-                          value={tempSearchQuery}
-                          onChange={(e) => setTempSearchQuery(e.target.value)}
-                          onKeyPress={(e) => {
-                            if (e.key === 'Enter') {
-                              handleQuickSearch();
-                            }
-                          }}
-                          className="focus:ring-2 focus:ring-fresh-green focus:border-transparent pr-10"
-                        />
-                        {tempSearchQuery && (
-                          <button
-                            onClick={() => setTempSearchQuery('')}
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                      <Button 
-                        onClick={handleQuickSearch}
-                        className="bg-fresh-green hover:bg-deep-green text-white px-6"
-                        disabled={!tempSearchQuery.trim()}
-                      >
-                        <Search className="h-4 w-4 mr-2" />
-                        Search
-                      </Button>
+              {/* Always show search input */}
+              <div className="mb-6">
+                <div className="max-w-2xl">
+                  <div className="flex gap-3">
+                    <div className="flex-1 relative">
+                      <Input
+                        type="text"
+                        placeholder={hasSearchParams ? "Search for products..." : "Browse all available products from local vendors"}
+                        value={tempSearchQuery}
+                        onChange={(e) => setTempSearchQuery(e.target.value)}
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter') {
+                            handleQuickSearch();
+                          }
+                        }}
+                        className="focus:ring-2 focus:ring-fresh-green focus:border-transparent pr-10"
+                      />
+                      {tempSearchQuery && (
+                        <button
+                          onClick={() => setTempSearchQuery('')}
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          ×
+                        </button>
+                      )}
                     </div>
+                    <Button 
+                      onClick={handleQuickSearch}
+                      className="bg-fresh-green hover:bg-deep-green text-white px-6"
+                      disabled={!tempSearchQuery.trim()}
+                    >
+                      <Search className="h-4 w-4 mr-2" />
+                      Search
+                    </Button>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Show search results when user performs a search */}
