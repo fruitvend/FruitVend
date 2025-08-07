@@ -4,15 +4,52 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Apple, Users, MapPin, ShoppingCart, AlertCircle, Heart, Truck, Store } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Fetch featured products for preview (publicly accessible)
-  const { data: products } = useQuery({
-    queryKey: ["/api/products", { featured: "true" }],
+  const { data: products, isLoading: productsLoading } = useQuery({
+    queryKey: ["/api/products"],
     retry: false, // Don't retry if unauthorized
+  });
+
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
+      return apiRequest(`/api/cart`, {
+        method: 'POST',
+        body: JSON.stringify({ productId, quantity })
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Added to Cart",
+        description: "Product has been added to your cart successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+    },
+    onError: (error: any) => {
+      if (error.message?.includes('401')) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to add items to your cart.",
+          variant: "destructive",
+        });
+        handleLogin();
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add product to cart",
+        variant: "destructive",
+      });
+    },
   });
   
   useEffect(() => {
@@ -138,18 +175,22 @@ export default function Landing() {
                 Handpicked seasonal fruits from trusted local vendors
               </p>
               <p className="text-md text-gray-600">
-                Sign in to start ordering and support your community
+                Fresh produce available for immediate ordering
               </p>
             </div>
             
-            {products && Array.isArray(products) && products.length > 0 ? (
+            {productsLoading ? (
+              <div className="text-center py-12">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
+                <p className="text-gray-600 mt-4">Loading featured products...</p>
+              </div>
+            ) : products && Array.isArray(products) && products.length > 0 ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {products.slice(0, 6).map((product: any) => (
                     <Card
                       key={product.id}
-                      className="bg-white/25 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/30 transition-all duration-300 overflow-hidden group cursor-pointer"
-                      onClick={handleLogin}
+                      className="bg-white/25 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/30 transition-all duration-300 overflow-hidden group"
                     >
                       <div className="relative overflow-hidden">
                         <div className="w-full h-48 bg-gradient-to-br from-gray-100/50 to-gray-200/50 flex items-center justify-center">
@@ -209,12 +250,14 @@ export default function Landing() {
                           <Button
                             size="sm"
                             className="bg-fresh-green hover:bg-deep-green text-white"
+                            disabled={addToCartMutation.isPending}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleLogin();
+                              addToCartMutation.mutate({ productId: product.id });
                             }}
                           >
-                            Sign In to Order
+                            <ShoppingCart className="h-3 w-3 mr-1" />
+                            {addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}
                           </Button>
                         </div>
                       </CardContent>
@@ -223,7 +266,7 @@ export default function Landing() {
                 </div>
                 <div className="text-center mt-8">
                   <Button
-                    onClick={handleLogin}
+                    onClick={() => window.location.href = '/marketplace'}
                     className="bg-white/80 text-fresh-green hover:bg-white border border-fresh-green/20"
                   >
                     View All Products
