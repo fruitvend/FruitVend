@@ -11,11 +11,16 @@ import LiveChat from "@/components/live-chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Store, Search } from "lucide-react";
+import { Store, Search, ShoppingCart, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Marketplace() {
   const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Get URL parameters directly from current URL on each render
   const urlParams = new URLSearchParams(window.location.search);
@@ -73,6 +78,38 @@ export default function Marketplace() {
     window.location.href = `/marketplace?${params.toString()}`;
   };
 
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
+      return apiRequest(`/api/cart`, {
+        method: 'POST',
+        body: JSON.stringify({ productId, quantity })
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Added to Cart",
+        description: "Product has been added to your cart successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add product to cart",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddToCart = (productId: string) => {
+    addToCartMutation.mutate({ productId });
+  };
+
+  const handleVendorClick = (vendorId: string) => {
+    window.location.href = `/vendor/${vendorId}`;
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
@@ -115,8 +152,7 @@ export default function Marketplace() {
                   <Button 
                     variant="outline" 
                     onClick={() => {
-                      window.history.pushState({}, '', '/marketplace');
-                      setSearchParams(null);
+                      window.location.href = '/marketplace';
                     }}
                   >
                     Clear Search
@@ -174,7 +210,11 @@ export default function Marketplace() {
                 ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                     {Array.from(new Map(searchResults.map((item: any) => [item.vendors?.id || item.vendorId, item.vendors || item])).values()).map((vendor: any) => (
-                      <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
+                      <Card 
+                        key={vendor.id} 
+                        className="hover:shadow-lg transition-shadow cursor-pointer"
+                        onClick={() => handleVendorClick(vendor.id)}
+                      >
                         <CardContent className="p-6">
                           <div className="flex items-start space-x-4">
                             <div className="flex-shrink-0">
@@ -250,7 +290,7 @@ export default function Marketplace() {
                               <Badge variant="outline">{(item.categories || product.category).name}</Badge>
                             )}
                           </div>
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between mb-3">
                             <div className="text-xs text-gray-500">
                               {(item.vendors || product.vendor) && (
                                 <span className="flex items-center">
@@ -268,6 +308,18 @@ export default function Marketplace() {
                               )}
                             </div>
                           </div>
+                          {/* Add to Cart Button */}
+                          <Button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddToCart(product.id);
+                            }}
+                            disabled={addToCartMutation.isPending}
+                            className="w-full bg-fresh-green hover:bg-deep-green text-white"
+                          >
+                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            {addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}
+                          </Button>
                         </CardContent>
                       </Card>
                       );
