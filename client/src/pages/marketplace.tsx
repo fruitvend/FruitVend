@@ -60,9 +60,14 @@ export default function Marketplace() {
       if (radius) params.set('radius', radius);
       if (categoryId) params.set('categoryId', categoryId);
       
-      const response = await fetch(`/api/products?${params.toString()}`);
+      const url = `/api/products?${params.toString()}`;
+      console.log('Frontend making request to:', url);
+      
+      const response = await fetch(url);
       if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
-      return response.json();
+      const data = await response.json();
+      console.log('Frontend received data:', data);
+      return data;
     },
     enabled: hasSearchParams, // Only fetch when searching
   });
@@ -186,7 +191,7 @@ export default function Marketplace() {
                   </div>
                 ) : searchResults && Array.isArray(searchResults) && searchResults.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    {Array.from(new Map(searchResults.map((item: any) => [item.vendors.id, item.vendors])).values()).map((vendor: any) => (
+                    {Array.from(new Map(searchResults.map((item: any) => [item.vendors?.id || item.vendorId, item.vendors || item])).values()).map((vendor: any) => (
                       <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
                         <CardContent className="p-6">
                           <div className="flex items-start space-x-4">
