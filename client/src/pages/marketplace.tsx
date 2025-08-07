@@ -15,45 +15,21 @@ import { Store, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 export default function Marketplace() {
-  const [searchParams, setSearchParams] = useState<URLSearchParams | null>(null);
   const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
-
+  
+  // Get URL parameters directly from current URL on each render
+  const urlParams = new URLSearchParams(window.location.search);
+  const searchQuery = urlParams.get('q') || '';
+  const location = urlParams.get('location') || '';
+  const radius = urlParams.get('radius') || '';
+  const categoryId = urlParams.get('categoryId') || '';
+  
+  // Update search input when URL query changes
   useEffect(() => {
-    // Parse URL search parameters on mount and URL changes
-    const handleLocationChange = () => {
-      const params = new URLSearchParams(window.location.search);
-      console.log('Marketplace URL changed, new params:', Object.fromEntries(params.entries()));
-      setSearchParams(params);
-      
-      // Update search input with current query when URL changes
-      const currentQuery = params.get('q') || '';
-      if (currentQuery && currentQuery !== tempSearchQuery) {
-        setTempSearchQuery(currentQuery);
-      }
-    };
-    
-    // Initial load
-    handleLocationChange();
-    
-    // Listen for browser navigation events
-    window.addEventListener('popstate', handleLocationChange);
-    
-    // Also listen for URL hash changes and page focus (for navigation detection)
-    window.addEventListener('hashchange', handleLocationChange);
-    window.addEventListener('focus', handleLocationChange);
-    
-    // Clean up listeners
-    return () => {
-      window.removeEventListener('popstate', handleLocationChange);
-      window.removeEventListener('hashchange', handleLocationChange);
-      window.removeEventListener('focus', handleLocationChange);
-    };
-  }, []); // Remove dependencies to prevent infinite loop
-
-  const searchQuery = searchParams?.get('q') || '';
-  const location = searchParams?.get('location') || '';
-  const radius = searchParams?.get('radius') || '';
-  const categoryId = searchParams?.get('categoryId') || '';
+    if (searchQuery && searchQuery !== tempSearchQuery) {
+      setTempSearchQuery(searchQuery);
+    }
+  }, [searchQuery]);
 
   const hasSearchParams = !!(searchQuery || location || categoryId);
 
@@ -94,9 +70,7 @@ export default function Marketplace() {
     
     const params = new URLSearchParams();
     params.set('q', tempSearchQuery.trim());
-    window.history.pushState({}, '', `/marketplace?${params.toString()}`);
-    setSearchParams(new URLSearchParams(params));
-    // Don't clear the input - keep it for easy re-searching
+    window.location.href = `/marketplace?${params.toString()}`;
   };
 
   return (
