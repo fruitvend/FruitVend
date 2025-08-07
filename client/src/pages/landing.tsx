@@ -22,10 +22,7 @@ export default function Landing() {
   // Add to cart mutation
   const addToCartMutation = useMutation({
     mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
-      return apiRequest(`/api/cart`, {
-        method: 'POST',
-        body: JSON.stringify({ productId, quantity })
-      });
+      return apiRequest('POST', '/api/cart', { productId, quantity });
     },
     onSuccess: () => {
       toast({
@@ -35,18 +32,21 @@ export default function Landing() {
       queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
     },
     onError: (error: any) => {
-      if (error.message?.includes('401')) {
+      console.log("Cart error:", error);
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
         toast({
-          title: "Sign in required",
-          description: "Please sign in to add items to your cart.",
-          variant: "destructive",
+          title: "Sign in to add to cart",
+          description: "Please sign in to start shopping and add items to your cart.",
         });
-        handleLogin();
+        // Auto-redirect to login after a brief delay
+        setTimeout(() => {
+          handleLogin();
+        }, 2000);
         return;
       }
       toast({
-        title: "Error",
-        description: error.message || "Failed to add product to cart",
+        title: "Unable to add to cart",
+        description: error.message || "Please try again or sign in to continue shopping.",
         variant: "destructive",
       });
     },
@@ -98,6 +98,10 @@ export default function Landing() {
       console.error("FruitVend: Error during login redirect:", error);
       setAuthError("Failed to start login process. Please try again.");
     }
+  };
+
+  const handleAddToCart = (productId: string) => {
+    addToCartMutation.mutate({ productId });
   };
 
   return (
@@ -253,7 +257,7 @@ export default function Landing() {
                             disabled={addToCartMutation.isPending}
                             onClick={(e) => {
                               e.stopPropagation();
-                              addToCartMutation.mutate({ productId: product.id });
+                              handleAddToCart(product.id);
                             }}
                           >
                             <ShoppingCart className="h-3 w-3 mr-1" />
