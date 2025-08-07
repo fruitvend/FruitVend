@@ -5,16 +5,27 @@ import { Apple, ArrowLeft, ShoppingCart, Heart, Truck, Store } from "lucide-reac
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { CartSidebar } from "@/components/cart-sidebar";
+import { useState } from "react";
 
 export default function FeaturedProducts() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Fetch all products (since we don't have featured filtering yet)
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
     retry: false,
   });
+
+  // Fetch cart items
+  const { data: cartItems = [] } = useQuery({
+    queryKey: ["/api/cart"],
+    retry: false,
+  });
+
+  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
@@ -71,7 +82,19 @@ export default function FeaturedProducts() {
               Back to Home
             </Button>
             <h1 className="text-2xl font-bold text-fresh-green">Fresh Picks This Week</h1>
-            <div className="w-24"></div> {/* Spacer for center alignment */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsCartOpen(true)}
+              className="relative text-fresh-green hover:bg-fresh-green/10"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {cartItemsCount > 0 && (
+                <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 bg-fruit-orange text-white text-xs">
+                  {cartItemsCount}
+                </Badge>
+              )}
+            </Button>
           </div>
         </div>
       </header>
@@ -203,6 +226,9 @@ export default function FeaturedProducts() {
             Back to Home
           </Button>
         </div>
+
+        {/* Cart Sidebar */}
+        <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
       </main>
     </div>
   );

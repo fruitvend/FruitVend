@@ -6,7 +6,7 @@ import FeaturedCategories from "@/components/featured-categories";
 import MapAndVendors from "@/components/map-vendors";
 import FeaturedProducts from "@/components/featured-products";
 import Footer from "@/components/footer";
-import CartSidebar from "@/components/cart-sidebar";
+import { CartSidebar } from "@/components/cart-sidebar";
 import LiveChat from "@/components/live-chat";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Marketplace() {
   const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -70,6 +71,26 @@ export default function Marketplace() {
   const searchResults = hasSearchParams ? products : allProducts;
   const currentIsLoading = hasSearchParams ? isLoading : allProductsLoading;
 
+  // Fetch cart items to show item count and handle welcome message
+  const { data: cartItems = [] } = useQuery({
+    queryKey: ["/api/cart"],
+    retry: false,
+  });
+
+  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+
+  // Show cart welcome message for logged-in users with items
+  useEffect(() => {
+    if (cartItemsCount > 0) {
+      setTimeout(() => {
+        toast({
+          title: "Welcome back!",
+          description: `You have ${cartItemsCount} item${cartItemsCount > 1 ? 's' : ''} in your cart. Click the cart icon to review or checkout.`,
+        });
+      }, 2000); // Show after 2 seconds to let page load
+    }
+  }, [cartItemsCount, toast]);
+
   const handleQuickSearch = () => {
     if (!tempSearchQuery.trim()) return;
     
@@ -81,10 +102,7 @@ export default function Marketplace() {
   // Add to cart mutation
   const addToCartMutation = useMutation({
     mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
-      return apiRequest(`/api/cart`, {
-        method: 'POST',
-        body: JSON.stringify({ productId, quantity })
-      });
+      return apiRequest('POST', '/api/cart', { productId, quantity });
     },
     onSuccess: () => {
       toast({
@@ -345,7 +363,7 @@ export default function Marketplace() {
       <FeaturedCategories />
       
       <Footer />
-      <CartSidebar />
+      <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
       <LiveChat recipientType="support" />
     </div>
   );

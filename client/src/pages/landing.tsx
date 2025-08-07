@@ -7,9 +7,11 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { CartSidebar } from "@/components/cart-sidebar";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -18,6 +20,14 @@ export default function Landing() {
     queryKey: ["/api/products"],
     retry: false, // Don't retry if unauthorized
   });
+
+  // Fetch cart items
+  const { data: cartItems = [] } = useQuery({
+    queryKey: ["/api/cart"],
+    retry: false,
+  });
+
+  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
@@ -114,12 +124,27 @@ export default function Landing() {
               <Apple className="h-8 w-8 text-fresh-green mr-2" />
               <span className="text-xl font-bold text-fresh-green">FruitVend</span>
             </div>
-            <Button 
-              onClick={handleLogin}
-              className="bg-white text-fresh-green hover:bg-gray-100"
-            >
-              Sign In
-            </Button>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsCartOpen(true)}
+                className="relative bg-white/80 text-fresh-green hover:bg-white"
+              >
+                <ShoppingCart className="h-5 w-5" />
+                {cartItemsCount > 0 && (
+                  <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 bg-fruit-orange text-white text-xs">
+                    {cartItemsCount}
+                  </Badge>
+                )}
+              </Button>
+              <Button 
+                onClick={handleLogin}
+                className="bg-white text-fresh-green hover:bg-gray-100"
+              >
+                Sign In
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -304,6 +329,9 @@ export default function Landing() {
             Get Started Today
           </Button>
         </div>
+
+        {/* Cart Sidebar */}
+        <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">

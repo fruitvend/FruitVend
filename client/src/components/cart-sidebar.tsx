@@ -1,40 +1,53 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
-import { useCart } from "@/hooks/useCart";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { X, Plus, Minus, Trash2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ShoppingCart, Plus, Minus, Trash2, Apple } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
+import { useToast } from "@/hooks/use-toast";
 
-export default function CartSidebar() {
+interface CartSidebarProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { isAuthenticated } = useAuth();
-  const { isOpen, toggleCart } = useCart();
 
+  // Fetch cart items
   const { data: cartItems = [], isLoading } = useQuery({
     queryKey: ["/api/cart"],
-    enabled: isAuthenticated,
+    retry: false,
   });
 
-  const updateCartMutation = useMutation({
-    mutationFn: async ({ itemId, quantity }: { itemId: string; quantity: number }) => {
-      await apiRequest("PATCH", `/api/cart/${itemId}`, { quantity });
+  // Update cart item quantity
+  const updateQuantityMutation = useMutation({
+    mutationFn: async ({ productId, quantity }: { productId: string; quantity: number }) => {
+      if (quantity === 0) {
+        return apiRequest('DELETE', `/api/cart/${productId}`);
+      }
+      return apiRequest('PUT', '/api/cart', { productId, quantity });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
+    onError: (error: any) => {
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
+          title: "Sign in required",
+          description: "Please sign in to manage your cart.",
         });
         setTimeout(() => {
           window.location.href = "/api/login";
-        }, 500);
+        }, 2000);
         return;
       }
       toast({
@@ -45,27 +58,27 @@ export default function CartSidebar() {
     },
   });
 
-  const removeFromCartMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      await apiRequest("DELETE", `/api/cart/${itemId}`);
+  // Remove item from cart
+  const removeItemMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      return apiRequest('DELETE', `/api/cart/${productId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
       toast({
-        title: "Removed from Cart",
-        description: "Item removed from your cart",
+        title: "Item removed",
+        description: "Product has been removed from your cart.",
       });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
+    onError: (error: any) => {
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
+          title: "Sign in required",
+          description: "Please sign in to manage your cart.",
         });
         setTimeout(() => {
           window.location.href = "/api/login";
-        }, 500);
+        }, 2000);
         return;
       }
       toast({
@@ -76,175 +89,166 @@ export default function CartSidebar() {
     },
   });
 
-  const handleQuantityChange = (itemId: string, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    updateCartMutation.mutate({ itemId, quantity: newQuantity });
+  const handleQuantityChange = (productId: string, newQuantity: number) => {
+    if (newQuantity < 0) return;
+    updateQuantityMutation.mutate({ productId, quantity: newQuantity });
   };
 
-  const handleRemoveItem = (itemId: string) => {
-    removeFromCartMutation.mutate(itemId);
+  const handleRemoveItem = (productId: string) => {
+    removeItemMutation.mutate(productId);
   };
 
   const handleCheckout = () => {
-    console.log("Proceed to checkout");
-    // TODO: Implement checkout flow
     toast({
-      title: "Checkout",
-      description: "Checkout functionality coming soon!",
+      title: "Authentication required",
+      description: "Please sign in to proceed with checkout.",
     });
+    setTimeout(() => {
+      window.location.href = "/api/login";
+    }, 2000);
   };
 
-  const calculateTotal = () => {
-    return cartItems.reduce((total: number, item: any) => {
-      const price = parseFloat(item.product?.price || 0);
-      return total + (price * item.quantity);
-    }, 0).toFixed(2);
-  };
+  const cartTotal = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => {
+    return sum + ((parseFloat(item.product?.price) || 0) * (item.quantity || 1));
+  }, 0) : 0;
 
-  if (!isOpen) return null;
+  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
 
   return (
-    <div className="fixed inset-0 overflow-hidden z-50">
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={toggleCart}></div>
-        <section className="absolute right-0 top-0 pl-10 max-w-full h-full flex">
-          <div className="w-screen max-w-md">
-            <div className="h-full flex flex-col bg-white shadow-xl overflow-y-scroll">
-              <div className="flex-1 py-6 overflow-y-auto px-4 sm:px-6">
-                <div className="flex items-start justify-between">
-                  <h2 className="text-lg font-medium text-gray-900">Shopping Cart</h2>
-                  <div className="ml-3 h-7 flex items-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={toggleCart}
-                      className="bg-white rounded-md text-gray-400 hover:text-gray-500"
-                    >
-                      <span className="sr-only">Close panel</span>
-                      <X className="h-6 w-6" />
-                    </Button>
-                  </div>
-                </div>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full sm:w-96 flex flex-col">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
+            <ShoppingCart className="h-5 w-5" />
+            Shopping Cart
+            {cartItemsCount > 0 && (
+              <Badge variant="secondary">{cartItemsCount} items</Badge>
+            )}
+          </SheetTitle>
+          <SheetDescription>
+            Review your items and proceed to checkout
+          </SheetDescription>
+        </SheetHeader>
 
-                <div className="mt-8">
-                  {isLoading ? (
-                    <div className="text-center py-8">
-                      <p className="text-gray-600">Loading cart...</p>
-                    </div>
-                  ) : cartItems.length === 0 ? (
-                    <div className="text-center py-8">
-                      <p className="text-gray-600">Your cart is empty</p>
-                      <Button
-                        onClick={toggleCart}
-                        className="mt-4 bg-fresh-green hover:bg-deep-green"
-                      >
-                        Continue Shopping
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flow-root">
-                      <ul className="-my-6 divide-y divide-gray-200">
-                        {cartItems.map((item: any) => (
-                          <li key={item.id} className="py-6 flex">
-                            <div className="flex-shrink-0 w-24 h-24 border border-gray-200 rounded-md overflow-hidden">
-                              <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                                <span className="text-xs text-gray-500">
-                                  {item.product?.name || "Product"}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="ml-4 flex-1 flex flex-col">
-                              <div>
-                                <div className="flex justify-between text-base font-medium text-gray-900">
-                                  <h3>{item.product?.name}</h3>
-                                  <p className="ml-4">
-                                    ${((parseFloat(item.product?.price || 0)) * item.quantity).toFixed(2)}
-                                  </p>
-                                </div>
-                                <p className="mt-1 text-sm text-gray-500">
-                                  ${item.product?.price} per {item.product?.unit}
-                                </p>
-                                <p className="mt-1 text-sm text-gray-500">
-                                  From {item.product?.vendor?.businessName || "Local vendor"}
-                                </p>
-                              </div>
-                              <div className="flex-1 flex items-end justify-between text-sm">
-                                <div className="flex items-center">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                                    disabled={item.quantity <= 1 || updateCartMutation.isPending}
-                                  >
-                                    <Minus className="h-3 w-3" />
-                                  </Button>
-                                  <span className="mx-3 text-gray-900">{item.quantity}</span>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                                    disabled={updateCartMutation.isPending}
-                                  >
-                                    <Plus className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                                <div className="flex">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleRemoveItem(item.id)}
-                                    disabled={removeFromCartMutation.isPending}
-                                    className="font-medium text-fresh-green hover:text-deep-green"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {cartItems.length > 0 && (
-                <div className="border-t border-gray-200 py-6 px-4 sm:px-6">
-                  <div className="flex justify-between text-base font-medium text-gray-900">
-                    <p>Subtotal</p>
-                    <p>${calculateTotal()}</p>
+        <div className="flex-1 overflow-auto py-4">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
+            </div>
+          ) : !Array.isArray(cartItems) || cartItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Apple className="h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Your cart is empty</h3>
+              <p className="text-gray-500 mb-4">Add some fresh products to get started</p>
+              <Button
+                onClick={() => onOpenChange(false)}
+                variant="outline"
+                className="text-fresh-green border-fresh-green hover:bg-fresh-green hover:text-white"
+              >
+                Continue Shopping
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {cartItems.map((item: any) => (
+                <div key={item.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                  <div className="w-12 h-12 bg-gray-200 rounded-md flex items-center justify-center">
+                    {item.product?.imageUrl ? (
+                      <img
+                        src={item.product.imageUrl}
+                        alt={item.product.name}
+                        className="w-full h-full object-cover rounded-md"
+                      />
+                    ) : (
+                      <Apple className="h-6 w-6 text-gray-500" />
+                    )}
                   </div>
-                  <p className="mt-0.5 text-sm text-gray-500">
-                    Shipping and taxes calculated at checkout.
-                  </p>
-                  <div className="mt-6">
-                    <Button
-                      onClick={handleCheckout}
-                      className="w-full bg-fresh-green hover:bg-deep-green text-white font-medium py-3 px-8"
-                    >
-                      Checkout
-                    </Button>
-                  </div>
-                  <div className="mt-6 flex justify-center text-center text-sm text-gray-500">
-                    <p>
-                      or{" "}
-                      <Button
-                        variant="ghost"
-                        onClick={toggleCart}
-                        className="text-fresh-green font-medium hover:text-deep-green p-0"
-                      >
-                        Continue Shopping
-                        <span aria-hidden="true"> &rarr;</span>
-                      </Button>
+                  
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-medium text-gray-900 truncate">
+                      {item.product?.name || 'Product'}
+                    </h4>
+                    <p className="text-sm text-gray-500">
+                      ${item.product?.price || 0} per {item.product?.unit || 'unit'}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      {item.product?.vendor?.businessName || 'Local vendor'}
                     </p>
                   </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleQuantityChange(item.productId, (item.quantity || 1) - 1)}
+                      disabled={updateQuantityMutation.isPending}
+                      className="h-7 w-7 p-0"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </Button>
+                    
+                    <span className="w-8 text-center text-sm font-medium">
+                      {item.quantity || 1}
+                    </span>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleQuantityChange(item.productId, (item.quantity || 1) + 1)}
+                      disabled={updateQuantityMutation.isPending}
+                      className="h-7 w-7 p-0"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleRemoveItem(item.productId)}
+                      disabled={removeItemMutation.isPending}
+                      className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
                 </div>
-              )}
+              ))}
+            </div>
+          )}
+        </div>
+
+        {Array.isArray(cartItems) && cartItems.length > 0 && (
+          <div className="border-t pt-4 space-y-4">
+            <div className="flex justify-between items-center">
+              <span className="text-lg font-medium">Total:</span>
+              <span className="text-xl font-bold text-fresh-green">
+                ${cartTotal.toFixed(2)}
+              </span>
+            </div>
+            
+            <Separator />
+            
+            <div className="space-y-2">
+              <Button
+                onClick={handleCheckout}
+                className="w-full bg-fresh-green hover:bg-deep-green text-white"
+                size="lg"
+              >
+                Proceed to Checkout
+              </Button>
+              
+              <Button
+                onClick={() => onOpenChange(false)}
+                variant="outline"
+                className="w-full"
+                size="lg"
+              >
+                Continue Shopping
+              </Button>
             </div>
           </div>
-        </section>
-      </div>
-    </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
