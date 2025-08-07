@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Package, MapPin, X } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 
 interface CategoryInfoDialogProps {
   categoryName: string;
@@ -81,6 +82,7 @@ const categoryData: { [key: string]: {
 };
 
 export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, onClose }: CategoryInfoDialogProps) {
+  const [, setLocation] = useLocation();
   const categoryInfo = categoryData[categoryName] || {
     description: categoryDescription || `Explore our selection of ${categoryName.toLowerCase()} from local vendors.`,
     examples: [`Fresh ${categoryName.toLowerCase()}`, "Locally sourced", "Seasonal varieties"],
@@ -166,7 +168,7 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
               onClick={() => {
                 onClose();
                 // Navigate to marketplace with category filter using the category ID from the dialog
-                window.location.href = `/marketplace?categoryId=${categoryId || categoryName}`;
+                setLocation(`/marketplace?categoryId=${categoryId || categoryName}`);
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />

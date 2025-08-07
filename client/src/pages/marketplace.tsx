@@ -23,6 +23,12 @@ export default function Marketplace() {
     const handleLocationChange = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchParams(params);
+      
+      // Update search input with current query when URL changes
+      const currentQuery = params.get('q') || '';
+      if (currentQuery && currentQuery !== tempSearchQuery) {
+        setTempSearchQuery(currentQuery);
+      }
     };
     
     // Initial load
@@ -35,7 +41,7 @@ export default function Marketplace() {
     return () => {
       window.removeEventListener('popstate', handleLocationChange);
     };
-  }, []);
+  }, [tempSearchQuery]);
 
   const searchQuery = searchParams?.get('q') || '';
   const location = searchParams?.get('location') || '';
@@ -66,7 +72,7 @@ export default function Marketplace() {
     params.set('q', tempSearchQuery.trim());
     window.history.pushState({}, '', `/marketplace?${params.toString()}`);
     setSearchParams(new URLSearchParams(params));
-    setTempSearchQuery(''); // Clear the input after search
+    // Don't clear the input - keep it for easy re-searching
   };
 
   return (

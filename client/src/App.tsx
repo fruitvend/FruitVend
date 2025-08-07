@@ -31,6 +31,9 @@ function Router() {
       {isLoading || !isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
+          <Route path="/marketplace" component={Marketplace} />
+          <Route path="/all-categories" component={AllCategories} />
+          <Route path="/categories" component={AllCategories} />
           <Route path="/auth-help" component={AuthHelp} />
           <Route path="/auth-test" component={AuthTest} />
           <Route path="/login-test" component={LoginTest} />
