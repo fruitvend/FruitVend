@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
-import { DollarSign, Percent, Settings, Plus, Edit, Trash2, Calculator } from "lucide-react";
+import { DollarSign, Percent, Settings, Plus, Edit, Trash2, Calculator, ChevronDown, ChevronUp, Package, Store, User } from "lucide-react";
 import type { FeeStructure } from "@shared/schema";
 
 export default function FeeManagement() {
@@ -37,12 +37,25 @@ export default function FeeManagement() {
     subscriptionTier: 'basic'
   });
   const [calculatedFees, setCalculatedFees] = useState(null);
+  const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: fees = [], isLoading } = useQuery({
     queryKey: ['/api/fee-structure'],
+  });
+
+  // Get all products for admin inventory management
+  const { data: allProducts = [], isLoading: productsLoading } = useQuery({
+    queryKey: ['/api/products'],
+    enabled: isAdmin,
+  });
+
+  // Get all vendors for vendor information
+  const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
+    queryKey: ['/api/vendors'],
+    enabled: isAdmin,
   });
 
   const createFeeMutation = useMutation({
@@ -204,6 +217,20 @@ export default function FeeManagement() {
     }
   };
 
+  const toggleProductExpansion = (productId: string) => {
+    const newExpanded = new Set(expandedProducts);
+    if (newExpanded.has(productId)) {
+      newExpanded.delete(productId);
+    } else {
+      newExpanded.add(productId);
+    }
+    setExpandedProducts(newExpanded);
+  };
+
+  const getVendorInfo = (vendorId: string) => {
+    return vendors.find((vendor: any) => vendor.id === vendorId);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -236,8 +263,9 @@ export default function FeeManagement() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <Tabs defaultValue="structure" className="space-y-6">
-          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <TabsList className={`grid w-full ${isAdmin ? 'grid-cols-3' : 'grid-cols-1'}`}>
             <TabsTrigger value="structure">Fee Structure</TabsTrigger>
+            {isAdmin && <TabsTrigger value="inventory">Inventory Management</TabsTrigger>}
             {isAdmin && <TabsTrigger value="calculator">Fee Calculator</TabsTrigger>}
           </TabsList>
 
@@ -529,6 +557,184 @@ export default function FeeManagement() {
                 )}
               </CardContent>
             </Card>
+            </TabsContent>
+          )}
+
+          {/* Inventory Management Tab */}
+          {isAdmin && (
+            <TabsContent value="inventory" className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-900">Platform Inventory Overview</h2>
+                <div className="flex items-center space-x-2">
+                  <Package className="h-5 w-5 text-fresh-green" />
+                  <span className="text-lg font-medium text-gray-600">
+                    Total Products: {allProducts.length}
+                  </span>
+                </div>
+              </div>
+
+              {productsLoading || vendorsLoading ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-600">Loading inventory...</p>
+                </div>
+              ) : allProducts.length === 0 ? (
+                <Card>
+                  <CardContent className="text-center py-16">
+                    <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                      No products in inventory
+                    </h3>
+                    <p className="text-gray-600">
+                      Products added by vendors will appear here for monitoring
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {allProducts.map((product: any) => {
+                    const vendor = getVendorInfo(product.vendorId);
+                    const isExpanded = expandedProducts.has(product.id);
+                    
+                    return (
+                      <Card key={product.id} className="overflow-hidden">
+                        <CardContent className="p-0">
+                          {/* Product Header - Always Visible */}
+                          <div 
+                            className="p-4 hover:bg-gray-50 cursor-pointer transition-colors"
+                            onClick={() => toggleProductExpansion(product.id)}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-4">
+                                {product.imageUrl && (
+                                  <img 
+                                    src={product.imageUrl.startsWith('/objects/') 
+                                      ? `/api${product.imageUrl}` 
+                                      : product.imageUrl
+                                    } 
+                                    alt={product.name}
+                                    className="w-16 h-16 object-cover rounded-lg"
+                                  />
+                                )}
+                                <div className="flex-1">
+                                  <h3 className="text-lg font-semibold text-gray-900">{product.name}</h3>
+                                  <p className="text-sm text-gray-600">
+                                    ${product.price} per {product.unit}
+                                  </p>
+                                  <div className="flex items-center space-x-2 mt-1">
+                                    <Badge variant={product.stockQuantity > 0 ? "default" : "secondary"}>
+                                      {product.stockQuantity > 0 ? "In Stock" : "Out of Stock"}
+                                    </Badge>
+                                    {product.isOrganic && (
+                                      <Badge variant="outline" className="text-xs">Organic</Badge>
+                                    )}
+                                    {product.isFeatured && (
+                                      <Badge variant="outline" className="text-xs bg-yellow-50">Featured</Badge>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleProductExpansion(product.id);
+                                  }}
+                                >
+                                  {isExpanded ? (
+                                    <ChevronUp className="h-4 w-4" />
+                                  ) : (
+                                    <ChevronDown className="h-4 w-4" />
+                                  )}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Expanded Product Details */}
+                          {isExpanded && (
+                            <div className="border-t bg-gray-50 p-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {/* Vendor Information */}
+                                <div className="space-y-3">
+                                  <h4 className="font-medium text-gray-900 flex items-center">
+                                    <Store className="h-4 w-4 mr-2" />
+                                    Vendor Information
+                                  </h4>
+                                  {vendor ? (
+                                    <div className="bg-white p-3 rounded-lg space-y-2">
+                                      <div className="flex items-center space-x-2">
+                                        <User className="h-4 w-4 text-gray-500" />
+                                        <span className="font-medium">{vendor.businessName}</span>
+                                      </div>
+                                      <p className="text-sm text-gray-600">
+                                        <strong>Contact:</strong> {vendor.contactEmail || 'N/A'}
+                                      </p>
+                                      <p className="text-sm text-gray-600">
+                                        <strong>Phone:</strong> {vendor.contactPhone || 'N/A'}
+                                      </p>
+                                      <p className="text-sm text-gray-600">
+                                        <strong>Address:</strong> {vendor.address || 'N/A'}
+                                      </p>
+                                      {vendor.description && (
+                                        <p className="text-sm text-gray-600">
+                                          <strong>Description:</strong> {vendor.description}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <div className="bg-white p-3 rounded-lg">
+                                      <p className="text-sm text-gray-500">Vendor information not available</p>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Product Details */}
+                                <div className="space-y-3">
+                                  <h4 className="font-medium text-gray-900 flex items-center">
+                                    <Package className="h-4 w-4 mr-2" />
+                                    Product Details
+                                  </h4>
+                                  <div className="bg-white p-3 rounded-lg space-y-2">
+                                    <p className="text-sm">
+                                      <strong>Stock Quantity:</strong> {product.stockQuantity} {product.unit}
+                                    </p>
+                                    <p className="text-sm">
+                                      <strong>Category:</strong> {product.category?.name || 'N/A'}
+                                    </p>
+                                    {product.description && (
+                                      <p className="text-sm">
+                                        <strong>Description:</strong> {product.description}
+                                      </p>
+                                    )}
+                                    <p className="text-sm">
+                                      <strong>In Season:</strong> {product.isInSeason ? 'Yes' : 'No'}
+                                    </p>
+                                    {product.availableFrom && (
+                                      <p className="text-sm">
+                                        <strong>Available From:</strong> {new Date(product.availableFrom).toLocaleDateString()}
+                                      </p>
+                                    )}
+                                    {product.availableUntil && (
+                                      <p className="text-sm">
+                                        <strong>Available Until:</strong> {new Date(product.availableUntil).toLocaleDateString()}
+                                      </p>
+                                    )}
+                                    <p className="text-sm">
+                                      <strong>Created:</strong> {new Date(product.createdAt).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
             </TabsContent>
           )}
         </Tabs>
