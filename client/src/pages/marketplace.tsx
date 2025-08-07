@@ -19,9 +19,22 @@ export default function Marketplace() {
   const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
 
   useEffect(() => {
-    // Parse URL search parameters
-    const params = new URLSearchParams(window.location.search);
-    setSearchParams(params);
+    // Parse URL search parameters on mount and URL changes
+    const handleLocationChange = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearchParams(params);
+    };
+    
+    // Initial load
+    handleLocationChange();
+    
+    // Listen for browser navigation events
+    window.addEventListener('popstate', handleLocationChange);
+    
+    // Clean up listener
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+    };
   }, []);
 
   const searchQuery = searchParams?.get('q') || '';

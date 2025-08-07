@@ -48,7 +48,11 @@ export default function FeaturedCategories() {
 
   const handleCategoryClick = (categoryId: string) => {
     // Navigate to marketplace page with category filter
-    window.location.href = `/marketplace?categoryId=${categoryId}`;
+    window.history.pushState({}, '', `/marketplace?categoryId=${categoryId}`);
+    // Trigger a storage event to notify other components
+    window.dispatchEvent(new StorageEvent('storage', { key: 'url_change' }));
+    // Also trigger popstate for URL change detection
+    window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
   };
 
   return (
