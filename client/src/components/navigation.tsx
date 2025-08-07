@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,6 +12,12 @@ import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown } from "luc
 export default function Navigation() {
   const [location] = useLocation();
   const { user, isAuthenticated, isAdmin, isVendor } = useAuth();
+  
+  // Also check if user has vendor profile for navigation
+  const { data: userVendor } = useQuery({
+    queryKey: ["/api/vendors/by-user", user?.id],
+    enabled: !!user?.id,
+  });
   const { itemCount, toggleCart } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toast } = useToast();
@@ -61,7 +68,7 @@ export default function Navigation() {
               ))}
               
               {/* Role-Based Menu */}
-              {(isVendor || isAdmin) && (
+              {(isVendor || isAdmin || userVendor) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button 
@@ -77,7 +84,7 @@ export default function Navigation() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    {isVendor && (
+                    {(isVendor || userVendor) && (
                       <>
                         <DropdownMenuItem asChild>
                           <Link href="/vendor-dashboard" className="flex items-center w-full">

@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, DollarSign, Package, Star, Plus, Crown } from "lucide-react";
+import { ShoppingCart, DollarSign, Package, Star, Plus, Crown, Edit } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
 export default function VendorDashboard() {
@@ -64,10 +64,10 @@ export default function VendorDashboard() {
       <section className="bg-gradient-to-r from-fresh-green to-deep-green py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
               Vendor Dashboard
             </h1>
-            <p className="text-xl text-green-100 mb-6">
+            <p className="text-xl text-gray-700 mb-6">
               Manage your fruit business with our comprehensive vendor tools
             </p>
             {!userVendor && (
@@ -82,7 +82,7 @@ export default function VendorDashboard() {
             )}
             {userVendor && (
               <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
-                <p className="text-white font-medium">
+                <p className="text-gray-900 font-medium">
                   Welcome back, {(userVendor as any)?.businessName || 'Vendor'}!
                 </p>
               </div>
@@ -235,9 +235,17 @@ export default function VendorDashboard() {
                             <p className="text-sm text-gray-600">${product.price}/{product.unit}</p>
                           </div>
                         </div>
-                        <Badge variant={product.stockQuantity > 0 ? "default" : "secondary"}>
-                          {product.stockQuantity > 0 ? "In Stock" : "Out of Stock"}
-                        </Badge>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant={product.stockQuantity > 0 ? "default" : "secondary"}>
+                            {product.stockQuantity > 0 ? "In Stock" : "Out of Stock"}
+                          </Badge>
+                          <Link href={`/edit-product/${product.id}`}>
+                            <Button variant="outline" size="sm">
+                              <Edit className="h-3 w-3 mr-1" />
+                              Edit
+                            </Button>
+                          </Link>
+                        </div>
                       </div>
                     ))}
                     {vendorProducts.length > 3 && (

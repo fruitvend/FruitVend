@@ -17,6 +17,7 @@ import VendorRegistration from "@/pages/vendor-registration";
 import VendorSupport from "@/pages/vendor-support";
 import SellerResources from "@/pages/seller-resources";
 import AddProduct from "@/pages/add-product";
+import EditProduct from "@/pages/edit-product";
 import AllCategories from "@/pages/all-categories";
 import AuthHelp from "@/pages/auth-help";
 import AuthTest from "@/pages/auth-test";
@@ -47,6 +48,7 @@ function Router() {
           <Route path="/vendor-support" component={VendorSupport} />
           <Route path="/seller-resources" component={SellerResources} />
           <Route path="/add-product" component={AddProduct} />
+          <Route path="/edit-product/:id" component={EditProduct} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />
           <Route path="/marketplace" component={Marketplace} />
