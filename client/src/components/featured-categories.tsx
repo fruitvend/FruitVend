@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { CategoryInfoDialog } from "@/components/category-info-dialog";
+import { useState } from "react";
 
 // Helper function to convert hex color to Tailwind-compatible background
 const getBackgroundFromColor = (hexColor: string) => {
@@ -39,6 +41,7 @@ const getBackgroundFromColor = (hexColor: string) => {
 };
 
 export default function FeaturedCategories() {
+  const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading } = useQuery({
     queryKey: ["/api/categories?withCount=true"],
   });
@@ -46,13 +49,8 @@ export default function FeaturedCategories() {
   // Show the first 12 categories, or all if there are fewer
   const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
 
-  const handleCategoryClick = (categoryId: string) => {
-    // Navigate to marketplace page with category filter
-    window.history.pushState({}, '', `/marketplace?categoryId=${categoryId}`);
-    // Trigger a storage event to notify other components
-    window.dispatchEvent(new StorageEvent('storage', { key: 'url_change' }));
-    // Also trigger popstate for URL change detection
-    window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+  const handleCategoryClick = (category: any) => {
+    setSelectedCategory(category);
   };
 
   return (
@@ -81,7 +79,7 @@ export default function FeaturedCategories() {
                   <div
                     key={category.id}
                     className="text-center group cursor-pointer"
-                    onClick={() => handleCategoryClick(category.id)}
+                    onClick={() => handleCategoryClick(category)}
                   >
                     <div className={`bg-gradient-to-br ${backgroundGradient} rounded-2xl p-4 mb-3 group-hover:scale-105 transition-transform shadow-sm border border-white/20`}>
                       <div className="text-3xl mb-2">
@@ -115,6 +113,15 @@ export default function FeaturedCategories() {
           </div>
         )}
       </div>
+      
+      {selectedCategory && (
+        <CategoryInfoDialog
+          categoryName={selectedCategory.name}
+          categoryDescription={selectedCategory.description}
+          productCount={selectedCategory.productCount || 0}
+          onClose={() => setSelectedCategory(null)}
+        />
+      )}
     </section>
   );
 }
