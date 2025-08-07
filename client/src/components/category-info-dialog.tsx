@@ -166,9 +166,11 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
             <Button 
               className="flex-1" 
               onClick={() => {
+                console.log('Shop button clicked, categoryId:', categoryId);
                 onClose();
                 // Navigate to marketplace with category filter using the category ID from the dialog
                 if (categoryId) {
+                  console.log('Navigating to:', `/marketplace?categoryId=${categoryId}`);
                   setLocation(`/marketplace?categoryId=${categoryId}`);
                 } else {
                   console.error('No categoryId provided to CategoryInfoDialog');

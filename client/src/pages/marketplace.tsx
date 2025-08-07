@@ -62,11 +62,12 @@ export default function Marketplace() {
       
       const url = `/api/products?${params.toString()}`;
       console.log('Frontend making request to:', url);
+      console.log('Search params:', { searchQuery, location, radius, categoryId });
       
       const response = await fetch(url);
       if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
       const data = await response.json();
-      console.log('Frontend received data:', data);
+      console.log('Frontend received data length:', Array.isArray(data) ? data.length : 'not array', data);
       return data;
     },
     enabled: hasSearchParams, // Only fetch when searching
