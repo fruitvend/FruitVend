@@ -40,7 +40,7 @@ const getBackgroundFromColor = (hexColor: string) => {
 
 export default function FeaturedCategories() {
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["/api/categories", { withCount: true }],
+    queryKey: ["/api/categories"],
   });
 
   // Show the first 12 categories, or all if there are fewer
@@ -92,7 +92,7 @@ export default function FeaturedCategories() {
                       {category.name}
                     </h3>
                     <p className="text-xs text-gray-500">
-                      {category.productCount || 0} products
+                      Available now
                     </p>
                   </div>
                 );
