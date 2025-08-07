@@ -17,6 +17,7 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Empty Search Handling**: Searches for non-existent locations now return empty results instead of all products
 - ✅ **Product Display Enhancement**: Fixed marketplace and categories pages to show proper messages for different loading and empty states
 - ✅ **UI Text Color Fix**: Updated "All Categories" page header text to display in black for better readability
+- ✅ **Fresh Picks Landing Page**: Moved "Fresh Picks This Week" featured products section to landing page for better user engagement before sign-in
 - 🔄 **Cross-Domain Authentication Issue**: Addressing authentication failures on replit.run production domain by implementing universal callback strategy and enhanced domain fallback logic
 
 ### February 5, 2025
