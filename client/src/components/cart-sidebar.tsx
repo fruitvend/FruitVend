@@ -16,17 +16,27 @@ import { useToast } from "@/hooks/use-toast";
 interface CartSidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  localCart?: Array<{id: string, name: string, price: string, quantity: number}>;
+  onUpdateLocalCart?: (cart: Array<{id: string, name: string, price: string, quantity: number}>) => void;
 }
 
-export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
+export function CartSidebar({ open, onOpenChange, localCart = [], onUpdateLocalCart }: CartSidebarProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch cart items
-  const { data: cartItems = [], isLoading } = useQuery({
-    queryKey: ["/api/cart"],
+  const { data: user } = useQuery({
+    queryKey: ["/api/auth/user"],
     retry: false,
   });
+
+  const { data: serverCartItems = [], isLoading } = useQuery({
+    queryKey: ["/api/cart"],
+    retry: false,
+    enabled: !!user,
+  });
+
+  // Use server cart if authenticated, otherwise use local cart
+  const cartItems = user ? serverCartItems : localCart;
 
   // Update cart item quantity
   const updateQuantityMutation = useMutation({
@@ -91,11 +101,40 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
     if (newQuantity < 0) return;
-    updateQuantityMutation.mutate({ productId, quantity: newQuantity });
+    if (user) {
+      updateQuantityMutation.mutate({ productId, quantity: newQuantity });
+    } else {
+      handleLocalQuantityChange(productId, newQuantity);
+    }
   };
 
   const handleRemoveItem = (productId: string) => {
-    removeItemMutation.mutate(productId);
+    if (user) {
+      removeItemMutation.mutate(productId);
+    } else {
+      handleLocalQuantityChange(productId, 0);
+    }
+  };
+
+  // Handle local cart item changes for unauthenticated users
+  const handleLocalCartUpdate = (updatedCart: Array<{id: string, name: string, price: string, quantity: number}>) => {
+    if (onUpdateLocalCart) {
+      onUpdateLocalCart(updatedCart);
+    }
+  };
+
+  const handleLocalQuantityChange = (productId: string, newQuantity: number) => {
+    if (!user && localCart) {
+      if (newQuantity === 0) {
+        const updatedCart = localCart.filter(item => item.id !== productId);
+        handleLocalCartUpdate(updatedCart);
+      } else {
+        const updatedCart = localCart.map(item =>
+          item.id === productId ? { ...item, quantity: newQuantity } : item
+        );
+        handleLocalCartUpdate(updatedCart);
+      }
+    }
   };
 
   const handleCheckout = () => {
@@ -108,7 +147,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
     }
     
     toast({
-      title: "Redirecting to checkout...",
+      title: "Sign in required",
       description: "Please sign in to complete your purchase.",
     });
     setTimeout(() => {
@@ -117,7 +156,9 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
   };
 
   const cartTotal = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => {
-    return sum + ((parseFloat(item.product?.price) || 0) * (item.quantity || 1));
+    // Handle both server cart items (with product property) and local cart items (with direct price)
+    const price = item.product?.price ? parseFloat(item.product.price) : parseFloat(item.price || '0');
+    return sum + (price * (item.quantity || 1));
   }, 0) : 0;
 
   const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
@@ -164,7 +205,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                     {item.product?.imageUrl ? (
                       <img
                         src={item.product.imageUrl}
-                        alt={item.product.name}
+                        alt={item.product.name || item.name}
                         className="w-full h-full object-cover rounded-md"
                       />
                     ) : (
@@ -174,10 +215,10 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                   
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-gray-900 truncate">
-                      {item.product?.name || 'Product'}
+                      {item.product?.name || item.name || 'Product'}
                     </h4>
                     <p className="text-sm text-gray-500">
-                      ${item.product?.price || 0} per {item.product?.unit || 'unit'}
+                      ${item.product?.price || item.price || 0} {item.product?.unit ? `per ${item.product.unit}` : ''}
                     </p>
                     <p className="text-xs text-gray-400">
                       {item.product?.vendor?.businessName || 'Local vendor'}
@@ -188,7 +229,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleQuantityChange(item.productId, (item.quantity || 1) - 1)}
+                      onClick={() => handleQuantityChange(item.productId || item.id, (item.quantity || 1) - 1)}
                       disabled={updateQuantityMutation.isPending}
                       className="h-7 w-7 p-0"
                     >
@@ -202,7 +243,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleQuantityChange(item.productId, (item.quantity || 1) + 1)}
+                      onClick={() => handleQuantityChange(item.productId || item.id, (item.quantity || 1) + 1)}
                       disabled={updateQuantityMutation.isPending}
                       className="h-7 w-7 p-0"
                     >
@@ -212,7 +253,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleRemoveItem(item.productId)}
+                      onClick={() => handleRemoveItem(item.productId || item.id)}
                       disabled={removeItemMutation.isPending}
                       className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                     >

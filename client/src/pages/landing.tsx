@@ -21,42 +21,64 @@ export default function Landing() {
     retry: false, // Don't retry if unauthorized
   });
 
-  // Fetch cart items
+  // Fetch user and cart items
+  const { data: user } = useQuery({
+    queryKey: ["/api/auth/user"],
+    retry: false,
+  });
+
   const { data: cartItems = [] } = useQuery({
     queryKey: ["/api/cart"],
     retry: false,
   });
 
-  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+  // Local cart state for unauthenticated users
+  const [localCart, setLocalCart] = useState<Array<{id: string, name: string, price: string, quantity: number}>>([]);
 
-  // Add to cart mutation
+  // Calculate total cart items (server cart + local cart)
+  const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+  const localCartCount = localCart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartItemsCount = user ? serverCartCount : localCartCount;
+
+  // Load local cart from localStorage on mount
+  useEffect(() => {
+    const savedCart = localStorage.getItem('fruitvend_local_cart');
+    if (savedCart) {
+      try {
+        setLocalCart(JSON.parse(savedCart));
+      } catch (e) {
+        console.log('Error loading local cart:', e);
+      }
+    }
+  }, []);
+
+  // Save local cart to localStorage whenever it changes
+  useEffect(() => {
+    if (localCart.length > 0) {
+      localStorage.setItem('fruitvend_local_cart', JSON.stringify(localCart));
+    } else {
+      localStorage.removeItem('fruitvend_local_cart');
+    }
+  }, [localCart]);
+
+  // Add to cart mutation for authenticated users
   const addToCartMutation = useMutation({
     mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
       return apiRequest('POST', '/api/cart', { productId, quantity });
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
+      const product = Array.isArray(products) ? products.find((p: any) => p.id === variables.productId) : null;
       toast({
         title: "Added to Cart",
-        description: "Product has been added to your cart successfully.",
+        description: `${product?.name || 'Product'} added successfully! Continue shopping or checkout when ready.`,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
     },
     onError: (error: any) => {
       console.log("Cart error:", error);
-      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
-        toast({
-          title: "Sign in to add to cart",
-          description: "Please sign in to start shopping and add items to your cart.",
-        });
-        // Auto-redirect to login after a brief delay
-        setTimeout(() => {
-          handleLogin();
-        }, 2000);
-        return;
-      }
       toast({
         title: "Unable to add to cart",
-        description: error.message || "Please try again or sign in to continue shopping.",
+        description: "Please try again.",
         variant: "destructive",
       });
     },
@@ -113,7 +135,37 @@ export default function Landing() {
   const handleAddToCart = (event: React.MouseEvent, productId: string) => {
     event.preventDefault();
     event.stopPropagation();
-    addToCartMutation.mutate({ productId });
+    
+    const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
+    if (!product) return;
+
+    // Check if user is authenticated
+    if (user) {
+      // User is logged in, add to server cart
+      addToCartMutation.mutate({ productId });
+    } else {
+      // User not logged in, add to local cart
+      const existingItem = localCart.find(item => item.id === productId);
+      if (existingItem) {
+        setLocalCart(prev => prev.map(item => 
+          item.id === productId 
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        ));
+      } else {
+        setLocalCart(prev => [...prev, {
+          id: productId,
+          name: product.name,
+          price: product.price,
+          quantity: 1
+        }]);
+      }
+      
+      toast({
+        title: "Added to Cart",
+        description: `${product.name} added successfully! Sign in when ready to checkout.`,
+      });
+    }
   };
 
   return (
@@ -330,7 +382,12 @@ export default function Landing() {
         </div>
 
         {/* Cart Sidebar */}
-        <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
+        <CartSidebar 
+          open={isCartOpen} 
+          onOpenChange={setIsCartOpen}
+          localCart={localCart}
+          onUpdateLocalCart={setLocalCart}
+        />
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
