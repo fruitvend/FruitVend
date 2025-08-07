@@ -79,17 +79,24 @@ export default function Marketplace() {
 
   const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
 
-  // Show cart welcome message for logged-in users with items
+  // Show cart welcome message for logged-in users with items (only once per session)
   useEffect(() => {
-    if (cartItemsCount > 0) {
+    const hasShownWelcome = sessionStorage.getItem('cartWelcomeShown');
+    if (cartItemsCount > 0 && !hasShownWelcome) {
       setTimeout(() => {
         toast({
           title: "Welcome back!",
           description: `You have ${cartItemsCount} item${cartItemsCount > 1 ? 's' : ''} in your cart. Click the cart icon to review or checkout.`,
         });
-      }, 2000); // Show after 2 seconds to let page load
+        sessionStorage.setItem('cartWelcomeShown', 'true');
+        // Auto-open cart for 3 seconds to show items
+        setIsCartOpen(true);
+        setTimeout(() => {
+          setIsCartOpen(false);
+        }, 3000);
+      }, 1500);
     }
-  }, [cartItemsCount, toast]);
+  }, [cartItemsCount, toast, setIsCartOpen]);
 
   const handleQuickSearch = () => {
     if (!tempSearchQuery.trim()) return;

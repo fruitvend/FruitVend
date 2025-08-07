@@ -99,13 +99,21 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
   };
 
   const handleCheckout = () => {
+    if (!Array.isArray(cartItems) || cartItems.length === 0) {
+      toast({
+        title: "Cart is empty",
+        description: "Add some products to your cart before checkout.",
+      });
+      return;
+    }
+    
     toast({
-      title: "Authentication required",
-      description: "Please sign in to proceed with checkout.",
+      title: "Redirecting to checkout...",
+      description: "Please sign in to complete your purchase.",
     });
     setTimeout(() => {
       window.location.href = "/api/login";
-    }, 2000);
+    }, 1500);
   };
 
   const cartTotal = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => {

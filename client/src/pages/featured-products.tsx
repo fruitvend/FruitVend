@@ -59,7 +59,9 @@ export default function FeaturedProducts() {
     },
   });
 
-  const handleAddToCart = (productId: string) => {
+  const handleAddToCart = (event: React.MouseEvent, productId: string) => {
+    event.preventDefault();
+    event.stopPropagation();
     addToCartMutation.mutate({ productId });
   };
 
@@ -120,7 +122,7 @@ export default function FeaturedProducts() {
           </div>
         ) : products && Array.isArray(products) && products.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product: any) => (
+            {products.filter((product: any) => product.isFeatured).map((product: any) => (
               <Card
                 key={product.id}
                 className="bg-white/90 backdrop-blur-sm border-white/50 shadow-lg hover:shadow-xl hover:bg-white transition-all duration-300 overflow-hidden group"
@@ -184,10 +186,7 @@ export default function FeaturedProducts() {
                       size="sm"
                       className="bg-fresh-green hover:bg-deep-green text-white"
                       disabled={addToCartMutation.isPending}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAddToCart(product.id);
-                      }}
+                      onClick={(e) => handleAddToCart(e, product.id)}
                     >
                       <ShoppingCart className="h-3 w-3 mr-1" />
                       {addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}
