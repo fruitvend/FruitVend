@@ -192,22 +192,22 @@ export async function setupAuth(app: Express) {
     
     // Enhanced fallback logic for other domains
     let finalStrategy = strategyName;
-    if (!passport._strategies[strategyName]) {
+    if (!(passport as any)._strategies[strategyName]) {
       console.log(`Strategy ${strategyName} not found, applying fallback logic`);
       
-      const fallbackStrategy = Object.keys(passport._strategies).find(s => s.startsWith('replitauth:'));
+      const fallbackStrategy = Object.keys((passport as any)._strategies).find(s => s.startsWith('replitauth:'));
       if (fallbackStrategy) {
         finalStrategy = fallbackStrategy;
         console.log(`Using fallback strategy: ${finalStrategy}`);
       }
     }
 
-    if (!passport._strategies[finalStrategy]) {
+    if (!(passport as any)._strategies[finalStrategy]) {
       console.error(`No authentication strategy found for hostname: ${hostname}`);
       return res.status(500).json({ 
         error: "Authentication not configured for this domain",
         hostname,
-        availableStrategies: Object.keys(passport._strategies)
+        availableStrategies: Object.keys((passport as any)._strategies)
       });
     }
 
