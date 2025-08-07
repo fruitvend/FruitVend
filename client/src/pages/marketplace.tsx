@@ -22,6 +22,7 @@ export default function Marketplace() {
     // Parse URL search parameters on mount and URL changes
     const handleLocationChange = () => {
       const params = new URLSearchParams(window.location.search);
+      console.log('Marketplace URL changed, new params:', Object.fromEntries(params.entries()));
       setSearchParams(params);
       
       // Update search input with current query when URL changes
@@ -37,11 +38,17 @@ export default function Marketplace() {
     // Listen for browser navigation events
     window.addEventListener('popstate', handleLocationChange);
     
-    // Clean up listener
+    // Also listen for URL hash changes and page focus (for navigation detection)
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('focus', handleLocationChange);
+    
+    // Clean up listeners
     return () => {
       window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('focus', handleLocationChange);
     };
-  }, [tempSearchQuery]);
+  }, []); // Remove dependencies to prevent infinite loop
 
   const searchQuery = searchParams?.get('q') || '';
   const location = searchParams?.get('location') || '';

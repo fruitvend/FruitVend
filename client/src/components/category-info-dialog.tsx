@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Package, MapPin, X } from "lucide-react";
 import { useState } from "react";
-import { useLocation } from "wouter";
 
 interface CategoryInfoDialogProps {
   categoryName: string;
@@ -82,7 +81,6 @@ const categoryData: { [key: string]: {
 };
 
 export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, onClose }: CategoryInfoDialogProps) {
-  const [, setLocation] = useLocation();
   const categoryInfo = categoryData[categoryName] || {
     description: categoryDescription || `Explore our selection of ${categoryName.toLowerCase()} from local vendors.`,
     examples: [`Fresh ${categoryName.toLowerCase()}`, "Locally sourced", "Seasonal varieties"],
@@ -167,11 +165,17 @@ export function CategoryInfoDialog({ categoryName, categoryDescription, productC
               className="flex-1" 
               onClick={() => {
                 console.log('Shop button clicked, categoryId:', categoryId, 'categoryName:', categoryName);
-                onClose();
-                // Navigate to marketplace with category filter - use categoryId if available, otherwise categoryName
                 const filterValue = categoryId || categoryName;
                 console.log('Navigating to marketplace with filter:', filterValue);
-                setLocation(`/marketplace?categoryId=${encodeURIComponent(filterValue)}`);
+                
+                // Close the dialog first
+                onClose();
+                
+                // Use setTimeout to ensure dialog closes before navigation
+                setTimeout(() => {
+                  // Force a page reload to the marketplace with the category filter
+                  window.location.href = `/marketplace?categoryId=${encodeURIComponent(filterValue)}`;
+                }, 100);
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
