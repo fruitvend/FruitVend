@@ -55,6 +55,7 @@ export interface IStorage {
   // Category operations
   createCategory(category: InsertCategory): Promise<Category>;
   getAllCategories(): Promise<Category[]>;
+  getCategoriesWithProductCount(): Promise<(Category & { productCount: number })[]>;
   
   // Product operations
   createProduct(product: InsertProduct): Promise<Product>;
@@ -194,6 +195,24 @@ export class DatabaseStorage implements IStorage {
 
   async getAllCategories(): Promise<Category[]> {
     return await db.select().from(categories);
+  }
+
+  async getCategoriesWithProductCount(): Promise<(Category & { productCount: number })[]> {
+    const result = await db
+      .select({
+        id: categories.id,
+        name: categories.name,
+        description: categories.description,
+        icon: categories.icon,
+        color: categories.color,
+        createdAt: categories.createdAt,
+        productCount: sql<number>`CAST(COALESCE(COUNT(${products.id}), 0) AS INTEGER)`
+      })
+      .from(categories)
+      .leftJoin(products, eq(categories.id, products.categoryId))
+      .groupBy(categories.id, categories.name, categories.description, categories.icon, categories.color, categories.createdAt);
+    
+    return result;
   }
 
   // Product operations

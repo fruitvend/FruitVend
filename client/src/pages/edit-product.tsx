@@ -110,6 +110,7 @@ export default function EditProduct() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products", productId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
       navigate("/vendor-dashboard");
     },
     onError: (error) => {
@@ -142,6 +143,7 @@ export default function EditProduct() {
         description: "Your product has been removed.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
       navigate("/vendor-dashboard");
     },
     onError: (error) => {
