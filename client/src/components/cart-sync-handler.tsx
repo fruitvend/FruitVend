@@ -23,22 +23,27 @@ export function CartSyncHandler() {
       
       // Open cart if flagged to do so AND it's from checkout flow
       const isCheckoutFlow = localStorage.getItem('fruitvend_checkout_flow');
+      const openCartFlag = localStorage.getItem('fruitvend_open_cart_after_login');
+      
       console.log('=== Cart sync success, checking cart opening logic ===', {
         shouldOpenAfterLogin,
-        isCheckoutFlow
+        isCheckoutFlow,
+        openCartFlag
       });
       
-      if (shouldOpenAfterLogin && isCheckoutFlow) {
+      if ((shouldOpenAfterLogin || openCartFlag) && isCheckoutFlow) {
         setTimeout(() => {
           console.log('=== Opening cart after successful sync from checkout flow ===');
           setCartOpen(true);
           setShouldOpenAfterLogin(false);
           localStorage.removeItem('fruitvend_checkout_flow'); // Clean up checkout flow flag
+          localStorage.removeItem('fruitvend_open_cart_after_login'); // Clean up open cart flag
         }, 1000); // Delay to ensure cart data is loaded
-      } else if (shouldOpenAfterLogin) {
+      } else if (shouldOpenAfterLogin || openCartFlag) {
         // Clear the flag if it's not a checkout flow
         console.log('=== Cart sync completed but not opening cart (not checkout flow) ===');
         setShouldOpenAfterLogin(false);
+        localStorage.removeItem('fruitvend_open_cart_after_login');
       }
     },
     onError: (error) => {

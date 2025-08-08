@@ -1,0 +1,13 @@
+Landing Page Cart Debug: ObjectcartItems: []cartItemsLength: 0cartItemsType: "object"cartLoading: falsecartQueryEnabled: falsefinalCartItemsCount: 0localCartCount: 0serverCartCount: 0user: falseuserLoading: true[[Prototype]]: Object
+cart-sidebar.tsx:44 Cart Sidebar Debug: ObjectcartItems: []cartItemsType: "object"isArray: truelength: 0localCart: []serverCartItems: []user: false[[Prototype]]: Object
+cart-sync-handler.tsx:54 === CartSyncHandler useEffect triggered === ObjectauthLoading: trueshouldOpenAfterLogin: falseuser: falseuserId: undefined[[Prototype]]: Object
+cart-sync-handler.tsx:66 === Current localStorage state === ObjectcheckoutFlow: nullopenCartFlag: nullsavedCart: nullshouldOpenAfterLogin: false[[Prototype]]: Object
+cart-sidebar.tsx:44 Cart Sidebar Debug: ObjectcartItems: []cartItemsType: "object"isArray: truelength: 0localCart: []serverCartItems: []user: false[[Prototype]]: Object
+landing.tsx:67 Landing Page Cart Debug: ObjectcartItems: []cartItemsLength: 0cartItemsType: "object"cartLoading: falsecartQueryEnabled: falsefinalCartItemsCount: 0localCartCount: 0serverCartCount: 0user: falseuserLoading: true[[Prototype]]: Object
+cart-sidebar.tsx:44 Cart Sidebar Debug: ObjectcartItems: []cartItemsType: "object"isArray: truelength: 0localCart: []serverCartItems: []user: true[[Prototype]]: Object
+cart-sync-handler.tsx:54 === CartSyncHandler useEffect triggered === ObjectauthLoading: falseshouldOpenAfterLogin: falseuser: trueuserId: "45750584"[[Prototype]]: Objectconstructor: ƒ Object()hasOwnProperty: ƒ hasOwnProperty()isPrototypeOf: ƒ isPrototypeOf()propertyIsEnumerable: ƒ propertyIsEnumerable()toLocaleString: ƒ toLocaleString()toString: ƒ toString()valueOf: ƒ valueOf()__defineGetter__: ƒ __defineGetter__()__defineSetter__: ƒ __defineSetter__()__lookupGetter__: ƒ __lookupGetter__()__lookupSetter__: ƒ __lookupSetter__()__proto__: (...)get __proto__: ƒ __proto__()set __proto__: ƒ __proto__()
+cart-sync-handler.tsx:66 === Current localStorage state === ObjectcheckoutFlow: nullopenCartFlag: nullsavedCart: nullshouldOpenAfterLogin: false[[Prototype]]: Object
+cart-sync-handler.tsx:74 === User is authenticated, processing cart sync ===
+cart-sync-handler.tsx:101 === No local cart found in localStorage ===
+cart-sidebar.tsx:44 Cart Sidebar Debug: ObjectcartItems: []cartItemsType: "object"isArray: truelength: 0localCart: []serverCartItems: []user: true[[Prototype]]: Object
+cart-sidebar.tsx:44 Cart Sidebar Debug: ObjectcartItems: []cartItemsType: "object"isArray: truelength: 0localCart: []serverCartItems: []user: true[[Prototype]]: Object

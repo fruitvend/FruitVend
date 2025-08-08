@@ -162,15 +162,30 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
     }
     
     if (!user) {
+      console.log("=== CHECKOUT: User not authenticated, preserving cart for OAuth flow ===");
+      console.log("=== CHECKOUT: Current cartItems ===", cartItems);
+      
+      // Preserve current cart state before OAuth redirect
+      // Make sure we save exactly what we have in cartItems
+      const cartToSave = Array.isArray(cartItems) ? cartItems : [];
+      localStorage.setItem('fruitvend_local_cart', JSON.stringify(cartToSave));
+      
       // Set flags for checkout flow and cart opening after login
       localStorage.setItem('fruitvend_open_cart_after_login', 'true');
-      localStorage.setItem('fruitvend_checkout_flow', 'true'); // New flag for checkout flow
-      console.log("Redirecting to checkout via OAuth...");
+      localStorage.setItem('fruitvend_checkout_flow', 'true');
+      
+      console.log("=== CHECKOUT: Saved cart to localStorage ===", {
+        savedCart: localStorage.getItem('fruitvend_local_cart'),
+        openCartFlag: localStorage.getItem('fruitvend_open_cart_after_login'),
+        checkoutFlow: localStorage.getItem('fruitvend_checkout_flow')
+      });
+      
       toast({
         title: "Sign in required",
         description: "Please sign in to complete your purchase.",
       });
       setTimeout(() => {
+        console.log("=== CHECKOUT: Redirecting to OAuth login ===");
         window.location.href = "/api/login";
       }, 1500);
     } else {
