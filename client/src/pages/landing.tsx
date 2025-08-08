@@ -124,20 +124,33 @@ export default function Landing() {
     event.preventDefault();
     event.stopPropagation();
     
+    console.log('Add to Cart clicked - Product ID:', productId);
+    console.log('Current localCart before add:', localCart);
+    
     const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
-    if (!product) return;
+    if (!product) {
+      console.error('Product not found for ID:', productId);
+      return;
+    }
 
     // Check if user is authenticated
     if (user) {
+      console.log('Adding to server cart');
       // User is logged in, add to server cart
       addToCartMutation.mutate({ productId });
     } else {
+      console.log('Adding to local cart');
       // User not logged in, add to local cart
       addToLocalCart({
         id: productId,
         name: product.name,
         price: product.price
       });
+      
+      // Force a small delay to see if state updates
+      setTimeout(() => {
+        console.log('LocalCart after add (delayed):', localCart);
+      }, 100);
       
       toast({
         title: "Added to Cart",
@@ -357,6 +370,15 @@ export default function Landing() {
           >
             Get Started Today
           </Button>
+        </div>
+
+        {/* DEBUG: Always show this section for debugging */}
+        <div className="w-full max-w-6xl mx-auto mb-16 px-4 bg-red-100 border-2 border-red-500 p-4">
+          <h3>DEBUG INFO:</h3>
+          <p>User: {user ? 'authenticated' : 'not authenticated'}</p>
+          <p>CartItems: {JSON.stringify(cartItems)} (length: {Array.isArray(cartItems) ? cartItems.length : 'not array'})</p>
+          <p>LocalCart: {JSON.stringify(localCart)} (length: {Array.isArray(localCart) ? localCart.length : 'not array'})</p>
+          <p>Should show cart: {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart && Array.isArray(localCart) && localCart.length > 0)) ? 'YES' : 'NO'}</p>
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
