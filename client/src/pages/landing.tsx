@@ -18,7 +18,7 @@ export default function Landing() {
   // Fetch featured products for preview (publicly accessible)
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
-    retry: false, // Don't retry if unauthorized
+    retry: false,
   });
 
   // Fetch user and cart items
@@ -39,10 +39,6 @@ export default function Landing() {
   // Calculate total cart items (server cart + local cart)
   const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
   const cartItemsCount = user ? serverCartCount : getCartCount();
-
-
-
-
 
   // Add to cart mutation for authenticated users
   const addToCartMutation = useMutation({
@@ -149,40 +145,46 @@ export default function Landing() {
         price: product.price
       });
       
+      console.log('localCart after adding:', localCart);
+      
       toast({
         title: "Added to Cart",
-        description: `${product.name} added successfully! Sign in when ready to checkout.`,
+        description: `${product.name} added to cart! Sign in to complete your purchase.`,
       });
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-fresh-green to-deep-green">
-      {/* Header */}
-      <header className="bg-white/15 backdrop-blur-sm border-b border-white/25">
+    <div className="min-h-screen bg-gradient-to-br from-fruit-yellow/20 via-white to-fruit-red/10">
+      {/* Header with Navigation */}
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Apple className="h-8 w-8 text-fresh-green mr-2" />
-              <span className="text-xl font-bold text-fresh-green">FruitVend</span>
+            <div className="flex items-center space-x-2">
+              <Apple className="h-8 w-8 text-fresh-green" />
+              <span className="font-bold text-xl text-gray-900">FruitVend</span>
             </div>
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => openCart()}
-                className="relative bg-white/80 text-fresh-green hover:bg-white"
+            
+            <div className="flex items-center space-x-4">
+              {/* Cart Icon with Count */}
+              <button
+                onClick={openCart}
+                className="relative p-2 text-gray-600 hover:text-gray-900 transition-colors"
               >
-                <ShoppingCart className="h-5 w-5" />
+                <ShoppingCart className="h-6 w-6" />
                 {cartItemsCount > 0 && (
-                  <Badge className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 bg-fruit-orange text-white text-xs">
+                  <Badge 
+                    variant="destructive" 
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs font-bold"
+                  >
                     {cartItemsCount}
                   </Badge>
                 )}
-              </Button>
+              </button>
+              
               <Button 
                 onClick={handleLogin}
-                className="bg-white text-fresh-green hover:bg-gray-100"
+                className="bg-fresh-green hover:bg-deep-green text-white"
               >
                 Sign In
               </Button>
@@ -191,158 +193,109 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <main className="relative">
         {/* Authentication Error Alert */}
         {authError && (
-          <div className="mb-8">
-            <Alert variant="destructive" className="bg-red-50 border-red-200">
+          <div className="w-full max-w-6xl mx-auto px-4 pt-6">
+            <Alert variant="destructive" className="mb-6">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 {authError}
-                <br />
-                <span className="text-sm text-red-600 mt-2 block">
-                  If this problem persists, try clearing your browser cache or using an incognito/private window.
-                </span>
               </AlertDescription>
             </Alert>
-            <div className="text-center mt-4">
+          </div>
+        )}
+
+        {/* Hero Section */}
+        <div className="text-center py-20 px-4 relative z-10">
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white pointer-events-none" />
+          
+          <div className="relative z-20 max-w-4xl mx-auto">
+            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+              Fresh Fruits,
+              <br />
+              <span className="text-fresh-green">Local Vendors</span>
+            </h1>
+            <p className="text-xl text-gray-700 mb-8 leading-relaxed max-w-2xl mx-auto">
+              Connect with your local fruit growers and discover the freshest seasonal produce. 
+              Supporting your community has never been easier or more delicious.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Button 
-                onClick={() => window.location.href = "/auth-help"}
-                variant="outline"
-                className="bg-white/80 hover:bg-white"
+                onClick={handleLogin}
+                size="lg"
+                className="bg-fresh-green hover:bg-deep-green text-white px-8 py-4 text-lg shadow-xl"
               >
-                Need Help Signing In?
+                Start Shopping
               </Button>
               <Button 
-                onClick={() => window.location.href = "/auth-test"}
+                onClick={handleLogin}
                 variant="outline"
-                className="bg-white/60 hover:bg-white/80 ml-4"
+                size="lg"
+                className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg"
               >
-                Test Authentication
+                Become a Vendor
               </Button>
             </div>
           </div>
-        )}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl lg:text-6xl font-bold mb-6 drop-shadow-lg">
-            <span className="text-gray-700" style={{ textShadow: '2px 2px 4px rgba(255,255,255,0.8), 0px 0px 8px rgba(255,255,255,0.4)' }}>
-              Fresh Fruits from
-            </span>
-            <span className="text-fruit-yellow block drop-shadow-lg">Local Growers</span>
-          </h1>
-          <p className="text-xl text-white mb-8 max-w-3xl mx-auto" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.8), 0px 0px 8px rgba(0,0,0,0.5)' }}>
-            Discover the freshest fruits from local growers and vendors in your area.
-            <br />
-            Support your community while enjoying the best seasonal produce.
-          </p>
-          {/* Fresh Picks This Week Section */}
-          <div className="mb-16">
-            <div className="text-center mb-12">
-              <h2 className="text-4xl font-bold text-gray-800 mb-4">
-                Fresh Picks This Week
-              </h2>
-              <p className="text-lg text-gray-700 mb-4">
-                Handpicked seasonal fruits from trusted local vendors
-              </p>
-              <p className="text-md text-gray-600">
-                Fresh produce available for immediate ordering
-              </p>
-            </div>
-            
-            {productsLoading ? (
-              <div className="text-center py-12">
-                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
-                <p className="text-gray-600 mt-4">Loading featured products...</p>
-              </div>
-            ) : products && Array.isArray(products) && products.length > 0 ? (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {products.filter((product: any) => product.isFeatured).slice(0, 6).map((product: any) => (
-                    <Card
-                      key={product.id}
-                      className="bg-white/25 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/30 transition-all duration-300 overflow-hidden group"
-                    >
-                      <div className="relative overflow-hidden">
-                        <div className="w-full h-48 bg-gradient-to-br from-gray-100/50 to-gray-200/50 flex items-center justify-center">
-                          {product.imageUrl ? (
-                            <img
-                              src={product.imageUrl}
-                              alt={product.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
-                          ) : (
-                            <div className="text-center">
-                              <Apple className="h-12 w-12 text-gray-500 mx-auto mb-2" />
-                              <p className="text-sm text-gray-600">{product.name}</p>
-                            </div>
-                          )}
-                        </div>
-                        <div className="absolute top-2 left-2">
-                          {product.isOrganic && (
-                            <Badge className="bg-fresh-green text-white">
-                              Organic
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="absolute top-2 right-2 p-2 bg-white/80 rounded-full">
-                          <Heart className="h-4 w-4 text-gray-600" />
-                        </div>
+        </div>
+
+        {/* Featured Products */}
+        <div className="w-full max-w-6xl mx-auto mb-16 px-4 relative z-20">
+          <h2 className="text-3xl font-bold text-gray-800 text-center mb-12">
+            Featured Fresh Produce
+          </h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {!productsLoading && Array.isArray(products) && products.length > 0 ? (
+              products.slice(0, 6).map((product: any) => (
+                <Card key={product.id} className="bg-white/90 backdrop-blur-sm shadow-xl hover:shadow-2xl transition-all duration-300 border border-gray-200 cursor-pointer group" onClick={(e) => handleAddToCart(e, product.id)}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                        {product.imageUrl ? (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            className="w-full h-full object-cover rounded-lg"
+                          />
+                        ) : (
+                          <Apple className="h-8 w-8 text-gray-500" />
+                        )}
                       </div>
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between mb-2">
-                          <h3 className="font-semibold text-gray-900 text-sm">
-                            {product.name}
-                          </h3>
-                          <span className="text-lg font-bold text-fresh-green">
-                            ${product.price}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-600 mb-2">
-                          per {product.unit}
-                        </p>
-                        <p className="text-sm text-gray-500 mb-3">
-                          {product.vendor?.businessName || "Local vendor"} • Available now
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center text-sm text-gray-500">
-                            {product.vendor?.deliveryAvailable ? (
-                              <>
-                                <Truck className="h-3 w-3 mr-1" />
-                                <span>Delivery</span>
-                              </>
-                            ) : (
-                              <>
-                                <Store className="h-3 w-3 mr-1" />
-                                <span>Pickup only</span>
-                              </>
-                            )}
-                          </div>
-                          <Button
-                            size="sm"
-                            className="bg-fresh-green hover:bg-deep-green text-white"
-                            disabled={addToCartMutation.isPending}
-                            onClick={(e) => handleAddToCart(e, product.id)}
-                          >
-                            <ShoppingCart className="h-3 w-3 mr-1" />
-                            {addToCartMutation.isPending ? 'Adding...' : 'Add to Cart'}
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-                <div className="text-center mt-8">
-                  <Button
-                    onClick={() => window.location.href = '/featured-products'}
-                    className="bg-white/80 text-fresh-green hover:bg-white border border-fresh-green/20"
-                  >
-                    View All Products
-                  </Button>
-                </div>
-              </>
+                      <Button
+                        onClick={(e) => handleAddToCart(e, product.id)}
+                        size="sm"
+                        className="bg-fresh-green hover:bg-deep-green text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        Add to Cart
+                      </Button>
+                    </div>
+                    
+                    <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                      {product.name}
+                    </h3>
+                    <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                      {product.description}
+                    </p>
+                    <div className="flex justify-between items-center">
+                      <span className="text-2xl font-bold text-fresh-green">
+                        ${product.price}
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        {product.unit || 'per lb'}
+                      </span>
+                    </div>
+                    {product.vendor?.businessName && (
+                      <p className="text-xs text-gray-400 mt-2">
+                        {product.vendor.businessName}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))
             ) : (
-              <div className="text-center py-12">
+              <div className="text-center py-12 col-span-full">
                 <Apple className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 mb-2">
                   Fresh products coming soon
@@ -368,168 +321,6 @@ export default function Landing() {
             Get Started Today
           </Button>
         </div>
-
-        {/* DEBUG: Always show this section for debugging */}
-        <div className="w-full max-w-6xl mx-auto mb-16 px-4 bg-red-100 border-2 border-red-500 p-4">
-          <h3>DEBUG INFO:</h3>
-          <p>User: {user ? 'authenticated' : 'not authenticated'}</p>
-          <p>CartItems: {JSON.stringify(cartItems)} (length: {Array.isArray(cartItems) ? cartItems.length : 'not array'})</p>
-          <p>LocalCart: {JSON.stringify(localCart)} (length: {Array.isArray(localCart) ? localCart.length : 'not array'})</p>
-          <p>Should show cart: {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart && Array.isArray(localCart) && localCart.length > 0)) ? 'YES' : 'NO'}</p>
-          <button 
-            onClick={() => {
-              console.log('FORCE ADD TEST');
-              addToLocalCart({id: 'test-123', name: 'Test Apple', price: '2.99'});
-            }}
-            className="bg-blue-500 text-white px-4 py-2 rounded mt-2"
-          >
-            FORCE ADD TEST ITEM
-          </button>
-        </div>
-
-        {/* Cart Preview Section - Shows current cart items */}
-        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart && Array.isArray(localCart) && localCart.length > 0)) && (
-          <div className="w-full max-w-6xl mx-auto mb-16 px-4 relative z-20 bg-transparent">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
-              Your Shopping Cart
-            </h2>
-
-            <div className="bg-white shadow-2xl rounded-xl border border-gray-200 p-8 mb-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {((user && Array.isArray(cartItems)) ? cartItems : (localCart && Array.isArray(localCart) ? localCart : [])).map((item: any, index: number) => {
-                  // For local cart items, find the full product details from products array
-                  let fullProduct;
-                  if (user) {
-                    // Server cart item - has product relation
-                    fullProduct = item.product || item;
-                  } else {
-                    // Local cart item - find product details from products array
-                    fullProduct = Array.isArray(products) 
-                      ? products.find((p: any) => p.id === item.id) 
-                      : null;
-                    
-                    // Fallback to local cart item data if product not found
-                    if (!fullProduct) {
-                      fullProduct = {
-                        id: item.id,
-                        name: item.name,
-                        price: item.price,
-                        unit: 'per lb',
-                        imageUrl: null
-                      };
-                    }
-                  }
-                  
-
-                  
-                  return (
-                    <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white dark:bg-gray-700 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200 dark:border-gray-600">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-16 h-16 bg-gray-200 dark:bg-gray-600 rounded-md flex items-center justify-center flex-shrink-0">
-                            {fullProduct.imageUrl ? (
-                              <img
-                                src={fullProduct.imageUrl}
-                                alt={fullProduct.name}
-                                className="w-full h-full object-cover rounded-md"
-                              />
-                            ) : (
-                              <Apple className="h-8 w-8 text-gray-500" />
-                            )}
-                          </div>
-                          
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-gray-900 dark:text-gray-100 truncate text-sm">
-                              {fullProduct.name || 'Product'}
-                            </h4>
-                            <p className="text-sm text-gray-600 dark:text-gray-300">
-                              ${fullProduct.price || '0'} {fullProduct.unit || 'per lb'}
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                              Qty: {item.quantity || 1}
-                            </p>
-                            {fullProduct.vendor?.businessName && (
-                              <p className="text-xs text-gray-400 dark:text-gray-500">
-                                {fullProduct.vendor.businessName}
-                              </p>
-                            )}
-                          </div>
-                          
-                          <div className="flex flex-col items-end">
-                            <span className="font-bold text-fresh-green text-sm">
-                              ${((parseFloat(fullProduct.price || '0')) * (item.quantity || 1)).toFixed(2)}
-                            </span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-              
-              {/* Cart Total */}
-              <div className="border-t border-white/30 pt-4 mb-6">
-                <div className="flex justify-between items-center">
-                  <span className="text-lg font-medium text-gray-800 dark:text-gray-100">Total:</span>
-                  <span className="text-xl font-bold text-fresh-green">
-                    ${(() => {
-                      const itemsForTotal = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
-                      return itemsForTotal.reduce((sum: number, item: any) => {
-                        let fullProduct;
-                        if (user) {
-                          fullProduct = item.product || item;
-                        } else {
-                          fullProduct = Array.isArray(products) 
-                            ? products.find((p: any) => p.id === item.id) 
-                            : null;
-                          if (!fullProduct) {
-                            fullProduct = {
-                              id: item.id,
-                              name: item.name,
-                              price: item.price,
-                              unit: 'lb',
-                              imageUrl: null
-                            };
-                          }
-                        }
-                        const price = parseFloat(fullProduct?.price || '0');
-                        return sum + (price * (item.quantity || 1));
-                      }, 0).toFixed(2);
-                    })()}
-                  </span>
-                </div>
-              </div>
-              
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <Button 
-                  onClick={() => {
-                    if (user) {
-                      // Already signed in, proceed to checkout page
-                      window.location.href = "/checkout";
-                    } else {
-                      // Sign in required for checkout - redirect to OAuth
-                      setShouldOpenAfterLogin(true);
-                      window.location.href = "/api/login";
-                    }
-                  }}
-                  className="bg-fresh-green hover:bg-deep-green text-white px-6 py-3 text-lg"
-                  size="lg"
-                >
-                  Proceed to Checkout
-                </Button>
-                
-                <Button 
-                  onClick={openCart}
-                  variant="outline"
-                  className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-6 py-3 text-lg"
-                  size="lg"
-                >
-                  Continue Shopping
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
