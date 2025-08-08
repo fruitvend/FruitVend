@@ -190,6 +190,16 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
         </SheetHeader>
 
         <div className="flex-1 overflow-auto py-4">
+          {/* Debug cart data */}
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mb-4 p-2 bg-gray-100 text-xs">
+              <div>Cart Items: {JSON.stringify(cartItems, null, 2)}</div>
+              <div>Is Array: {Array.isArray(cartItems).toString()}</div>
+              <div>Length: {cartItems?.length || 0}</div>
+              <div>User: {user ? 'authenticated' : 'not authenticated'}</div>
+            </div>
+          )}
+          
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
