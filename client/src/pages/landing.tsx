@@ -21,16 +21,16 @@ export default function Landing() {
     retry: false,
   });
 
-  // Fetch user and cart items
-  const { data: user } = useQuery({
+  // Fetch user and cart items  
+  const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["/api/auth/user"],
     retry: false,
   });
 
-  const { data: cartItems = [] } = useQuery({
+  const { data: cartItems = [], isLoading: cartLoading } = useQuery({
     queryKey: ["/api/cart"],
     retry: false,
-    enabled: !!user,
+    enabled: !!user && !userLoading,
   });
 
   // Use global cart hooks
@@ -44,11 +44,15 @@ export default function Landing() {
   // Debug logging for cart count
   console.log('Landing Page Cart Debug:', {
     user: !!user,
+    userLoading,
     cartItems,
+    cartLoading,
     serverCartCount,
     localCartCount: getCartCount(),
     finalCartItemsCount: cartItemsCount,
-    localCart
+    localCart,
+    cartItemsLength: Array.isArray(cartItems) ? cartItems.length : 'not array',
+    cartItemsType: typeof cartItems
   });
 
   // Add to cart mutation for authenticated users
