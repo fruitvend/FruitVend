@@ -6,8 +6,9 @@ import FeaturedCategories from "@/components/featured-categories";
 import MapAndVendors from "@/components/map-vendors";
 import FeaturedProducts from "@/components/featured-products";
 import Footer from "@/components/footer";
-import { CartSidebar } from "@/components/cart-sidebar";
 import LiveChat from "@/components/live-chat";
+import { useLocalCart } from "@/hooks/useLocalCart";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,9 +20,12 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Marketplace() {
   const [tempSearchQuery, setTempSearchQuery] = useState<string>("");
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Use global cart hooks
+  const { addToLocalCart, getCartCount } = useLocalCart();
+  const { openCart } = useGlobalCart();
   
   // Get URL parameters directly from current URL on each render
   const urlParams = new URLSearchParams(window.location.search);
@@ -90,13 +94,13 @@ export default function Marketplace() {
         });
         sessionStorage.setItem('cartWelcomeShown', 'true');
         // Auto-open cart for 3 seconds to show items
-        setIsCartOpen(true);
+        openCart();
         setTimeout(() => {
-          setIsCartOpen(false);
+          // Cart will auto-close by user action
         }, 3000);
       }, 1500);
     }
-  }, [cartItemsCount, toast, setIsCartOpen]);
+  }, [cartItemsCount, toast, openCart]);
 
   const handleQuickSearch = () => {
     if (!tempSearchQuery.trim()) return;
@@ -370,7 +374,9 @@ export default function Marketplace() {
       <FeaturedCategories />
       
       <Footer />
-      <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
+      
+      {/* Cart managed globally by CartProvider */}
+      
       <LiveChat recipientType="support" />
     </div>
   );

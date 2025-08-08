@@ -7,11 +7,11 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { CartSidebar } from "@/components/cart-sidebar";
+import { useLocalCart } from "@/hooks/useLocalCart";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -32,34 +32,15 @@ export default function Landing() {
     retry: false,
   });
 
-  // Local cart state for unauthenticated users
-  const [localCart, setLocalCart] = useState<Array<{id: string, name: string, price: string, quantity: number}>>([]);
+  // Use global cart hooks
+  const { localCart, addToLocalCart, getCartCount } = useLocalCart();
+  const { openCart, setShouldOpenAfterLogin } = useGlobalCart();
 
   // Calculate total cart items (server cart + local cart)
   const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
-  const localCartCount = localCart.reduce((sum, item) => sum + item.quantity, 0);
-  const cartItemsCount = user ? serverCartCount : localCartCount;
+  const cartItemsCount = user ? serverCartCount : getCartCount();
 
-  // Load local cart from localStorage on mount
-  useEffect(() => {
-    const savedCart = localStorage.getItem('fruitvend_local_cart');
-    if (savedCart) {
-      try {
-        setLocalCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.log('Error loading local cart:', e);
-      }
-    }
-  }, []);
 
-  // Save local cart to localStorage whenever it changes
-  useEffect(() => {
-    if (localCart.length > 0) {
-      localStorage.setItem('fruitvend_local_cart', JSON.stringify(localCart));
-    } else {
-      localStorage.removeItem('fruitvend_local_cart');
-    }
-  }, [localCart]);
 
   // Add to cart mutation for authenticated users
   const addToCartMutation = useMutation({
@@ -124,6 +105,11 @@ export default function Landing() {
     // Clear any existing auth errors
     setAuthError(null);
     
+    // If user has items in cart, set flag to open cart after login
+    if (getCartCount() > 0) {
+      setShouldOpenAfterLogin(true);
+    }
+    
     try {
       window.location.href = "/api/login";
     } catch (error) {
@@ -145,21 +131,11 @@ export default function Landing() {
       addToCartMutation.mutate({ productId });
     } else {
       // User not logged in, add to local cart
-      const existingItem = localCart.find(item => item.id === productId);
-      if (existingItem) {
-        setLocalCart(prev => prev.map(item => 
-          item.id === productId 
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        ));
-      } else {
-        setLocalCart(prev => [...prev, {
-          id: productId,
-          name: product.name,
-          price: product.price,
-          quantity: 1
-        }]);
-      }
+      addToLocalCart({
+        id: productId,
+        name: product.name,
+        price: product.price
+      });
       
       toast({
         title: "Added to Cart",
@@ -182,7 +158,7 @@ export default function Landing() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setIsCartOpen(true)}
+                onClick={() => openCart()}
                 className="relative bg-white/80 text-fresh-green hover:bg-white"
               >
                 <ShoppingCart className="h-5 w-5" />
@@ -380,14 +356,6 @@ export default function Landing() {
             Get Started Today
           </Button>
         </div>
-
-        {/* Cart Sidebar */}
-        <CartSidebar 
-          open={isCartOpen} 
-          onOpenChange={setIsCartOpen}
-          localCart={localCart}
-          onUpdateLocalCart={setLocalCart}
-        />
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">

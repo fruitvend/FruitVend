@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useCart } from "@/hooks/useCart";
+import { useLocalCart } from "@/hooks/useLocalCart";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,19 @@ export default function Navigation() {
     queryKey: ["/api/vendors/by-user", user?.id],
     enabled: !!user?.id,
   });
-  const { itemCount, toggleCart } = useCart();
+  // Use global cart hooks
+  const { getCartCount } = useLocalCart();
+  const { openCart } = useGlobalCart();
+  
+  // Get server cart for authenticated users
+  const { data: cartItems = [] } = useQuery({
+    queryKey: ["/api/cart"],
+    retry: false,
+    enabled: !!user?.id,
+  });
+  
+  const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+  const itemCount = user ? serverCartCount : getCartCount();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toast } = useToast();
 
@@ -140,7 +153,7 @@ export default function Navigation() {
               variant="ghost"
               size="sm"
               className="relative p-2"
-              onClick={toggleCart}
+              onClick={openCart}
             >
               <ShoppingCart className="h-5 w-5" />
               {itemCount > 0 && (

@@ -16,8 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 interface CartSidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  localCart?: Array<{id: string, name: string, price: string, quantity: number}>;
-  onUpdateLocalCart?: (cart: Array<{id: string, name: string, price: string, quantity: number}>) => void;
+  localCart: Array<{id: string, name: string, price: string, quantity: number}>;
+  onUpdateLocalCart: (cart: Array<{id: string, name: string, price: string, quantity: number}>) => void;
 }
 
 export function CartSidebar({ open, onOpenChange, localCart = [], onUpdateLocalCart }: CartSidebarProps) {
