@@ -20,9 +20,9 @@ export default function Home() {
 
   // Sync local cart to server after login
   const syncCartMutation = useMutation({
-    mutationFn: async (localCartItems: Array<{id: string, quantity: number}>) => {
+    mutationFn: async (localCartItems: Array<{productId: string, quantity: number}>) => {
       const promises = localCartItems.map(item => 
-        apiRequest('POST', '/api/cart', { productId: item.id, quantity: item.quantity })
+        apiRequest('POST', '/api/cart', { productId: item.productId, quantity: item.quantity })
       );
       return Promise.all(promises);
     },
@@ -57,9 +57,9 @@ export default function Home() {
           console.log('Parsed local cart:', localCart);
           if (Array.isArray(localCart) && localCart.length > 0) {
             console.log('Syncing local cart to server for authenticated user:', localCart);
-            // Transform local cart format to server format
+            // Transform local cart format to server format - use productId instead of id
             const cartItems = localCart.map(item => ({
-              id: item.id,
+              productId: item.id,
               quantity: item.quantity || 1
             }));
             
