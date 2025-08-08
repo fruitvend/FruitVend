@@ -313,13 +313,7 @@ export default function Landing() {
             )}
           </div>
 
-          <Button 
-            onClick={handleLogin}
-            size="lg"
-            className="bg-fruit-orange hover:bg-fruit-orange/90 text-white px-8 py-4 text-lg shadow-xl"
-          >
-            Get Started Today
-          </Button>
+
         </div>
 
         {/* Features Grid */}
@@ -374,7 +368,7 @@ export default function Landing() {
         </div>
 
         {/* Call to Action */}
-        <div className="text-center mt-16">
+        <div className="text-center mt-16 mb-20">
           <h2 className="text-3xl font-bold text-gray-800 mb-4">
             Ready to taste the difference?
           </h2>
