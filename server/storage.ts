@@ -446,8 +446,8 @@ export class DatabaseStorage implements IStorage {
       .from(cartItems)
       .where(
         and(
-          eq(cartItems.userId, cartItem.userId),
-          eq(cartItems.productId, cartItem.productId),
+          eq(cartItems.userId, cartItem.userId!),
+          eq(cartItems.productId, cartItem.productId!),
           cartItem.teamId ? eq(cartItems.teamId, cartItem.teamId) : sql`team_id IS NULL`
         )
       );
@@ -613,7 +613,7 @@ export class DatabaseStorage implements IStorage {
     let tier = subscriptionTier;
     if (!tier) {
       const subscription = await this.getVendorSubscription(vendorId);
-      if (subscription) {
+      if (subscription && subscription.planId) {
         const plan = await this.getSubscriptionPlan(subscription.planId);
         tier = plan?.name.toLowerCase();
       } else {
@@ -625,7 +625,7 @@ export class DatabaseStorage implements IStorage {
     const fees = await db.select().from(feeStructure)
       .where(and(
         eq(feeStructure.isActive, true),
-        eq(feeStructure.subscriptionTier, tier)
+        eq(feeStructure.subscriptionTier, tier!)
       ));
 
     let totalFees = 0;

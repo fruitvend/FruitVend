@@ -50,9 +50,11 @@ export default function Home() {
 
       // Handle cart sync from localStorage to server
       const savedCart = localStorage.getItem('fruitvend_local_cart');
+      console.log('Checking for local cart after login:', savedCart);
       if (savedCart) {
         try {
           const localCart = JSON.parse(savedCart);
+          console.log('Parsed local cart:', localCart);
           if (Array.isArray(localCart) && localCart.length > 0) {
             console.log('Syncing local cart to server for authenticated user:', localCart);
             // Transform local cart format to server format
@@ -61,6 +63,7 @@ export default function Home() {
               quantity: item.quantity || 1
             }));
             
+            console.log('Transformed cart items for server:', cartItems);
             syncCartMutation.mutate(cartItems);
             
             // Clear local cart after sync to prevent duplicates
@@ -69,9 +72,10 @@ export default function Home() {
             // Open cart if flagged to do so
             if (shouldOpenAfterLogin) {
               setTimeout(() => {
+                console.log('Opening cart after successful sync');
                 setCartOpen(true);
                 setShouldOpenAfterLogin(false);
-              }, 1000); // Small delay to ensure cart data is loaded
+              }, 1500); // Increased delay to ensure cart data is loaded
             }
           }
         } catch (error) {

@@ -40,6 +40,17 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
   // Use server cart if authenticated, otherwise use local cart
   const cartItems = user ? serverCartItems : localCart;
   
+  // Debug logging
+  console.log('Cart Sidebar Debug:', {
+    user: !!user,
+    localCart,
+    serverCartItems,
+    cartItems,
+    cartItemsType: typeof cartItems,
+    isArray: Array.isArray(cartItems),
+    length: Array.isArray(cartItems) ? cartItems.length : 'not array'
+  });
+  
 
 
   // Update cart item quantity
