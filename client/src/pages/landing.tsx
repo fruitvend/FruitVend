@@ -360,15 +360,15 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
-          <div className="w-full max-w-6xl mx-auto mb-16 px-4">
+        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart && Array.isArray(localCart) && localCart.length > 0)) && (
+          <div className="w-full max-w-6xl mx-auto mb-16 px-4 relative z-20 bg-transparent">
             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
               Your Shopping Cart
             </h2>
 
             <div className="bg-white shadow-2xl rounded-xl border border-gray-200 p-8 mb-8">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {(user ? cartItems : localCart).map((item: any, index: number) => {
+                {((user && Array.isArray(cartItems)) ? cartItems : (localCart && Array.isArray(localCart) ? localCart : [])).map((item: any, index: number) => {
                   // For local cart items, find the full product details from products array
                   let fullProduct;
                   if (user) {

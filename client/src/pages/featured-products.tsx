@@ -7,11 +7,23 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { CartSidebar } from "@/components/cart-sidebar";
 import { useState } from "react";
+import { useLocalCart } from "@/hooks/useLocalCart";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 export default function FeaturedProducts() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCartOpen, setIsCartOpen] = useState(false);
+  
+  // Local cart support for unauthenticated users
+  const { localCart, addToLocalCart, getCartCount } = useLocalCart();
+  const { openCart } = useGlobalCart();
+
+  // Check if user is authenticated
+  const { data: user } = useQuery({
+    queryKey: ["/api/auth/user"],
+    retry: false,
+  });
 
   // Fetch all products (since we don't have featured filtering yet)
   const { data: products, isLoading: productsLoading } = useQuery({
@@ -25,7 +37,9 @@ export default function FeaturedProducts() {
     retry: false,
   });
 
-  const cartItemsCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+  // Calculate total cart items (server cart + local cart)
+  const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
+  const cartItemsCount = user ? serverCartCount : getCartCount();
 
   // Add to cart mutation
   const addToCartMutation = useMutation({
@@ -62,7 +76,27 @@ export default function FeaturedProducts() {
   const handleAddToCart = (event: React.MouseEvent, productId: string) => {
     event.preventDefault();
     event.stopPropagation();
-    addToCartMutation.mutate({ productId });
+    
+    const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
+    if (!product) return;
+
+    // Check if user is authenticated
+    if (user) {
+      // User is logged in, add to server cart
+      addToCartMutation.mutate({ productId });
+    } else {
+      // User not logged in, add to local cart
+      addToLocalCart({
+        id: productId,
+        name: product.name,
+        price: product.price
+      });
+      
+      toast({
+        title: "Added to Cart",
+        description: `${product.name} added successfully! Sign in when ready to checkout.`,
+      });
+    }
   };
 
   const handleBackToHome = () => {
@@ -87,7 +121,7 @@ export default function FeaturedProducts() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => openCart()}
               className="relative text-fresh-green hover:bg-fresh-green/10"
             >
               <ShoppingCart className="h-5 w-5" />
