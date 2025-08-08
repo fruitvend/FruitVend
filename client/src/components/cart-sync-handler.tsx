@@ -23,16 +23,21 @@ export function CartSyncHandler() {
       
       // Open cart if flagged to do so AND it's from checkout flow
       const isCheckoutFlow = localStorage.getItem('fruitvend_checkout_flow');
+      console.log('=== Cart sync success, checking cart opening logic ===', {
+        shouldOpenAfterLogin,
+        isCheckoutFlow
+      });
+      
       if (shouldOpenAfterLogin && isCheckoutFlow) {
         setTimeout(() => {
-          console.log('Opening cart after successful sync from checkout flow');
+          console.log('=== Opening cart after successful sync from checkout flow ===');
           setCartOpen(true);
           setShouldOpenAfterLogin(false);
           localStorage.removeItem('fruitvend_checkout_flow'); // Clean up checkout flow flag
         }, 1000); // Delay to ensure cart data is loaded
       } else if (shouldOpenAfterLogin) {
         // Clear the flag if it's not a checkout flow
-        console.log('Cart sync completed but not opening cart (not checkout flow)');
+        console.log('=== Cart sync completed but not opening cart (not checkout flow) ===');
         setShouldOpenAfterLogin(false);
       }
     },
@@ -46,54 +51,58 @@ export function CartSyncHandler() {
 
   // Global cart sync effect - runs on every auth state change
   useEffect(() => {
-    console.log('CartSyncHandler useEffect triggered:', { 
+    console.log('=== CartSyncHandler useEffect triggered ===', { 
       authLoading, 
       user: !!user, 
-      shouldOpenAfterLogin 
+      shouldOpenAfterLogin,
+      userId: user?.id
+    });
+    
+    // Always log current localStorage state for debugging
+    const savedCart = localStorage.getItem('fruitvend_local_cart');
+    const checkoutFlow = localStorage.getItem('fruitvend_checkout_flow');
+    const openCartFlag = localStorage.getItem('fruitvend_open_cart_after_login');
+    
+    console.log('=== Current localStorage state ===', {
+      savedCart,
+      checkoutFlow,
+      openCartFlag,
+      shouldOpenAfterLogin
     });
     
     if (!authLoading && user) {
-      // Handle cart sync from localStorage to server
-      const savedCart = localStorage.getItem('fruitvend_local_cart');
-      const checkoutFlow = localStorage.getItem('fruitvend_checkout_flow');
-      const openCartFlag = localStorage.getItem('fruitvend_open_cart_after_login');
-      
-      console.log('Cart sync debug from global handler:', {
-        savedCart,
-        checkoutFlow,
-        openCartFlag,
-        shouldOpenAfterLogin
-      });
+      console.log('=== User is authenticated, processing cart sync ===');
       
       if (savedCart) {
         try {
           const localCart = JSON.parse(savedCart);
-          console.log('Parsed local cart in global handler:', localCart);
+          console.log('=== Parsed local cart ===', localCart);
           if (Array.isArray(localCart) && localCart.length > 0) {
-            console.log('Syncing local cart to server from global handler:', localCart);
+            console.log('=== Syncing local cart to server ===', localCart);
             // Transform local cart format to server format - use productId instead of id
             const cartItems = localCart.map(item => ({
               productId: item.id,
               quantity: item.quantity || 1
             }));
             
-            console.log('Transformed cart items for server in global handler:', cartItems);
+            console.log('=== Transformed cart items for server ===', cartItems);
             syncCartMutation.mutate(cartItems);
             
             // Clear local cart after sync to prevent duplicates
             localStorage.removeItem('fruitvend_local_cart');
+            console.log('=== Removed local cart from localStorage after sync ===');
           } else {
-            console.log('Local cart is empty or invalid in global handler:', localCart);
+            console.log('=== Local cart is empty or invalid ===', localCart);
           }
         } catch (error) {
-          console.error('Error parsing local cart in global handler:', error);
+          console.error('=== Error parsing local cart ===', error);
         }
       } else {
-        console.log('No local cart found in localStorage in global handler');
+        console.log('=== No local cart found in localStorage ===');
         
         // If no cart to sync but flags are set, clear them
         if (shouldOpenAfterLogin || checkoutFlow || openCartFlag) {
-          console.log('Clearing flags since no cart to sync in global handler');
+          console.log('=== Clearing flags since no cart to sync ===');
           setShouldOpenAfterLogin(false);
           localStorage.removeItem('fruitvend_checkout_flow');
           localStorage.removeItem('fruitvend_open_cart_after_login');
