@@ -55,11 +55,11 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
 
   // Update cart item quantity
   const updateQuantityMutation = useMutation({
-    mutationFn: async ({ productId, quantity }: { productId: string; quantity: number }) => {
+    mutationFn: async ({ cartItemId, quantity }: { cartItemId: string; quantity: number }) => {
       if (quantity === 0) {
-        return apiRequest('DELETE', `/api/cart/${productId}`);
+        return apiRequest('DELETE', `/api/cart/${cartItemId}`);
       }
-      return apiRequest('PUT', '/api/cart', { productId, quantity });
+      return apiRequest('PATCH', `/api/cart/${cartItemId}`, { quantity });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
@@ -114,20 +114,20 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
     },
   });
 
-  const handleQuantityChange = (productId: string, newQuantity: number) => {
+  const handleQuantityChange = (itemId: string, newQuantity: number) => {
     if (newQuantity < 0) return;
     if (user) {
-      updateQuantityMutation.mutate({ productId, quantity: newQuantity });
+      updateQuantityMutation.mutate({ cartItemId: itemId, quantity: newQuantity });
     } else {
-      handleLocalQuantityChange(productId, newQuantity);
+      handleLocalQuantityChange(itemId, newQuantity);
     }
   };
 
-  const handleRemoveItem = (productId: string) => {
+  const handleRemoveItem = (itemId: string) => {
     if (user) {
-      removeItemMutation.mutate(productId);
+      removeItemMutation.mutate(itemId);
     } else {
-      handleLocalQuantityChange(productId, 0);
+      handleLocalQuantityChange(itemId, 0);
     }
   };
 
@@ -256,7 +256,7 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleQuantityChange(item.productId || item.id, (item.quantity || 1) - 1)}
+                      onClick={() => handleQuantityChange(user ? item.id : item.id, (item.quantity || 1) - 1)}
                       disabled={updateQuantityMutation.isPending}
                       className="h-7 w-7 p-0"
                     >
@@ -270,7 +270,7 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleQuantityChange(item.productId || item.id, (item.quantity || 1) + 1)}
+                      onClick={() => handleQuantityChange(user ? item.id : item.id, (item.quantity || 1) + 1)}
                       disabled={updateQuantityMutation.isPending}
                       className="h-7 w-7 p-0"
                     >
@@ -280,7 +280,7 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleRemoveItem(item.productId || item.id)}
+                      onClick={() => handleRemoveItem(user ? item.id : item.id)}
                       disabled={removeItemMutation.isPending}
                       className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                     >
