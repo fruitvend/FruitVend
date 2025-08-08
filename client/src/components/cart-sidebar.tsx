@@ -148,13 +148,21 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
       return;
     }
     
-    toast({
-      title: "Sign in required",
-      description: "Please sign in to complete your purchase.",
-    });
-    setTimeout(() => {
-      window.location.href = "/api/login";
-    }, 1500);
+    if (!user) {
+      // User not authenticated, redirect to OAuth login
+      console.log("Redirecting to checkout via OAuth...");
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to complete your purchase.",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 1500);
+    } else {
+      // User is authenticated, go to checkout page
+      console.log("Redirecting to checkout page...");
+      window.location.href = "/checkout";
+    }
   };
 
   const cartTotal = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => {

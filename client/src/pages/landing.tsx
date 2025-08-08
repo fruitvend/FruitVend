@@ -207,24 +207,7 @@ export default function Landing() {
                     </Badge>
                   )}
                 </button>
-                {/* Proceed to Checkout Button - appears when cart has items */}
-                {cartItemsCount > 0 && (
-                  <Button
-                    onClick={() => {
-                      if (!user) {
-                        // Redirect to OAuth login if not authenticated
-                        console.log("Redirecting to checkout via OAuth...");
-                        window.location.href = "/api/login";
-                      } else {
-                        // Navigate to checkout if authenticated
-                        window.location.href = "/checkout";
-                      }
-                    }}
-                    className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 whitespace-nowrap bg-fresh-green hover:bg-fresh-green/90 text-white px-3 py-1 text-sm rounded-md shadow-lg"
-                  >
-                    Proceed to Checkout
-                  </Button>
-                )}
+
               </div>
               
               <Button 
