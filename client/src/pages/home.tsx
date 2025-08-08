@@ -55,9 +55,12 @@ export default function Home() {
 
   // Check for post-login actions and cart sync
   useEffect(() => {
+    console.log('Home useEffect triggered:', { authLoading, user: !!user, shouldOpenAfterLogin });
+    
     if (!authLoading && user) {
       // Handle vendor registration redirect
       const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
+      console.log('Post-login action:', postLoginAction);
       
       if (postLoginAction === 'vendor_registration') {
         console.log('Redirecting to vendor registration after login');
@@ -68,7 +71,16 @@ export default function Home() {
 
       // Handle cart sync from localStorage to server
       const savedCart = localStorage.getItem('fruitvend_local_cart');
-      console.log('Checking for local cart after login:', savedCart);
+      const checkoutFlow = localStorage.getItem('fruitvend_checkout_flow');
+      const openCartFlag = localStorage.getItem('fruitvend_open_cart_after_login');
+      
+      console.log('Cart sync debug:', {
+        savedCart,
+        checkoutFlow,
+        openCartFlag,
+        shouldOpenAfterLogin
+      });
+      
       if (savedCart) {
         try {
           const localCart = JSON.parse(savedCart);
@@ -86,9 +98,21 @@ export default function Home() {
             
             // Clear local cart after sync to prevent duplicates
             localStorage.removeItem('fruitvend_local_cart');
+          } else {
+            console.log('Local cart is empty or invalid:', localCart);
           }
         } catch (error) {
           console.error('Error parsing local cart:', error);
+        }
+      } else {
+        console.log('No local cart found in localStorage');
+        
+        // If no cart to sync but flags are set, clear them
+        if (shouldOpenAfterLogin || checkoutFlow || openCartFlag) {
+          console.log('Clearing flags since no cart to sync');
+          setShouldOpenAfterLogin(false);
+          localStorage.removeItem('fruitvend_checkout_flow');
+          localStorage.removeItem('fruitvend_open_cart_after_login');
         }
       }
     }
