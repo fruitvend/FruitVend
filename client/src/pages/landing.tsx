@@ -27,11 +27,20 @@ export default function Landing() {
     retry: false,
   });
 
-  const { data: cartItems = [], isLoading: cartLoading } = useQuery({
+  const { data: cartItems = [], isLoading: cartLoading, refetch: refetchCart } = useQuery({
     queryKey: ["/api/cart"],
     retry: false,
     enabled: !!user && !userLoading,
+    staleTime: 0, // Always refetch when component mounts
+    cacheTime: 0, // Don't cache the data
   });
+
+  // Refetch cart when user authentication state changes
+  useEffect(() => {
+    if (user && !userLoading) {
+      refetchCart();
+    }
+  }, [user, userLoading, refetchCart]);
 
   // Use global cart hooks
   const { localCart, addToLocalCart, getCartCount } = useLocalCart();
@@ -52,7 +61,8 @@ export default function Landing() {
     finalCartItemsCount: cartItemsCount,
     localCart,
     cartItemsLength: Array.isArray(cartItems) ? cartItems.length : 'not array',
-    cartItemsType: typeof cartItems
+    cartItemsType: typeof cartItems,
+    cartQueryEnabled: !!user && !userLoading
   });
 
   // Add to cart mutation for authenticated users
