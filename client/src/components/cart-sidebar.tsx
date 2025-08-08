@@ -26,6 +26,7 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
+  const { setShouldOpenAfterLogin } = useGlobalCart();
 
   const { data: user } = useQuery({
     queryKey: ["/api/auth/user"],
@@ -44,12 +45,17 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
   // Debug logging
   console.log('Cart Sidebar Debug:', {
     user: !!user,
+    userLoading: isLoading,
     localCart,
+    localCartLength: Array.isArray(localCart) ? localCart.length : 0,
     serverCartItems,
+    serverCartLength: Array.isArray(serverCartItems) ? serverCartItems.length : 0,
     cartItems,
     cartItemsType: typeof cartItems,
     isArray: Array.isArray(cartItems),
-    length: Array.isArray(cartItems) ? cartItems.length : 'not array'
+    length: Array.isArray(cartItems) ? cartItems.length : 'not array',
+    shouldUseLocal: !user,
+    actualCartItemsUsed: user ? 'server' : 'local'
   });
   
 
@@ -154,7 +160,14 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
   };
 
   const handleCheckout = () => {
+    console.log("=== CHECKOUT BUTTON CLICKED ===", {
+      cartItems,
+      cartItemsLength: Array.isArray(cartItems) ? cartItems.length : 0,
+      user: !!user
+    });
+    
     if (!Array.isArray(cartItems) || cartItems.length === 0) {
+      console.log("=== CHECKOUT: Cart is empty, showing toast ===");
       toast({
         title: "Cart is empty",
         description: "Add some products to your cart before checkout.",
