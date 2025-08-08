@@ -36,22 +36,31 @@ export function useLocalCart() {
   }, [localCart]);
 
   const addToLocalCart = (product: { id: string; name: string; price: string }) => {
+    console.log('useLocalCart: addToLocalCart called with:', product);
+    console.log('useLocalCart: current localCart before update:', localCart);
+    
     setLocalCart(prev => {
+      console.log('useLocalCart: prev state in setter:', prev);
       const existingItem = prev.find(item => item.id === product.id);
+      
+      let newCart;
       if (existingItem) {
-        return prev.map(item =>
+        newCart = prev.map(item =>
           item.id === product.id 
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       } else {
-        return [...prev, {
+        newCart = [...prev, {
           id: product.id,
           name: product.name,
           price: product.price,
           quantity: 1
         }];
       }
+      
+      console.log('useLocalCart: new cart state:', newCart);
+      return newCart;
     });
   };
 

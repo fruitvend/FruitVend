@@ -140,17 +140,14 @@ export default function Landing() {
       addToCartMutation.mutate({ productId });
     } else {
       console.log('Adding to local cart');
+      console.log('Product data being added:', { id: productId, name: product.name, price: product.price });
+      
       // User not logged in, add to local cart
       addToLocalCart({
         id: productId,
         name: product.name,
         price: product.price
       });
-      
-      // Force a small delay to see if state updates
-      setTimeout(() => {
-        console.log('LocalCart after add (delayed):', localCart);
-      }, 100);
       
       toast({
         title: "Added to Cart",
