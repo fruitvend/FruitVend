@@ -29,9 +29,27 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
       console.log('Local cart synced to server successfully');
+      
+      // Open cart if flagged to do so AND it's from checkout flow
+      const isCheckoutFlow = localStorage.getItem('fruitvend_checkout_flow');
+      if (shouldOpenAfterLogin && isCheckoutFlow) {
+        setTimeout(() => {
+          console.log('Opening cart after successful sync from checkout flow');
+          setCartOpen(true);
+          setShouldOpenAfterLogin(false);
+          localStorage.removeItem('fruitvend_checkout_flow'); // Clean up checkout flow flag
+        }, 500); // Shorter delay since we're in the success callback
+      } else if (shouldOpenAfterLogin) {
+        // Clear the flag if it's not a checkout flow
+        console.log('Cart sync completed but not opening cart (not checkout flow)');
+        setShouldOpenAfterLogin(false);
+      }
     },
     onError: (error) => {
       console.error('Failed to sync local cart to server:', error);
+      // Clear flags on error too
+      setShouldOpenAfterLogin(false);
+      localStorage.removeItem('fruitvend_checkout_flow');
     }
   });
 
@@ -68,21 +86,6 @@ export default function Home() {
             
             // Clear local cart after sync to prevent duplicates
             localStorage.removeItem('fruitvend_local_cart');
-            
-            // Open cart if flagged to do so AND it's from checkout flow
-            const isCheckoutFlow = localStorage.getItem('fruitvend_checkout_flow');
-            if (shouldOpenAfterLogin && isCheckoutFlow) {
-              setTimeout(() => {
-                console.log('Opening cart after successful sync from checkout flow');
-                setCartOpen(true);
-                setShouldOpenAfterLogin(false);
-                localStorage.removeItem('fruitvend_checkout_flow'); // Clean up checkout flow flag
-              }, 1500); // Increased delay to ensure cart data is loaded
-            } else if (shouldOpenAfterLogin) {
-              // Clear the flag if it's not a checkout flow
-              console.log('Cart sync completed but not opening cart (not checkout flow)');
-              setShouldOpenAfterLogin(false);
-            }
           }
         } catch (error) {
           console.error('Error parsing local cart:', error);

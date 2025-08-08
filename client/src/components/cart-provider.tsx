@@ -14,14 +14,7 @@ export function CartProvider({ children }: CartProviderProps) {
   const { localCart, setLocalCart, updateLocalCartQuantity, clearLocalCart, getCartCount } = useLocalCart();
   const { isCartOpen, setCartOpen, shouldOpenAfterLogin, setShouldOpenAfterLogin } = useGlobalCart();
 
-  // Check if user just logged in and has items in local cart
-  useEffect(() => {
-    if (!authLoading && user && shouldOpenAfterLogin) {
-      // User just logged in, open cart sidebar
-      setCartOpen(true);
-      setShouldOpenAfterLogin(false);
-    }
-  }, [user, authLoading, shouldOpenAfterLogin, setCartOpen, setShouldOpenAfterLogin]);
+  // Note: Cart opening logic moved to home.tsx after successful sync
 
   return (
     <>
