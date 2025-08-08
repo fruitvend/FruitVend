@@ -360,20 +360,29 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
+        {(() => {
+          const userCartItems = user && Array.isArray(cartItems) ? cartItems : [];
+          const guestCartItems = !user && Array.isArray(localCart) ? localCart : [];
+          const shouldShowCart = (userCartItems.length > 0) || (guestCartItems.length > 0);
+          console.log('Cart Preview Check - User:', !!user, 'User cart:', userCartItems.length, 'Guest cart:', guestCartItems.length, 'Should show:', shouldShowCart);
+          return shouldShowCart;
+        })() && (
           <div className="mb-16 relative z-10">
             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
               Your Shopping Cart
             </h2>
             <div className="text-center text-sm text-gray-600 dark:text-gray-300 mb-4">
-              DEBUG: Cart section is rendering - Items: {(user ? cartItems : localCart)?.length || 0}
+              DEBUG: Cart section is rendering - Items: {(() => {
+                const items = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
+                return items.length;
+              })()}
             </div>
             <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border border-gray-200 dark:border-gray-600 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {(() => {
-                  const itemsToRender = user ? cartItems : localCart;
+                  const itemsToRender = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
                   console.log('Cart Preview - Items to render:', itemsToRender);
-                  console.log('Cart Preview - Items count:', itemsToRender?.length);
+                  console.log('Cart Preview - Items count:', itemsToRender.length);
                   return itemsToRender;
                 })().map((item: any, index: number) => {
                   // For local cart items, find the full product details from products array
@@ -448,12 +457,13 @@ export default function Landing() {
               </div>
               
               {/* Cart Total */}
-              {((user && Array.isArray(cartItems)) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
-                <div className="border-t border-white/30 pt-4 mb-6">
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-medium text-gray-800">Total:</span>
-                    <span className="text-xl font-bold text-fresh-green">
-                      ${(user ? cartItems : localCart).reduce((sum: number, item: any) => {
+              <div className="border-t border-white/30 pt-4 mb-6">
+                <div className="flex justify-between items-center">
+                  <span className="text-lg font-medium text-gray-800 dark:text-gray-100">Total:</span>
+                  <span className="text-xl font-bold text-fresh-green">
+                    ${(() => {
+                      const itemsForTotal = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
+                      return itemsForTotal.reduce((sum: number, item: any) => {
                         let fullProduct;
                         if (user) {
                           fullProduct = item.product || item;
@@ -473,11 +483,11 @@ export default function Landing() {
                         }
                         const price = parseFloat(fullProduct?.price || '0');
                         return sum + (price * (item.quantity || 1));
-                      }, 0).toFixed(2)}
-                    </span>
-                  </div>
+                      }, 0).toFixed(2);
+                    })()}
+                  </span>
                 </div>
-              )}
+              </div>
               
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Button 
