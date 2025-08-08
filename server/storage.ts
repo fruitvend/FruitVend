@@ -93,7 +93,7 @@ export interface IStorage {
   
   // Cart operations
   addToCart(cartItem: InsertCartItem): Promise<CartItem>;
-  getCartItems(userId: string, teamId?: string): Promise<CartItem[]>;
+  getCartItems(userId: string, teamId?: string): Promise<any[]>;
   updateCartItem(id: string, quantity: number): Promise<CartItem>;
   removeFromCart(id: string): Promise<void>;
   clearCart(userId: string, teamId?: string): Promise<void>;
@@ -470,12 +470,36 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getCartItems(userId: string, teamId?: string): Promise<CartItem[]> {
+  async getCartItems(userId: string, teamId?: string): Promise<any[]> {
     const condition = teamId 
       ? and(eq(cartItems.userId, userId), eq(cartItems.teamId, teamId))
       : and(eq(cartItems.userId, userId), sql`team_id IS NULL`);
     
-    return await db.select().from(cartItems).where(condition);
+    return await db
+      .select({
+        id: cartItems.id,
+        userId: cartItems.userId,
+        productId: cartItems.productId,
+        quantity: cartItems.quantity,
+        teamId: cartItems.teamId,
+        createdAt: cartItems.createdAt,
+        updatedAt: cartItems.updatedAt,
+        product: {
+          id: products.id,
+          name: products.name,
+          price: products.price,
+          unit: products.unit,
+          imageUrl: products.imageUrl,
+          vendor: {
+            id: vendors.id,
+            businessName: vendors.businessName,
+          }
+        }
+      })
+      .from(cartItems)
+      .innerJoin(products, eq(cartItems.productId, products.id))
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .where(condition);
   }
 
   async updateCartItem(id: string, quantity: number): Promise<CartItem> {
