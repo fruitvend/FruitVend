@@ -130,11 +130,26 @@ export default function Checkout() {
   const [clientSecret, setClientSecret] = useState("");
   const [currentStep, setCurrentStep] = useState<"shipping" | "payment">("shipping");
 
-  // Fetch cart items
-  const { data: cartItems = [], isLoading: cartLoading } = useQuery<any[]>({
+  // Fetch cart items (only for authenticated users)
+  const { data: serverCartItems = [], isLoading: cartLoading } = useQuery<any[]>({
     queryKey: ["/api/cart"],
     enabled: !!user,
   });
+
+  // Get local cart items for non-authenticated users
+  const getLocalCartItems = () => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const savedCart = localStorage.getItem('fruitvend_local_cart');
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch (error) {
+      console.error('Error reading local cart:', error);
+      return [];
+    }
+  };
+
+  // Use server cart for authenticated users, local cart for non-authenticated
+  const cartItems = user ? serverCartItems : getLocalCartItems();
 
   // Shipping form
   const form = useForm<ShippingFormData>({
@@ -171,7 +186,9 @@ export default function Checkout() {
         })),
       });
     },
-    onSuccess: (data: any) => {
+    onSuccess: async (response: Response) => {
+      const data = await response.json();
+      console.log("Payment intent response:", data);
       setClientSecret(data.clientSecret);
       setCurrentStep("payment");
     },
@@ -195,29 +212,11 @@ export default function Checkout() {
     window.location.href = "/order-confirmation";
   };
 
-  // Redirect if not authenticated
+  // Show loading state
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-fresh-green border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-center">Sign In Required</CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p>You need to sign in to access the checkout page.</p>
-            <Button asChild className="w-full">
-              <Link href="/api/login">Sign In</Link>
-            </Button>
-          </CardContent>
-        </Card>
       </div>
     );
   }
@@ -522,6 +521,9 @@ export default function Checkout() {
                   ) : (
                     <div className="text-center py-8 text-gray-500">
                       <p>Please complete the shipping information above to proceed with payment.</p>
+                      {currentStep === "payment" && (
+                        <p className="text-sm mt-2">Setting up payment form...</p>
+                      )}
                     </div>
                   )}
                 </CardContent>
