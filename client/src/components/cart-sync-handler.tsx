@@ -31,18 +31,23 @@ export function CartSyncHandler() {
         openCartFlag
       });
       
+      // Open cart automatically if it's from checkout flow OR if there were items synced
       if ((shouldOpenAfterLogin || openCartFlag) && isCheckoutFlow) {
         setTimeout(() => {
           console.log('=== Opening cart after successful sync from checkout flow ===');
           setCartOpen(true);
           setShouldOpenAfterLogin(false);
-          localStorage.removeItem('fruitvend_checkout_flow'); // Clean up checkout flow flag
-          localStorage.removeItem('fruitvend_open_cart_after_login'); // Clean up open cart flag
-        }, 1000); // Delay to ensure cart data is loaded
+          localStorage.removeItem('fruitvend_checkout_flow');
+          localStorage.removeItem('fruitvend_open_cart_after_login');
+        }, 1000);
       } else if (shouldOpenAfterLogin || openCartFlag) {
-        // Clear the flag if it's not a checkout flow
         console.log('=== Cart sync completed but not opening cart (not checkout flow) ===');
         setShouldOpenAfterLogin(false);
+        localStorage.removeItem('fruitvend_open_cart_after_login');
+      } else {
+        // Even without checkout flow flags, if we synced items, clean up
+        console.log('=== Cart synced without checkout flow flags, cleaning up ===');
+        localStorage.removeItem('fruitvend_checkout_flow');
         localStorage.removeItem('fruitvend_open_cart_after_login');
       }
     },
@@ -78,7 +83,9 @@ export function CartSyncHandler() {
     if (!authLoading && user) {
       console.log('=== User is authenticated, processing cart sync ===');
       
+      // ALWAYS sync cart if there's a saved cart, regardless of flags
       if (savedCart) {
+        console.log('=== Found saved cart, will sync regardless of checkout flow flags ===');
         try {
           const localCart = JSON.parse(savedCart);
           console.log('=== Parsed local cart ===', localCart);
