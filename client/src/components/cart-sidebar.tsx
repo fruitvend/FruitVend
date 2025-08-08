@@ -20,7 +20,7 @@ interface CartSidebarProps {
   onUpdateLocalCart: (cart: Array<{id: string, name: string, price: string, quantity: number}>) => void;
 }
 
-export function CartSidebar({ open, onOpenChange, localCart = [], onUpdateLocalCart }: CartSidebarProps) {
+export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }: CartSidebarProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
