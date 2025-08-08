@@ -361,11 +361,14 @@ export default function Landing() {
 
         {/* Cart Preview Section - Shows current cart items */}
         {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
-          <div className="mb-16">
-            <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
+          <div className="mb-16 relative z-10">
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
               Your Shopping Cart
             </h2>
-            <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
+            <div className="text-center text-sm text-gray-600 dark:text-gray-300 mb-4">
+              DEBUG: Cart section is rendering - Items: {(user ? cartItems : localCart)?.length || 0}
+            </div>
+            <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border border-gray-200 dark:border-gray-600 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {(() => {
                   const itemsToRender = user ? cartItems : localCart;
@@ -397,12 +400,13 @@ export default function Landing() {
                   }
                   
                   console.log('Cart Preview - Rendering item:', item, 'Full product:', fullProduct);
+                  console.log('Cart Preview - About to render card with key:', item.id || item.productId || `cart-item-${index}`);
                   
                   return (
-                    <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
+                    <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white dark:bg-gray-700 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200 dark:border-gray-600">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center flex-shrink-0">
+                          <div className="w-16 h-16 bg-gray-200 dark:bg-gray-600 rounded-md flex items-center justify-center flex-shrink-0">
                             {fullProduct.imageUrl ? (
                               <img
                                 src={fullProduct.imageUrl}
@@ -415,17 +419,17 @@ export default function Landing() {
                           </div>
                           
                           <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-gray-900 truncate text-sm">
+                            <h4 className="font-medium text-gray-900 dark:text-gray-100 truncate text-sm">
                               {fullProduct.name || 'Product'}
                             </h4>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-gray-600 dark:text-gray-300">
                               ${fullProduct.price || '0'} {fullProduct.unit || 'per lb'}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
                               Qty: {item.quantity || 1}
                             </p>
                             {fullProduct.vendor?.businessName && (
-                              <p className="text-xs text-gray-400">
+                              <p className="text-xs text-gray-400 dark:text-gray-500">
                                 {fullProduct.vendor.businessName}
                               </p>
                             )}
