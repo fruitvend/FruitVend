@@ -368,6 +368,9 @@ export default function Landing() {
             <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {(user ? cartItems : localCart).map((item: any) => {
+                  // Debug local cart item structure
+                  console.log('Cart item:', item);
+                  
                   // For local cart items, find the full product details from products array
                   let fullProduct;
                   if (user) {
@@ -378,9 +381,18 @@ export default function Landing() {
                     fullProduct = Array.isArray(products) 
                       ? products.find((p: any) => p.id === item.id) 
                       : null;
+                    
+                    console.log('Found full product:', fullProduct);
+                    
                     // Fallback to local cart item data if product not found
                     if (!fullProduct) {
-                      fullProduct = item;
+                      fullProduct = {
+                        id: item.id,
+                        name: item.name,
+                        price: item.price,
+                        unit: 'lb', // Default unit
+                        imageUrl: null
+                      };
                     }
                   }
                   
