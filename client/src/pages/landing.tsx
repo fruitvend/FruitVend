@@ -376,6 +376,15 @@ export default function Landing() {
           <p>CartItems: {JSON.stringify(cartItems)} (length: {Array.isArray(cartItems) ? cartItems.length : 'not array'})</p>
           <p>LocalCart: {JSON.stringify(localCart)} (length: {Array.isArray(localCart) ? localCart.length : 'not array'})</p>
           <p>Should show cart: {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart && Array.isArray(localCart) && localCart.length > 0)) ? 'YES' : 'NO'}</p>
+          <button 
+            onClick={() => {
+              console.log('FORCE ADD TEST');
+              addToLocalCart({id: 'test-123', name: 'Test Apple', price: '2.99'});
+            }}
+            className="bg-blue-500 text-white px-4 py-2 rounded mt-2"
+          >
+            FORCE ADD TEST ITEM
+          </button>
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}

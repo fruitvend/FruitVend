@@ -37,6 +37,11 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
 
   // Use server cart if authenticated, otherwise use local cart
   const cartItems = user ? serverCartItems : localCart;
+  
+  console.log('CartSidebar: user:', user);
+  console.log('CartSidebar: serverCartItems:', serverCartItems);
+  console.log('CartSidebar: localCart:', localCart);
+  console.log('CartSidebar: final cartItems:', cartItems);
 
   // Update cart item quantity
   const updateQuantityMutation = useMutation({
