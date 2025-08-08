@@ -100,13 +100,17 @@ function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-gray-50 p-4 rounded-lg">
-        <PaymentElement />
+      <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+        <PaymentElement 
+          options={{
+            layout: "tabs"
+          }}
+        />
       </div>
       
       <Button 
         type="submit" 
-        disabled={!stripe || isProcessing}
+        disabled={!stripe || !elements || isProcessing}
         className="w-full bg-fresh-green hover:bg-deep-green text-white py-3 text-lg"
         size="lg"
       >
@@ -499,14 +503,26 @@ export default function Checkout() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {clientSecret && (
-                    <Elements stripe={stripePromise} options={{ clientSecret }}>
+                  {clientSecret ? (
+                    <Elements 
+                      stripe={stripePromise} 
+                      options={{ 
+                        clientSecret,
+                        appearance: {
+                          theme: 'stripe'
+                        }
+                      }}
+                    >
                       <CheckoutForm 
                         cartItems={cartItems}
                         shippingData={form.getValues()}
                         onPaymentSuccess={handlePaymentSuccess}
                       />
                     </Elements>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <p>Please complete the shipping information above to proceed with payment.</p>
+                    </div>
                   )}
                 </CardContent>
               </Card>

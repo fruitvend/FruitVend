@@ -40,6 +40,8 @@ function Router() {
           <Route path="/featured-products" component={FeaturedProducts} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />
+          <Route path="/checkout" component={Checkout} />
+          <Route path="/order-confirmation" component={OrderConfirmation} />
           <Route path="/auth-help" component={AuthHelp} />
           <Route path="/auth-test" component={AuthTest} />
           <Route path="/login-test" component={LoginTest} />
