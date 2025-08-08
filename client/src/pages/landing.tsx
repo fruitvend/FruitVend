@@ -357,6 +357,87 @@ export default function Landing() {
           </Button>
         </div>
 
+        {/* Cart Preview Section - Shows current cart items */}
+        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart.length > 0)) && (
+          <div className="mb-16">
+            <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
+              Your Shopping Cart
+            </h2>
+            <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                {(user ? cartItems : localCart).map((item: any) => {
+                  const product = item.product || item;
+                  return (
+                    <Card key={item.id || item.productId} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 bg-gray-200 rounded-md flex items-center justify-center flex-shrink-0">
+                            {product.imageUrl ? (
+                              <img
+                                src={product.imageUrl}
+                                alt={product.name}
+                                className="w-full h-full object-cover rounded-md"
+                              />
+                            ) : (
+                              <Apple className="h-6 w-6 text-gray-500" />
+                            )}
+                          </div>
+                          
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-gray-900 truncate text-sm">
+                              {product.name || 'Product'}
+                            </h4>
+                            <p className="text-sm text-gray-600">
+                              ${product.price || '0'} {product.unit ? `per ${product.unit}` : ''}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Qty: {item.quantity || 1}
+                            </p>
+                          </div>
+                          
+                          <div className="flex flex-col items-end">
+                            <span className="font-bold text-fresh-green text-sm">
+                              ${((parseFloat(product.price || '0')) * (item.quantity || 1)).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Button 
+                  onClick={() => {
+                    if (user) {
+                      // Already signed in, proceed to checkout
+                      window.location.href = "/checkout";
+                    } else {
+                      // Sign in required for checkout
+                      setShouldOpenAfterLogin(true);
+                      window.location.href = "/api/login";
+                    }
+                  }}
+                  className="bg-fresh-green hover:bg-deep-green text-white px-6 py-3 text-lg"
+                  size="lg"
+                >
+                  {user ? "Proceed to Checkout" : "Proceed to Checkout"}
+                </Button>
+                
+                <Button 
+                  onClick={openCart}
+                  variant="outline"
+                  className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-6 py-3 text-lg"
+                  size="lg"
+                >
+                  Continue Shopping
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
           <Card className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl hover:bg-white/25 transition-all duration-300 cursor-pointer" onClick={handleLogin}>
