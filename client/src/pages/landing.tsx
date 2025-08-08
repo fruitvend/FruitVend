@@ -124,31 +124,20 @@ export default function Landing() {
     event.preventDefault();
     event.stopPropagation();
     
-    console.log('Add to Cart clicked - Product ID:', productId, 'User authenticated:', !!user);
-    
     const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
-    console.log('Product found:', product);
-    
-    if (!product) {
-      console.error('Product not found for ID:', productId);
-      return;
-    }
+    if (!product) return;
 
     // Check if user is authenticated
     if (user) {
-      console.log('Adding to server cart for authenticated user');
       // User is logged in, add to server cart
       addToCartMutation.mutate({ productId });
     } else {
-      console.log('Adding to local cart for guest user');
       // User not logged in, add to local cart
       addToLocalCart({
         id: productId,
         name: product.name,
         price: product.price
       });
-      
-      console.log('Local cart updated, current local cart:', localCart);
       
       toast({
         title: "Added to Cart",
@@ -371,31 +360,15 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {(() => {
-          const userCartItems = user && Array.isArray(cartItems) ? cartItems : [];
-          const guestCartItems = !user && Array.isArray(localCart) ? localCart : [];
-          const shouldShowCart = (userCartItems.length > 0) || (guestCartItems.length > 0);
-          console.log('Cart Preview Check - User:', !!user, 'User cart:', userCartItems.length, 'Guest cart:', guestCartItems.length, 'Should show:', shouldShowCart);
-          return shouldShowCart;
-        })() && (
-          <div className="mb-16 relative z-10">
+        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
+          <div className="w-full max-w-6xl mx-auto mb-16 px-4">
             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
               Your Shopping Cart
             </h2>
-            <div className="text-center text-sm text-gray-600 dark:text-gray-300 mb-4">
-              DEBUG: Cart section is rendering - Items: {(() => {
-                const items = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
-                return items.length;
-              })()}
-            </div>
-            <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border border-gray-200 dark:border-gray-600 shadow-xl rounded-lg p-6 mb-6">
+
+            <div className="bg-white shadow-2xl rounded-xl border border-gray-200 p-8 mb-8">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {(() => {
-                  const itemsToRender = user && Array.isArray(cartItems) ? cartItems : (!user && Array.isArray(localCart) ? localCart : []);
-                  console.log('Cart Preview - Items to render:', itemsToRender);
-                  console.log('Cart Preview - Items count:', itemsToRender.length);
-                  return itemsToRender;
-                })().map((item: any, index: number) => {
+                {(user ? cartItems : localCart).map((item: any, index: number) => {
                   // For local cart items, find the full product details from products array
                   let fullProduct;
                   if (user) {
@@ -419,8 +392,7 @@ export default function Landing() {
                     }
                   }
                   
-                  console.log('Cart Preview - Rendering item:', item, 'Full product:', fullProduct);
-                  console.log('Cart Preview - About to render card with key:', item.id || item.productId || `cart-item-${index}`);
+
                   
                   return (
                     <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white dark:bg-gray-700 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200 dark:border-gray-600">
