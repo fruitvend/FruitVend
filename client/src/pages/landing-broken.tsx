@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Apple, Users, MapPin, ShoppingCart, AlertCircle, Heart, Truck, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocalCart } from "@/hooks/useLocalCart";
 import { useGlobalCart } from "@/hooks/useGlobalCart";
@@ -24,6 +24,7 @@ export default function Landing() {
   // Fetch user and cart items
   const { data: user } = useQuery({
     queryKey: ["/api/auth/user"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
   });
 

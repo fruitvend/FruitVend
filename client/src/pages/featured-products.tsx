@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Apple, ArrowLeft, ShoppingCart, Heart, Truck, Store } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { CartSidebar } from "@/components/cart-sidebar";
 import { useState } from "react";
@@ -22,6 +22,7 @@ export default function FeaturedProducts() {
   // Check if user is authenticated
   const { data: user } = useQuery({
     queryKey: ["/api/auth/user"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
   });
 
