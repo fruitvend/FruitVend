@@ -367,7 +367,12 @@ export default function Landing() {
             </h2>
             <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {(user ? cartItems : localCart).map((item: any, index: number) => {
+                {(() => {
+                  const itemsToRender = user ? cartItems : localCart;
+                  console.log('Cart Preview - Items to render:', itemsToRender);
+                  console.log('Cart Preview - Items count:', itemsToRender?.length);
+                  return itemsToRender;
+                })().map((item: any, index: number) => {
                   // For local cart items, find the full product details from products array
                   let fullProduct;
                   if (user) {
@@ -390,6 +395,8 @@ export default function Landing() {
                       };
                     }
                   }
+                  
+                  console.log('Cart Preview - Rendering item:', item, 'Full product:', fullProduct);
                   
                   return (
                     <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
