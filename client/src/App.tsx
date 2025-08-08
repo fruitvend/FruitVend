@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { CartProvider } from "@/components/cart-provider";
+import { CartSyncHandler } from "@/components/cart-sync-handler";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Marketplace from "@/pages/marketplace";
@@ -76,6 +77,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <CartProvider>
+          <CartSyncHandler />
           <Toaster />
           <Router />
         </CartProvider>
