@@ -30,6 +30,7 @@ export default function Landing() {
   const { data: cartItems = [] } = useQuery({
     queryKey: ["/api/cart"],
     retry: false,
+    enabled: !!user,
   });
 
   // Use global cart hooks
