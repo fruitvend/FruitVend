@@ -52,7 +52,9 @@ export default function Navigation() {
     return false;
   };
 
-  if (!isAuthenticated) return null;
+  // Always show navigation to display cart for unauthenticated users too
+  // Only hide main navigation items for unauthenticated users, but show cart
+  const showMainNav = isAuthenticated;
 
   return (
     <nav className="bg-white/95 backdrop-blur-sm shadow-sm border-b border-green-100">
@@ -64,89 +66,93 @@ export default function Navigation() {
               <span className="font-bold text-xl text-gray-900">FruitVend</span>
             </Link>
             
-            {/* Desktop Navigation */}
-            <div className="hidden md:ml-8 md:flex md:space-x-8 md:items-center">
-              {navItems.map((item) => (
-                <Link
-                  key={item.key}
-                  href={item.path}
-                  className={`px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive(item.path)
-                      ? "text-fresh-green border-b-2 border-fresh-green"
-                      : "text-gray-500 hover:text-fresh-green"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              
-              {/* Role-Based Menu */}
-              {(isVendor || isAdmin || userVendor) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button 
-                      variant="ghost" 
-                      className={`px-3 py-2 text-sm font-medium transition-colors ${
-                        (location.includes('/vendor-dashboard') || location.includes('/fee-management') || location.includes('/subscription')) 
-                          ? "text-fresh-green border-b-2 border-fresh-green" : "text-gray-500 hover:text-fresh-green"
-                      }`}
-                    >
-                      <Settings className="h-4 w-4 mr-1" />
-                      {isAdmin ? "Admin" : "Vendor"}
-                      <ChevronDown className="h-3 w-3 ml-1" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
-                    {(isVendor || userVendor) && (
-                      <>
-                        <DropdownMenuItem asChild>
-                          <Link href="/vendor-dashboard" className="flex items-center w-full">
-                            <Settings className="h-4 w-4 mr-2" />
-                            Vendor Dashboard
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                          <Link href="/subscription" className="flex items-center w-full">
-                            <Apple className="h-4 w-4 mr-2" />
-                            Subscription Plans
-                          </Link>
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                    {isAdmin && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild>
-                          <Link href="/fee-management" className="flex items-center w-full">
-                            <Settings className="h-4 w-4 mr-2" />
-                            Fee Management
-                          </Link>
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
+            {/* Desktop Navigation - Only show for authenticated users */}
+            {showMainNav && (
+              <div className="hidden md:ml-8 md:flex md:space-x-8 md:items-center">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.key}
+                    href={item.path}
+                    className={`px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive(item.path)
+                        ? "text-fresh-green border-b-2 border-fresh-green"
+                        : "text-gray-500 hover:text-fresh-green"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                
+                {/* Role-Based Menu */}
+                {(isVendor || isAdmin || userVendor) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        className={`px-3 py-2 text-sm font-medium transition-colors ${
+                          (location.includes('/vendor-dashboard') || location.includes('/fee-management') || location.includes('/subscription')) 
+                            ? "text-fresh-green border-b-2 border-fresh-green" : "text-gray-500 hover:text-fresh-green"
+                        }`}
+                      >
+                        <Settings className="h-4 w-4 mr-1" />
+                        {isAdmin ? "Admin" : "Vendor"}
+                        <ChevronDown className="h-3 w-3 ml-1" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      {(isVendor || userVendor) && (
+                        <>
+                          <DropdownMenuItem asChild>
+                            <Link href="/vendor-dashboard" className="flex items-center w-full">
+                              <Settings className="h-4 w-4 mr-2" />
+                              Vendor Dashboard
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href="/subscription" className="flex items-center w-full">
+                              <Settings className="h-4 w-4 mr-2" />
+                              Subscription
+                            </Link>
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                      {isAdmin && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem asChild>
+                            <Link href="/fee-management" className="flex items-center w-full">
+                              <Settings className="h-4 w-4 mr-2" />
+                              Fee Management
+                            </Link>
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            )}
           </div>
           
           <div className="flex items-center space-x-4">
-            {/* Location Display */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden md:flex items-center text-sm text-gray-600 hover:text-fresh-green"
-              onClick={() => {
-                const location = prompt("Enter your location:", user?.location || "");
-                if (location) {
-                  // TODO: Update user location via API
-                  toast({ title: "Location updated", description: `Location set to: ${location}` });
-                }
-              }}
-            >
-              <MapPin className="h-4 w-4 text-fresh-green mr-1" />
-              <span>{user?.location || "Set Location"}</span>
-            </Button>
+            {/* Location Display - Only for authenticated users */}
+            {isAuthenticated && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden md:flex items-center text-sm text-gray-600 hover:text-fresh-green"
+                onClick={() => {
+                  const location = prompt("Enter your location:", user?.location || "");
+                  if (location) {
+                    // TODO: Update user location via API
+                    toast({ title: "Location updated", description: `Location set to: ${location}` });
+                  }
+                }}
+              >
+                <MapPin className="h-4 w-4 text-fresh-green mr-1" />
+                <span>{user?.location || "Set Location"}</span>
+              </Button>
+            )}
             
             {/* Cart Button */}
             <Button
@@ -163,29 +169,40 @@ export default function Navigation() {
               )}
             </Button>
             
-            {/* Profile & Logout */}
-            <div className="flex items-center space-x-2">
-              {user?.profileImageUrl && (
-                <img
-                  src={user.profileImageUrl}
-                  alt="Profile"
-                  className="h-8 w-8 rounded-full object-cover"
-                />
-              )}
-              <div className="hidden md:block">
-                <span className="text-sm text-gray-600">
-                  {user?.firstName || user?.email}
-                </span>
+            {/* Profile & Logout - Only for authenticated users */}
+            {isAuthenticated ? (
+              <div className="flex items-center space-x-2">
+                {user?.profileImageUrl && (
+                  <img
+                    src={user.profileImageUrl}
+                    alt="Profile"
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                )}
+                <div className="hidden md:block">
+                  <span className="text-sm text-gray-600">
+                    {user?.firstName || user?.email}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLogout}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  Logout
+                </Button>
               </div>
+            ) : (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                onClick={handleLogout}
-                className="text-gray-500 hover:text-gray-700"
+                onClick={() => window.location.href = "/api/login"}
+                className="text-fresh-green border-fresh-green hover:bg-fresh-green hover:text-white"
               >
-                Logout
+                Sign In
               </Button>
-            </div>
+            )}
             
             {/* Mobile menu button */}
             <Button
@@ -199,8 +216,8 @@ export default function Navigation() {
           </div>
         </div>
         
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
+        {/* Mobile Navigation - Only for authenticated users */}
+        {mobileMenuOpen && showMainNav && (
           <div className="md:hidden border-t">
             <div className="px-2 pt-2 pb-3 space-y-1">
               {navItems.map((item) => (
