@@ -153,6 +153,25 @@ export default function Landing() {
     }
   };
 
+  const handleVendorSignup = () => {
+    console.log("FruitVend: Initiating vendor signup flow...");
+    
+    // Clear any existing auth errors
+    setAuthError(null);
+    
+    try {
+      // Set vendor registration intent in localStorage before redirecting to login
+      localStorage.setItem('fruitvend_post_login_action', 'vendor_registration');
+      console.log("FruitVend: Set post-login action to vendor_registration");
+      
+      // Redirect to Replit authentication
+      window.location.href = "/api/login";
+    } catch (error) {
+      console.error("FruitVend: Error during vendor signup redirect:", error);
+      setAuthError("Failed to start vendor signup process. Please try again.");
+    }
+  };
+
   const handleAddToCart = (event: React.MouseEvent, productId: string) => {
     event.preventDefault();
     event.stopPropagation();
@@ -301,7 +320,7 @@ export default function Landing() {
                 Start Shopping
               </Button>
               <Button 
-                onClick={handleLogin}
+                onClick={handleVendorSignup}
                 variant="outline"
                 size="lg"
                 className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg"
