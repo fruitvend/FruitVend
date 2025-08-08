@@ -162,7 +162,9 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
     }
     
     if (!user) {
-      // User not authenticated, redirect to OAuth login
+      // Set flags for checkout flow and cart opening after login
+      localStorage.setItem('fruitvend_open_cart_after_login', 'true');
+      localStorage.setItem('fruitvend_checkout_flow', 'true'); // New flag for checkout flow
       console.log("Redirecting to checkout via OAuth...");
       toast({
         title: "Sign in required",
