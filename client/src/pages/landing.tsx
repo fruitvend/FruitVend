@@ -124,20 +124,31 @@ export default function Landing() {
     event.preventDefault();
     event.stopPropagation();
     
+    console.log('Add to Cart clicked - Product ID:', productId, 'User authenticated:', !!user);
+    
     const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
-    if (!product) return;
+    console.log('Product found:', product);
+    
+    if (!product) {
+      console.error('Product not found for ID:', productId);
+      return;
+    }
 
     // Check if user is authenticated
     if (user) {
+      console.log('Adding to server cart for authenticated user');
       // User is logged in, add to server cart
       addToCartMutation.mutate({ productId });
     } else {
+      console.log('Adding to local cart for guest user');
       // User not logged in, add to local cart
       addToLocalCart({
         id: productId,
         name: product.name,
         price: product.price
       });
+      
+      console.log('Local cart updated, current local cart:', localCart);
       
       toast({
         title: "Added to Cart",
