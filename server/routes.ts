@@ -779,6 +779,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Stripe payment route for one-time payments
+  app.post("/api/create-payment-intent", isAuthenticated, async (req, res) => {
+    try {
+      const { amount, shipping, cartItems } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          userId: (req.user as any)?.claims?.sub || 'unknown',
+          cartItemsCount: cartItems?.length || 0,
+          customerEmail: shipping?.email || (req.user as any)?.claims?.email || '',
+        },
+        shipping: shipping ? {
+          name: `${shipping.firstName} ${shipping.lastName}`,
+          address: {
+            line1: shipping.address,
+            city: shipping.city,
+            state: shipping.state,
+            postal_code: shipping.zipCode,
+            country: shipping.country || 'US',
+          },
+        } : undefined,
+      });
+
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id 
+      });
+    } catch (error: any) {
+      console.error("Stripe error:", error);
+      res.status(500).json({ 
+        message: "Error creating payment intent: " + error.message 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   // Setup WebSocket server for live chat

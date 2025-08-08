@@ -40,15 +40,7 @@ export default function Landing() {
   const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
   const cartItemsCount = user ? serverCartCount : getCartCount();
 
-  // Debug logging
-  useEffect(() => {
-    console.log('Cart Debug - User:', user ? 'Authenticated' : 'Not authenticated');
-    console.log('Cart Debug - cartItems:', cartItems);
-    console.log('Cart Debug - localCart:', localCart);
-    console.log('Cart Debug - serverCartCount:', serverCartCount);
-    console.log('Cart Debug - cartItemsCount:', cartItemsCount);
-    console.log('Cart Debug - products:', products);
-  }, [user, cartItems, localCart, serverCartCount, cartItemsCount, products]);
+
 
 
 
@@ -368,15 +360,7 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {(() => {
-          const shouldShow = (user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && localCart.length > 0);
-          console.log('Cart Preview Debug - shouldShow:', shouldShow);
-          console.log('Cart Preview Debug - user exists:', !!user);
-          console.log('Cart Preview Debug - cartItems is array:', Array.isArray(cartItems));
-          console.log('Cart Preview Debug - cartItems length:', cartItems?.length);
-          console.log('Cart Preview Debug - localCart length:', localCart.length);
-          return shouldShow;
-        })() && (
+        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
           <div className="mb-16">
             <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
               Your Shopping Cart
@@ -446,7 +430,7 @@ export default function Landing() {
               </div>
               
               {/* Cart Total */}
-              {((user && Array.isArray(cartItems)) || (!user && localCart.length > 0)) && (
+              {((user && Array.isArray(cartItems)) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
                 <div className="border-t border-white/30 pt-4 mb-6">
                   <div className="flex justify-between items-center">
                     <span className="text-lg font-medium text-gray-800">Total:</span>
