@@ -16,12 +16,15 @@ export const useGlobalCart = create<GlobalCartState>((set) => ({
   setCartOpen: (open: boolean) => set({ isCartOpen: open }),
   shouldOpenAfterLogin: typeof window !== 'undefined' ? localStorage.getItem('fruitvend_open_cart_after_login') === 'true' : false,
   setShouldOpenAfterLogin: (should: boolean) => {
+    console.log('=== GLOBAL CART: setShouldOpenAfterLogin called ===', { should });
     set({ shouldOpenAfterLogin: should });
     if (typeof window !== 'undefined') {
       if (should) {
         localStorage.setItem('fruitvend_open_cart_after_login', 'true');
+        console.log('=== GLOBAL CART: Set shouldOpenAfterLogin flag to true ===');
       } else {
         localStorage.removeItem('fruitvend_open_cart_after_login');
+        console.log('=== GLOBAL CART: Cleared shouldOpenAfterLogin flag ===');
       }
     }
   },

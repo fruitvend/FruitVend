@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 interface CartSidebarProps {
   open: boolean;
@@ -173,6 +174,9 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
       // Set flags for checkout flow and cart opening after login
       localStorage.setItem('fruitvend_open_cart_after_login', 'true');
       localStorage.setItem('fruitvend_checkout_flow', 'true');
+      
+      // Also set the Zustand flag
+      setShouldOpenAfterLogin(true);
       
       console.log("=== CHECKOUT: Saved cart to localStorage ===", {
         savedCart: localStorage.getItem('fruitvend_local_cart'),
