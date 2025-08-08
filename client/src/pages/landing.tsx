@@ -366,38 +366,58 @@ export default function Landing() {
             <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {(user ? cartItems : localCart).map((item: any) => {
-                  const product = item.product || item;
+                  // For local cart items, find the full product details from products array
+                  let fullProduct;
+                  if (user) {
+                    // Server cart item - has product relation
+                    fullProduct = item.product || item;
+                  } else {
+                    // Local cart item - find product details from products array
+                    fullProduct = Array.isArray(products) 
+                      ? products.find((p: any) => p.id === item.id) 
+                      : null;
+                    // Fallback to local cart item data if product not found
+                    if (!fullProduct) {
+                      fullProduct = item;
+                    }
+                  }
+                  
                   return (
                     <Card key={item.id || item.productId} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 bg-gray-200 rounded-md flex items-center justify-center flex-shrink-0">
-                            {product.imageUrl ? (
+                          <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center flex-shrink-0">
+                            {fullProduct.imageUrl ? (
                               <img
-                                src={product.imageUrl}
-                                alt={product.name}
+                                src={fullProduct.imageUrl}
+                                alt={fullProduct.name}
                                 className="w-full h-full object-cover rounded-md"
                               />
                             ) : (
-                              <Apple className="h-6 w-6 text-gray-500" />
+                              <Apple className="h-8 w-8 text-gray-500" />
                             )}
                           </div>
                           
                           <div className="flex-1 min-w-0">
                             <h4 className="font-medium text-gray-900 truncate text-sm">
-                              {product.name || 'Product'}
+                              {fullProduct.name || 'Product'}
                             </h4>
                             <p className="text-sm text-gray-600">
-                              ${product.price || '0'} {product.unit ? `per ${product.unit}` : ''}
+                              ${fullProduct.price || '0'} {fullProduct.unit ? `per ${fullProduct.unit}` : ''}
                             </p>
                             <p className="text-xs text-gray-500">
                               Qty: {item.quantity || 1}
                             </p>
+                            {fullProduct.vendor?.businessName && (
+                              <p className="text-xs text-gray-400">
+                                {fullProduct.vendor.businessName}
+                              </p>
+                            )}
                           </div>
                           
                           <div className="flex flex-col items-end">
                             <span className="font-bold text-fresh-green text-sm">
-                              ${((parseFloat(product.price || '0')) * (item.quantity || 1)).toFixed(2)}
+                              ${((parseFloat(fullProduct.price || '0')) * (item.quantity || 1)).toFixed(2)}
                             </span>
                           </div>
                         </div>
@@ -407,14 +427,37 @@ export default function Landing() {
                 })}
               </div>
               
+              {/* Cart Total */}
+              {((user && Array.isArray(cartItems)) || (!user && localCart.length > 0)) && (
+                <div className="border-t border-white/30 pt-4 mb-6">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-medium text-gray-800">Total:</span>
+                    <span className="text-xl font-bold text-fresh-green">
+                      ${(user ? cartItems : localCart).reduce((sum: number, item: any) => {
+                        let fullProduct;
+                        if (user) {
+                          fullProduct = item.product || item;
+                        } else {
+                          fullProduct = Array.isArray(products) 
+                            ? products.find((p: any) => p.id === item.id) 
+                            : item;
+                        }
+                        const price = parseFloat(fullProduct?.price || '0');
+                        return sum + (price * (item.quantity || 1));
+                      }, 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              )}
+              
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Button 
                   onClick={() => {
                     if (user) {
-                      // Already signed in, proceed to checkout
+                      // Already signed in, proceed to checkout page
                       window.location.href = "/checkout";
                     } else {
-                      // Sign in required for checkout
+                      // Sign in required for checkout - redirect to OAuth
                       setShouldOpenAfterLogin(true);
                       window.location.href = "/api/login";
                     }
@@ -422,7 +465,7 @@ export default function Landing() {
                   className="bg-fresh-green hover:bg-deep-green text-white px-6 py-3 text-lg"
                   size="lg"
                 >
-                  {user ? "Proceed to Checkout" : "Proceed to Checkout"}
+                  Proceed to Checkout
                 </Button>
                 
                 <Button 
