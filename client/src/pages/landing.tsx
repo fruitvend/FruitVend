@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useLocalCart } from "@/hooks/useLocalCart";
 import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 export default function Landing() {
@@ -43,12 +42,26 @@ export default function Landing() {
   }, [user, userLoading, refetchCart]);
 
   // Use global cart hooks
-  const { localCart, addToLocalCart, getCartCount } = useLocalCart();
   const { openCart, setShouldOpenAfterLogin } = useGlobalCart();
 
   // Calculate total cart items (server cart + local cart)
   const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
-  const cartItemsCount = user ? serverCartCount : getCartCount();
+  
+  // Get local cart count from localStorage for display purposes
+  const getLocalCartCount = () => {
+    try {
+      const savedCart = localStorage.getItem('fruitvend_local_cart');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        return Array.isArray(parsed) ? parsed.reduce((sum: any, item: any) => sum + (item.quantity || 1), 0) : 0;
+      }
+    } catch (e) {
+      console.log('Error reading local cart count:', e);
+    }
+    return 0;
+  };
+  
+  const cartItemsCount = user ? serverCartCount : getLocalCartCount();
   
   // Debug logging for cart count
   console.log('Landing Page Cart Debug:', {
@@ -57,9 +70,8 @@ export default function Landing() {
     cartItems,
     cartLoading,
     serverCartCount,
-    localCartCount: getCartCount(),
+    localCartCount: getLocalCartCount(),
     finalCartItemsCount: cartItemsCount,
-    localCart,
     cartItemsLength: Array.isArray(cartItems) ? cartItems.length : 'not array',
     cartItemsType: typeof cartItems,
     cartQueryEnabled: !!user && !userLoading
@@ -129,7 +141,7 @@ export default function Landing() {
     setAuthError(null);
     
     // If user has items in cart, set flag to open cart after login
-    if (getCartCount() > 0) {
+    if (getLocalCartCount() > 0) {
       setShouldOpenAfterLogin(true);
     }
     
@@ -146,7 +158,6 @@ export default function Landing() {
     event.stopPropagation();
     
     console.log('Add to Cart clicked - Product ID:', productId);
-    console.log('Current localCart before add:', localCart);
     
     const product = Array.isArray(products) ? products.find((p: any) => p.id === productId) : null;
     if (!product) {
@@ -160,22 +171,55 @@ export default function Landing() {
       // User is logged in, add to server cart
       addToCartMutation.mutate({ productId });
     } else {
-      console.log('Adding to local cart');
-      console.log('Product data being added:', { id: productId, name: product.name, price: product.price });
-      
-      // User not logged in, add to local cart
-      addToLocalCart({
-        id: productId,
-        name: product.name,
-        price: product.price
-      });
-      
-      console.log('localCart after adding:', localCart);
-      
-      toast({
-        title: "Added to Cart",
-        description: `${product.name} added to cart! Sign in to complete your purchase.`,
-      });
+      console.log('Adding to local cart via localStorage');
+      // User not logged in, add directly to localStorage for the CartProvider to pick up
+      try {
+        const savedCart = localStorage.getItem('fruitvend_local_cart');
+        let currentCart = [];
+        
+        if (savedCart) {
+          currentCart = JSON.parse(savedCart);
+          if (!Array.isArray(currentCart)) {
+            currentCart = [];
+          }
+        }
+        
+        // Check if product already exists in cart
+        const existingItemIndex = currentCart.findIndex((item: any) => item.id === productId);
+        
+        if (existingItemIndex >= 0) {
+          // Update quantity
+          currentCart[existingItemIndex].quantity += 1;
+        } else {
+          // Add new item
+          currentCart.push({
+            id: productId,
+            name: product.name,
+            price: product.price,
+            quantity: 1
+          });
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('fruitvend_local_cart', JSON.stringify(currentCart));
+        console.log('Updated local cart in localStorage:', currentCart);
+        
+        // Trigger a custom event to notify CartProvider of cart changes
+        window.dispatchEvent(new CustomEvent('localCartUpdated'));
+        
+        toast({
+          title: "Added to Cart",
+          description: `${product.name} added to cart! Sign in to complete your purchase.`,
+        });
+        
+      } catch (error) {
+        console.error('Error adding to local cart:', error);
+        toast({
+          title: "Error",
+          description: "Failed to add item to cart. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 

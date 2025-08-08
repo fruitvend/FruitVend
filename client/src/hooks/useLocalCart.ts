@@ -12,8 +12,8 @@ const CART_STORAGE_KEY = 'fruitvend_local_cart';
 export function useLocalCart() {
   const [localCart, setLocalCart] = useState<LocalCartItem[]>([]);
 
-  // Load cart from localStorage on mount
-  useEffect(() => {
+  // Function to load cart from localStorage
+  const loadCartFromStorage = () => {
     const savedCart = localStorage.getItem(CART_STORAGE_KEY);
     if (savedCart) {
       try {
@@ -23,7 +23,34 @@ export function useLocalCart() {
         console.log('Error loading local cart:', e);
         setLocalCart([]);
       }
+    } else {
+      setLocalCart([]);
     }
+  };
+
+  // Load cart from localStorage on mount
+  useEffect(() => {
+    loadCartFromStorage();
+  }, []);
+
+  // Listen for custom cart update events
+  useEffect(() => {
+    const handleCartUpdate = () => {
+      loadCartFromStorage();
+    };
+    
+    window.addEventListener('localCartUpdated', handleCartUpdate);
+    return () => window.removeEventListener('localCartUpdated', handleCartUpdate);
+  }, []);
+
+  // Listen for custom cart update events
+  useEffect(() => {
+    const handleCartUpdate = () => {
+      loadCartFromStorage();
+    };
+    
+    window.addEventListener('localCartUpdated', handleCartUpdate);
+    return () => window.removeEventListener('localCartUpdated', handleCartUpdate);
   }, []);
 
   // Save cart to localStorage whenever it changes

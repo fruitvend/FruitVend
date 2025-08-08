@@ -196,7 +196,7 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
             <div>Local Cart: {JSON.stringify(localCart, null, 2)}</div>
             <div>Server Cart: {JSON.stringify(serverCartItems, null, 2)}</div>
             <div>Is Array: {Array.isArray(cartItems).toString()}</div>
-            <div>Length: {cartItems?.length || 0}</div>
+            <div>Length: {Array.isArray(cartItems) ? cartItems.length : 0}</div>
             <div>User: {user ? 'authenticated' : 'not authenticated'}</div>
           </div>
           
