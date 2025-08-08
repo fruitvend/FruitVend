@@ -360,7 +360,13 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
+        {(() => {
+          const showForUser = user && Array.isArray(cartItems) && cartItems.length > 0;
+          const showForGuest = !user && Array.isArray(localCart) && localCart.length > 0;
+          const shouldShow = showForUser || showForGuest;
+          console.log('Cart Preview - Should show:', shouldShow, 'User:', !!user, 'Cart items:', cartItems?.length, 'Local cart:', localCart?.length);
+          return shouldShow;
+        })() && (
           <div className="mb-16">
             <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
               Your Shopping Cart
@@ -391,7 +397,11 @@ export default function Landing() {
                     }
                   }
                   
-                  if (!fullProduct) return null;
+                  // Ensure we have a valid product to display
+                  if (!fullProduct) {
+                    console.warn('No product data found for cart item:', item);
+                    return null;
+                  }
                   
                   return (
                     <Card key={item.id || item.productId} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
