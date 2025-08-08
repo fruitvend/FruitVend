@@ -32,7 +32,7 @@ export default function Landing() {
     retry: false,
     enabled: !!user && !userLoading,
     staleTime: 0, // Always refetch when component mounts
-    cacheTime: 0, // Don't cache the data
+    gcTime: 0, // Don't cache the data (gcTime replaces cacheTime in v5)
   });
 
   // Refetch cart when user authentication state changes
@@ -191,21 +191,41 @@ export default function Landing() {
             </div>
             
             <div className="flex items-center space-x-4">
-              {/* Cart Icon with Count */}
-              <button
-                onClick={openCart}
-                className="relative p-2 text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <ShoppingCart className="h-6 w-6" />
+              {/* Cart Icon with Count and Checkout */}
+              <div className="relative">
+                <button
+                  onClick={openCart}
+                  className="relative p-2 text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  <ShoppingCart className="h-6 w-6" />
+                  {cartItemsCount > 0 && (
+                    <Badge 
+                      variant="destructive" 
+                      className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs font-bold"
+                    >
+                      {cartItemsCount}
+                    </Badge>
+                  )}
+                </button>
+                {/* Proceed to Checkout Button - appears when cart has items */}
                 {cartItemsCount > 0 && (
-                  <Badge 
-                    variant="destructive" 
-                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs font-bold"
+                  <Button
+                    onClick={() => {
+                      if (!user) {
+                        // Redirect to OAuth login if not authenticated
+                        console.log("Redirecting to checkout via OAuth...");
+                        window.location.href = "/api/login";
+                      } else {
+                        // Navigate to checkout if authenticated
+                        window.location.href = "/checkout";
+                      }
+                    }}
+                    className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 whitespace-nowrap bg-fresh-green hover:bg-fresh-green/90 text-white px-3 py-1 text-sm rounded-md shadow-lg"
                   >
-                    {cartItemsCount}
-                  </Badge>
+                    Proceed to Checkout
+                  </Button>
                 )}
-              </button>
+              </div>
               
               <Button 
                 onClick={handleLogin}

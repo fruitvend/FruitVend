@@ -47,6 +47,9 @@ export default function FeaturedProducts() {
       return apiRequest('POST', '/api/cart', { productId, quantity });
     },
     onSuccess: () => {
+      // Open cart sidebar to show the added item
+      openCart();
+      
       toast({
         title: "Added to Cart",
         description: "Product has been added to your cart successfully.",
@@ -91,6 +94,9 @@ export default function FeaturedProducts() {
         name: product.name,
         price: product.price
       });
+      
+      // Open cart sidebar to show the added item
+      openCart();
       
       toast({
         title: "Added to Cart",
