@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 import Navigation from "@/components/navigation";
 import HeroSection from "@/components/hero-section";
 import FeaturedCategories from "@/components/featured-categories";
@@ -10,19 +14,72 @@ import LiveChat from "@/components/live-chat";
 
 export default function Home() {
   const [, navigate] = useLocation();
+  const { user, isLoading: authLoading } = useAuth();
+  const { setCartOpen, shouldOpenAfterLogin, setShouldOpenAfterLogin } = useGlobalCart();
+  const queryClient = useQueryClient();
 
-  // Check for post-login actions
-  useEffect(() => {
-    const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
-    
-    if (postLoginAction === 'vendor_registration') {
-      console.log('Redirecting to vendor registration after login');
-      // Clear the action to prevent repeated redirects
-      localStorage.removeItem('fruitvend_post_login_action');
-      // Navigate to vendor registration
-      navigate('/vendor-registration');
+  // Sync local cart to server after login
+  const syncCartMutation = useMutation({
+    mutationFn: async (localCartItems: Array<{id: string, quantity: number}>) => {
+      const promises = localCartItems.map(item => 
+        apiRequest('POST', '/api/cart', { productId: item.id, quantity: item.quantity })
+      );
+      return Promise.all(promises);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      console.log('Local cart synced to server successfully');
+    },
+    onError: (error) => {
+      console.error('Failed to sync local cart to server:', error);
     }
-  }, [navigate]);
+  });
+
+  // Check for post-login actions and cart sync
+  useEffect(() => {
+    if (!authLoading && user) {
+      // Handle vendor registration redirect
+      const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
+      
+      if (postLoginAction === 'vendor_registration') {
+        console.log('Redirecting to vendor registration after login');
+        localStorage.removeItem('fruitvend_post_login_action');
+        navigate('/vendor-registration');
+        return;
+      }
+
+      // Handle cart sync from localStorage to server
+      const savedCart = localStorage.getItem('fruitvend_local_cart');
+      if (savedCart) {
+        try {
+          const localCart = JSON.parse(savedCart);
+          if (Array.isArray(localCart) && localCart.length > 0) {
+            console.log('Syncing local cart to server for authenticated user:', localCart);
+            // Transform local cart format to server format
+            const cartItems = localCart.map(item => ({
+              id: item.id,
+              quantity: item.quantity || 1
+            }));
+            
+            syncCartMutation.mutate(cartItems);
+            
+            // Clear local cart after sync to prevent duplicates
+            localStorage.removeItem('fruitvend_local_cart');
+            
+            // Open cart if flagged to do so
+            if (shouldOpenAfterLogin) {
+              setTimeout(() => {
+                setCartOpen(true);
+                setShouldOpenAfterLogin(false);
+              }, 1000); // Small delay to ensure cart data is loaded
+            }
+          }
+        } catch (error) {
+          console.error('Error parsing local cart:', error);
+        }
+      }
+    }
+  }, [user, authLoading, navigate, syncCartMutation, shouldOpenAfterLogin, setCartOpen, setShouldOpenAfterLogin]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50">

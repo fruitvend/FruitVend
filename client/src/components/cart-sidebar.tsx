@@ -12,6 +12,7 @@ import { ShoppingCart, Plus, Minus, Trash2, Apple } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 
 interface CartSidebarProps {
   open: boolean;
@@ -23,6 +24,7 @@ interface CartSidebarProps {
 export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }: CartSidebarProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
 
   const { data: user } = useQuery({
     queryKey: ["/api/auth/user"],
@@ -160,8 +162,9 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
       }, 1500);
     } else {
       // User is authenticated, go to checkout page
-      console.log("Redirecting to checkout page...");
-      window.location.href = "/checkout";
+      console.log("Navigating to checkout page...");
+      onOpenChange(false);
+      navigate("/checkout");
     }
   };
 
@@ -298,7 +301,12 @@ export function CartSidebar({ open, onOpenChange, localCart, onUpdateLocalCart }
               </Button>
               
               <Button
-                onClick={() => onOpenChange(false)}
+                onClick={() => {
+                  onOpenChange(false);
+                  if (user) {
+                    navigate("/marketplace");
+                  }
+                }}
                 variant="outline"
                 className="w-full"
                 size="lg"
