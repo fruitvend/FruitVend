@@ -40,6 +40,16 @@ export default function Landing() {
   // Calculate total cart items (server cart + local cart)
   const serverCartCount = Array.isArray(cartItems) ? cartItems.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0) : 0;
   const cartItemsCount = user ? serverCartCount : getCartCount();
+  
+  // Debug logging for cart count
+  console.log('Landing Page Cart Debug:', {
+    user: !!user,
+    cartItems,
+    serverCartCount,
+    localCartCount: getCartCount(),
+    finalCartItemsCount: cartItemsCount,
+    localCart
+  });
 
   // Add to cart mutation for authenticated users
   const addToCartMutation = useMutation({
