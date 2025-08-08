@@ -360,20 +360,14 @@ export default function Landing() {
         </div>
 
         {/* Cart Preview Section - Shows current cart items */}
-        {(() => {
-          const showForUser = user && Array.isArray(cartItems) && cartItems.length > 0;
-          const showForGuest = !user && Array.isArray(localCart) && localCart.length > 0;
-          const shouldShow = showForUser || showForGuest;
-          console.log('Cart Preview - Should show:', shouldShow, 'User:', !!user, 'Cart items:', cartItems?.length, 'Local cart:', localCart?.length);
-          return shouldShow;
-        })() && (
+        {((user && Array.isArray(cartItems) && cartItems.length > 0) || (!user && Array.isArray(localCart) && localCart.length > 0)) && (
           <div className="mb-16">
             <h2 className="text-2xl font-bold text-gray-800 text-center mb-8">
               Your Shopping Cart
             </h2>
             <div className="bg-white/20 backdrop-blur-sm border-white/30 shadow-xl rounded-lg p-6 mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                {(user ? cartItems : localCart).map((item: any) => {
+                {(user ? cartItems : localCart).map((item: any, index: number) => {
                   // For local cart items, find the full product details from products array
                   let fullProduct;
                   if (user) {
@@ -391,20 +385,14 @@ export default function Landing() {
                         id: item.id,
                         name: item.name,
                         price: item.price,
-                        unit: 'lb', // Default unit
+                        unit: 'per lb',
                         imageUrl: null
                       };
                     }
                   }
                   
-                  // Ensure we have a valid product to display
-                  if (!fullProduct) {
-                    console.warn('No product data found for cart item:', item);
-                    return null;
-                  }
-                  
                   return (
-                    <Card key={item.id || item.productId} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
+                    <Card key={item.id || item.productId || `cart-item-${index}`} className="bg-white/90 shadow-lg hover:shadow-xl transition-all duration-300">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-3">
                           <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center flex-shrink-0">
@@ -424,7 +412,7 @@ export default function Landing() {
                               {fullProduct.name || 'Product'}
                             </h4>
                             <p className="text-sm text-gray-600">
-                              ${fullProduct.price || '0'} {fullProduct.unit ? `per ${fullProduct.unit}` : ''}
+                              ${fullProduct.price || '0'} {fullProduct.unit || 'per lb'}
                             </p>
                             <p className="text-xs text-gray-500">
                               Qty: {item.quantity || 1}
