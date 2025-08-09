@@ -16,7 +16,12 @@ export default function Landing() {
   
   // Fetch featured products for preview (publicly accessible)
   const { data: products, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/products", { excludeOwnProducts: true }],
+    queryFn: async () => {
+      const response = await fetch('/api/products?excludeOwnProducts=true');
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
+    },
     retry: false,
   });
 

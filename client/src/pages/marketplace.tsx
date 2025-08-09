@@ -45,13 +45,14 @@ export default function Marketplace() {
 
   // Fetch all products when no search parameters, or search results when we have parameters
   const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", searchQuery, location, radius, categoryId],
+    queryKey: ["/api/products", searchQuery, location, radius, categoryId, { excludeOwnProducts: true }],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery) params.set('q', searchQuery);
       if (location) params.set('location', location);
       if (radius) params.set('radius', radius);
       if (categoryId) params.set('categoryId', categoryId);
+      params.set('excludeOwnProducts', 'true'); // Always exclude vendor's own products
       
       const url = `/api/products?${params.toString()}`;
       console.log('Frontend making request to:', url);
@@ -68,7 +69,12 @@ export default function Marketplace() {
 
   // Always fetch all products for the general marketplace view when no search params
   const { data: allProducts, isLoading: allProductsLoading } = useQuery({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/products", { excludeOwnProducts: true }],
+    queryFn: async () => {
+      const response = await fetch('/api/products?excludeOwnProducts=true');
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
+    },
     enabled: !hasSearchParams, // Only fetch when not searching
   });
 
