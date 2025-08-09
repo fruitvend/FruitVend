@@ -75,14 +75,12 @@ export default function AddProduct() {
     enabled: isAuthenticated,
   });
 
-  const userVendor = vendors?.find((vendor: any) => vendor.userId === user?.id);
+  const userVendor = Array.isArray(vendors) ? vendors.find((vendor: any) => vendor.userId === user?.id) : null;
 
   // Handle image upload
   const handleGetUploadParameters = async () => {
     try {
-      const response = await apiRequest("/api/objects/upload", {
-        method: "POST"
-      });
+      const response = await apiRequest("POST", "/api/objects/upload");
       return {
         method: "PUT" as const,
         url: response.uploadURL,
@@ -105,10 +103,7 @@ export default function AddProduct() {
         const imageURL = uploadedFile.uploadURL;
         
         // Process the uploaded image URL
-        const response = await apiRequest("/api/product-images", {
-          method: "PUT",
-          body: { imageURL }
-        });
+        const response = await apiRequest("PUT", "/api/product-images", { imageURL });
         
         const normalizedPath = response.objectPath;
         setUploadedImageUrl(normalizedPath);
@@ -310,11 +305,11 @@ export default function AddProduct() {
                             <SelectContent>
                               {categoriesLoading ? (
                                 <SelectItem value="loading" disabled>Loading categories...</SelectItem>
-                              ) : categories.length > 0 ? (
+                              ) : Array.isArray(categories) && categories.length > 0 ? (
                                 categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
                                     <div className="flex items-center space-x-2">
-                                      <span className="text-lg">{category.icon}</span>
+                                      <span className="text-lg">{category.icon || '🍎'}</span>
                                       <span>{category.name}</span>
                                     </div>
                                   </SelectItem>
