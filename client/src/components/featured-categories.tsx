@@ -43,7 +43,8 @@ const getBackgroundFromColor = (hexColor: string) => {
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["/api/categories?withCount=true"],
+    queryKey: ["/api/categories", { withCount: true }],
+    queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json())
   });
 
   // Show the first 12 categories, or all if there are fewer

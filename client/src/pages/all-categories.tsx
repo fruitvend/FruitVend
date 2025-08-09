@@ -52,7 +52,8 @@ export default function AllCategories() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["/api/categories?withCount=true"],
+    queryKey: ["/api/categories", { withCount: true }],
+    queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json())
   });
 
   const filteredCategories = Array.isArray(categories) ? categories.filter((category: any) =>
