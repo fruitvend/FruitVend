@@ -41,16 +41,16 @@ const getBackgroundFromColor = (hexColor: string) => {
 };
 
 export default function FeaturedCategories() {
-  console.log("FeaturedCategories component rendering...");
+  console.log("FeaturedCategories v2.1 component rendering...");
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", "featured"],
     queryFn: async () => {
-      console.log("FeaturedCategories: Fetching categories...");
-      const response = await fetch("/api/categories?withCount=true");
+      console.log("FeaturedCategories: Fetching categories v2...");
+      const response = await fetch(`/api/categories?withCount=true&v=${Date.now()}`);
       if (!response.ok) throw new Error("Failed to fetch categories");
       const data = await response.json();
-      console.log("FeaturedCategories: Received categories:", data?.length || 0, data);
+      console.log("FeaturedCategories v2: Received categories:", data?.length || 0, data);
       return Array.isArray(data) ? data : [];
     },
     staleTime: 0, // Always refetch

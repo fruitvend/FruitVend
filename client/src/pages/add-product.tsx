@@ -67,14 +67,14 @@ export default function AddProduct() {
   const { data: categories, isLoading: categoriesLoading, error: categoriesError } = useQuery({
     queryKey: ["/api/categories", "vendor-dropdown"],
     queryFn: async () => {
-      console.log("AddProduct: Fetching categories for vendor dropdown...");
-      const response = await fetch("/api/categories?withCount=true");
+      console.log("AddProduct v2: Fetching categories for vendor dropdown...");
+      const response = await fetch(`/api/categories?withCount=true&v=${Date.now()}`);
       if (!response.ok) {
-        console.error("AddProduct: Failed to fetch categories:", response.status, response.statusText);
+        console.error("AddProduct v2: Failed to fetch categories:", response.status, response.statusText);
         throw new Error("Failed to fetch categories");
       }
       const data = await response.json();
-      console.log("AddProduct: Categories fetched successfully:", data?.length || 0, "categories", data);
+      console.log("AddProduct v2: Categories fetched successfully:", data?.length || 0, "categories", data);
       return Array.isArray(data) ? data : [];
     },
     enabled: isAuthenticated && !isLoading,
