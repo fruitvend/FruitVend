@@ -65,28 +65,37 @@ export default function AddProduct() {
 
   // Get categories for the dropdown - always load all categories for vendors
   const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
-    queryKey: ["/api/categories-for-vendor"],
+    queryKey: ["/api/categories"],
     queryFn: async () => {
+      console.log("AddProduct: Fetching categories for vendor dropdown...");
       const response = await fetch("/api/categories?withCount=true");
-      if (!response.ok) throw new Error("Failed to fetch categories");
-      return response.json();
+      if (!response.ok) {
+        console.error("AddProduct: Failed to fetch categories:", response.status, response.statusText);
+        throw new Error("Failed to fetch categories");
+      }
+      const data = await response.json();
+      console.log("AddProduct: Categories fetched successfully:", data.length, "categories");
+      return data;
     },
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isLoading,
     retry: 2,
-    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Debug logging for categories
   useEffect(() => {
-    console.log('Categories debug:', {
+    console.log('AddProduct Categories debug:', {
+      isAuthenticated,
+      isLoading,
       categories,
       categoriesLoading,
-      categoriesError,
+      categoriesError: categoriesError?.message,
       isArray: Array.isArray(categories),
       length: categories?.length,
-      firstCategory: categories?.[0]
+      firstCategory: categories?.[0]?.name,
+      queryEnabled: isAuthenticated && !isLoading
     });
-  }, [categories, categoriesLoading, categoriesError]);
+  }, [categories, categoriesLoading, categoriesError, isAuthenticated, isLoading]);
 
   // Get user's vendor information
   const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
@@ -326,6 +335,8 @@ export default function AddProduct() {
                             <SelectContent className="max-h-60 overflow-y-auto">
                               {categoriesLoading ? (
                                 <div className="px-3 py-2 text-sm text-gray-500">Loading categories...</div>
+                              ) : categoriesError ? (
+                                <div className="px-3 py-2 text-sm text-red-500">Error loading categories: {categoriesError.message}</div>
                               ) : Array.isArray(categories) && categories.length > 0 ? (
                                 categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
@@ -336,7 +347,11 @@ export default function AddProduct() {
                                   </SelectItem>
                                 ))
                               ) : (
-                                <div className="px-3 py-2 text-sm text-gray-500">No categories available</div>
+                                <div className="px-3 py-2 text-sm text-gray-500">
+                                  No categories available
+                                  <br />
+                                  <small>Debug: Auth={String(isAuthenticated)}, Loading={String(categoriesLoading)}, Error={categoriesError?.message || 'none'}</small>
+                                </div>
                               )}
                             </SelectContent>
                           </Select>
