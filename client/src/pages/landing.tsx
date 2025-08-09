@@ -2,7 +2,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import FeaturedCategories from "@/components/featured-categories";
 import { Apple, Users, MapPin, ShoppingCart, AlertCircle, Heart, Truck, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,12 +16,7 @@ export default function Landing() {
   
   // Fetch featured products for preview (publicly accessible)
   const { data: products, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products", { excludeOwnProducts: true }],
-    queryFn: async () => {
-      const response = await fetch('/api/products?excludeOwnProducts=true');
-      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
-      return response.json();
-    },
+    queryKey: ["/api/products"],
     retry: false,
   });
 
@@ -493,9 +487,6 @@ export default function Landing() {
 
 
         </div>
-
-        {/* Shop by Category Section */}
-        <FeaturedCategories />
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mt-16">

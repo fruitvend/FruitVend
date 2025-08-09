@@ -14,12 +14,7 @@ export default function FeaturedProducts() {
   const [, setLocation] = useLocation();
 
   const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", { featured: "true", excludeOwnProducts: true }],
-    queryFn: async () => {
-      const response = await fetch('/api/products?featured=true&excludeOwnProducts=true');
-      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
-      return response.json();
-    },
+    queryKey: ["/api/products", { featured: "true" }],
   });
 
   const addToCartMutation = useMutation({

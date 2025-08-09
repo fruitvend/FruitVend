@@ -63,46 +63,11 @@ export default function AddProduct() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  // Get categories for the dropdown - always load all categories for vendors
-  const { data: categories, isLoading: categoriesLoading, error: categoriesError } = useQuery({
-    queryKey: ["/api/categories", "vendor-dropdown"],
-    queryFn: async () => {
-      console.log("AddProduct v2: Fetching categories for vendor dropdown...");
-      const response = await fetch(`/api/categories?withCount=true&v=${Date.now()}`);
-      if (!response.ok) {
-        console.error("AddProduct v2: Failed to fetch categories:", response.status, response.statusText);
-        throw new Error("Failed to fetch categories");
-      }
-      const data = await response.json();
-      console.log("AddProduct v2: Categories fetched successfully:", data?.length || 0, "categories", data);
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: isAuthenticated && !isLoading,
-    retry: 2,
-    staleTime: 0, // Always refetch to avoid cache issues
-    gcTime: 0, // Don't cache
+  // Get categories for the dropdown
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+    queryKey: ["/api/categories"],
+    enabled: isAuthenticated,
   });
-
-  // Ensure categories is always an array
-  const categoriesArray = Array.isArray(categories) ? categories : [];
-
-  // Debug logging for categories
-  useEffect(() => {
-    console.log('AddProduct Categories debug:', {
-      isAuthenticated,
-      isLoading,
-      categories,
-      categoriesArray,
-      categoriesLoading,
-      categoriesError: categoriesError?.message,
-      isArray: Array.isArray(categories),
-      isArrayArray: Array.isArray(categoriesArray),
-      length: categories?.length,
-      arrayLength: categoriesArray?.length,
-      firstCategory: categoriesArray?.[0]?.name,
-      queryEnabled: isAuthenticated && !isLoading
-    });
-  }, [categories, categoriesArray, categoriesLoading, categoriesError, isAuthenticated, isLoading]);
 
   // Get user's vendor information
   const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
@@ -110,16 +75,17 @@ export default function AddProduct() {
     enabled: isAuthenticated,
   });
 
-  const userVendor = Array.isArray(vendors) ? vendors.find((vendor: any) => vendor.userId === user?.id) : null;
+  const userVendor = vendors?.find((vendor: any) => vendor.userId === user?.id);
 
   // Handle image upload
   const handleGetUploadParameters = async () => {
     try {
-      const response = await apiRequest("POST", "/api/objects/upload", {});
-      const data = await response.json();
+      const response = await apiRequest("/api/objects/upload", {
+        method: "POST"
+      });
       return {
         method: "PUT" as const,
-        url: data.uploadURL,
+        url: response.uploadURL,
       };
     } catch (error) {
       console.error("Error getting upload parameters:", error);
@@ -139,9 +105,12 @@ export default function AddProduct() {
         const imageURL = uploadedFile.uploadURL;
         
         // Process the uploaded image URL
-        const response = await apiRequest("PUT", "/api/product-images", { imageURL });
-        const data = await response.json();
-        const normalizedPath = data.objectPath;
+        const response = await apiRequest("/api/product-images", {
+          method: "PUT",
+          body: { imageURL }
+        });
+        
+        const normalizedPath = response.objectPath;
         setUploadedImageUrl(normalizedPath);
         form.setValue("imageUrl", normalizedPath);
         
@@ -289,8 +258,8 @@ export default function AddProduct() {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-4 drop-shadow-lg">Add New Product</h1>
-            <p className="text-xl text-white font-medium drop-shadow-md">
+            <h1 className="text-4xl font-bold text-white mb-4">Add New Product</h1>
+            <p className="text-xl text-green-100">
               Add fresh products to your marketplace inventory
             </p>
           </div>
@@ -302,11 +271,10 @@ export default function AddProduct() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center space-x-2 text-2xl">
-                <Package className="h-7 w-7 text-fresh-green" />
-                <span className="text-gray-800 font-bold">Product Information</span>
+              <CardTitle className="flex items-center space-x-2">
+                <Package className="h-6 w-6 text-fresh-green" />
+                <span>Product Information</span>
               </CardTitle>
-              <p className="text-gray-600 mt-2">Fill in the details below to add your product to the marketplace</p>
             </CardHeader>
             <CardContent>
               <Form {...form}>
@@ -333,32 +301,26 @@ export default function AddProduct() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category *</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
-                              <SelectTrigger className="w-full">
+                              <SelectTrigger>
                                 <SelectValue placeholder="Select a category" />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent className="max-h-60 overflow-y-auto">
+                            <SelectContent>
                               {categoriesLoading ? (
-                                <div className="px-3 py-2 text-sm text-gray-500">Loading categories...</div>
-                              ) : categoriesError ? (
-                                <div className="px-3 py-2 text-sm text-red-500">Error loading categories: {categoriesError.message}</div>
-                              ) : Array.isArray(categoriesArray) && categoriesArray.length > 0 ? (
-                                categoriesArray.map((category: any) => (
+                                <SelectItem value="loading" disabled>Loading categories...</SelectItem>
+                              ) : categories.length > 0 ? (
+                                categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
                                     <div className="flex items-center space-x-2">
-                                      <span className="text-base">{category.icon || '📦'}</span>
-                                      <span className="text-sm">{category.name}</span>
+                                      <span className="text-lg">{category.icon}</span>
+                                      <span>{category.name}</span>
                                     </div>
                                   </SelectItem>
                                 ))
                               ) : (
-                                <div className="px-3 py-2 text-sm text-gray-500">
-                                  No categories available
-                                  <br />
-                                  <small>Debug: Auth={String(isAuthenticated)}, Loading={String(categoriesLoading)}, Error={categoriesError?.message || 'none'}, Length={categoriesArray?.length || 0}</small>
-                                </div>
+                                <SelectItem value="none" disabled>No categories available</SelectItem>
                               )}
                             </SelectContent>
                           </Select>

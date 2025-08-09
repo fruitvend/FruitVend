@@ -159,9 +159,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Product routes
-  app.get('/api/products', async (req: any, res) => {
+  app.get('/api/products', async (req, res) => {
     try {
-      const { vendorId, categoryId, featured, isFeatured, q, location, radius, excludeOwnProducts } = req.query;
+      const { vendorId, categoryId, featured, isFeatured, q, location, radius } = req.query;
       
       let products;
       
@@ -180,22 +180,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Return all products when no specific filters
         products = await storage.getAllProducts();
-      }
-      
-      // Filter out vendor's own products if they're authenticated and browsing marketplace
-      if (excludeOwnProducts === 'true' && req.isAuthenticated && req.isAuthenticated()) {
-        try {
-          const userId = req.user.claims.sub;
-          const vendor = await storage.getVendorByUserId(userId);
-          
-          if (vendor) {
-            // Filter out products belonging to this vendor
-            products = products.filter((product: any) => product.vendorId !== vendor.id);
-          }
-        } catch (vendorError) {
-          // If vendor lookup fails, just return all products
-          console.error("Error checking vendor status for product filtering:", vendorError);
-        }
       }
       
       res.json(products);

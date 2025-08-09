@@ -41,58 +41,20 @@ const getBackgroundFromColor = (hexColor: string) => {
 };
 
 export default function FeaturedCategories() {
-  console.log("FeaturedCategories v2.1 component rendering...");
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
-  const { data: categories, isLoading, error } = useQuery({
-    queryKey: ["/api/categories", "featured"],
-    queryFn: async () => {
-      console.log("FeaturedCategories: Fetching categories v2...");
-      const response = await fetch(`/api/categories?withCount=true&v=${Date.now()}`);
-      if (!response.ok) throw new Error("Failed to fetch categories");
-      const data = await response.json();
-      console.log("FeaturedCategories v2: Received categories:", data?.length || 0, data);
-      return Array.isArray(data) ? data : [];
-    },
-    staleTime: 0, // Always refetch
-    gcTime: 0, // Don't cache
+  const { data: categories, isLoading } = useQuery({
+    queryKey: ["/api/categories?withCount=true"],
   });
 
-  // Show all categories with product counts - ensure it's always an array
-  const displayCategories = Array.isArray(categories) ? categories : [];
-  console.log("FeaturedCategories: displayCategories processing:", {
-    categories,
-    isArrayCategories: Array.isArray(categories),
-    displayCategories, 
-    isArrayDisplay: Array.isArray(displayCategories),
-    displayLength: displayCategories.length
-  });
-  
-  console.log("FeaturedCategories render:", { 
-    isLoading, 
-    error: error?.message, 
-    categoriesLength: categories?.length, 
-    displayCategoriesLength: displayCategories.length,
-    categories: categories?.slice(0, 3) // Show first 3 for debugging
-  });
+  // Show the first 12 categories, or all if there are fewer
+  const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
   };
 
-  if (error) {
-    console.error("FeaturedCategories error:", error);
-    return (
-      <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold text-red-600 mb-4">Category Loading Error</h2>
-          <p className="text-gray-600">Unable to load categories: {error.message}</p>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white" data-testid="featured-categories">
+    <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -109,7 +71,7 @@ export default function FeaturedCategories() {
           </div>
         ) : displayCategories.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {displayCategories.map((category: any) => {
                 const backgroundGradient = getBackgroundFromColor(category.color || '#059669');
                 
@@ -134,19 +96,20 @@ export default function FeaturedCategories() {
                 );
               })}
             </div>
+            {Array.isArray(categories) && categories.length > 12 && (
+              <div className="text-center mt-8">
+                <button 
+                  className="text-fresh-green hover:text-deep-green font-medium text-sm"
+                  onClick={() => window.location.href = '/all-categories'}
+                >
+                  View All {categories.length} Categories →
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <div className="text-center py-8">
             <p className="text-gray-600">No categories available</p>
-            <p className="text-xs text-gray-500 mt-2">
-              Debug: {JSON.stringify({ 
-                isLoading, 
-                categoriesLength: categories?.length || 0,
-                displayLength: displayCategories?.length || 0,
-                categoriesType: typeof categories,
-                isArray: Array.isArray(categories)
-              })}
-            </p>
           </div>
         )}
       </div>
