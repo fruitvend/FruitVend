@@ -83,7 +83,7 @@ export default function FeaturedCategories() {
   }
 
   return (
-    <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white">
+    <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white" data-testid="featured-categories">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -129,7 +129,7 @@ export default function FeaturedCategories() {
         ) : (
           <div className="text-center py-8">
             <p className="text-gray-600">No categories available</p>
-            <p className="text-xs text-gray-500 mt-2">Debug: {JSON.stringify({ isLoading, error: error?.message, categoriesLength: categories?.length })}</p>
+            <p className="text-xs text-gray-500 mt-2">Debug: {JSON.stringify({ isLoading, categoriesLength: categories?.length })}</p>
           </div>
         )}
       </div>
