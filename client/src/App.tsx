@@ -20,6 +20,7 @@ import VendorSupport from "@/pages/vendor-support";
 import SellerResources from "@/pages/seller-resources";
 import AddProduct from "@/pages/add-product";
 import EditProduct from "@/pages/edit-product";
+import VendorProducts from "@/pages/vendor-products";
 import AllCategories from "@/pages/all-categories";
 import AuthHelp from "@/pages/auth-help";
 import AuthTest from "@/pages/auth-test";
@@ -60,6 +61,7 @@ function Router() {
           <Route path="/seller-resources" component={SellerResources} />
           <Route path="/add-product" component={AddProduct} />
           <Route path="/edit-product/:id" component={EditProduct} />
+          <Route path="/vendor-products" component={VendorProducts} />
           <Route path="/featured-products" component={FeaturedProducts} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />

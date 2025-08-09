@@ -129,18 +129,20 @@ export default function VendorDashboard() {
               </CardContent>
             </Card>
             
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center">
-                  <div className="p-2 bg-fruit-orange/10 rounded-lg">
-                    <Package className="h-6 w-6 text-fruit-orange" />
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" asChild>
+              <Link href="/vendor-products">
+                <CardContent className="p-6">
+                  <div className="flex items-center">
+                    <div className="p-2 bg-fruit-orange/10 rounded-lg">
+                      <Package className="h-6 w-6 text-fruit-orange" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-2xl font-bold text-gray-900">{vendorStats?.totalProducts ?? vendorProducts.length}</p>
+                      <p className="text-sm text-gray-600">Products</p>
+                    </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">{vendorStats?.totalProducts ?? vendorProducts.length}</p>
-                    <p className="text-sm text-gray-600">Products</p>
-                  </div>
-                </div>
-              </CardContent>
+                </CardContent>
+              </Link>
             </Card>
             
             <Card>
