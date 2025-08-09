@@ -106,6 +106,7 @@ export default function Landing() {
     const urlParams = new URLSearchParams(window.location.search);
     const error = urlParams.get('error');
     const details = urlParams.get('details');
+    const authSuccess = urlParams.get('auth_success');
     
     if (error) {
       const message = urlParams.get('message');
@@ -128,6 +129,28 @@ export default function Landing() {
       }
       
       // Clear the error parameters from URL after showing the message
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, '', newUrl);
+    }
+    
+    // Check for successful authentication and vendor registration intent
+    if (authSuccess === 'true') {
+      const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
+      console.log('Auth success detected, checking post-login action:', postLoginAction);
+      
+      if (postLoginAction === 'vendor_registration') {
+        console.log('Redirecting to vendor registration after successful auth');
+        // Clear the post-login action flag
+        localStorage.removeItem('fruitvend_post_login_action');
+        // Clear the auth success parameter from URL
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+        // Redirect to vendor registration
+        window.location.href = '/vendor-registration';
+        return;
+      }
+      
+      // Clear the auth success parameter from URL for regular login
       const newUrl = window.location.pathname;
       window.history.replaceState({}, '', newUrl);
     }

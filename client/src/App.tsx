@@ -43,6 +43,7 @@ function Router() {
           <Route path="/categories" component={AllCategories} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/order-confirmation" component={OrderConfirmation} />
+          <Route path="/vendor-registration" component={VendorRegistration} />
           <Route path="/auth-help" component={AuthHelp} />
           <Route path="/auth-test" component={AuthTest} />
           <Route path="/login-test" component={LoginTest} />

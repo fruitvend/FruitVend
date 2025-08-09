@@ -315,7 +315,7 @@ export async function setupAuth(app: Express) {
     console.log(`=== CALLBACK REQUEST END ===\n`);
     
     const authenticator = passport.authenticate(finalStrategy, {
-      successReturnToOrRedirect: "/",
+      successReturnToOrRedirect: "/?auth_success=true",
       failureRedirect: "/?error=auth_callback_failed",
       failureFlash: false,
       session: true
