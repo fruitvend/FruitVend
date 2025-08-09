@@ -43,7 +43,12 @@ const getBackgroundFromColor = (hexColor: string) => {
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["/api/categories?withCount=true"],
+    queryKey: ["/api/categories"],
+    queryFn: async () => {
+      const response = await fetch("/api/categories?withCount=true");
+      if (!response.ok) throw new Error("Failed to fetch categories");
+      return response.json();
+    },
   });
 
   // Show all categories with product counts
