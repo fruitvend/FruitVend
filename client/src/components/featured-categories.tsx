@@ -46,8 +46,8 @@ export default function FeaturedCategories() {
     queryKey: ["/api/categories?withCount=true"],
   });
 
-  // Show the first 12 categories, or all if there are fewer
-  const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
+  // Show all categories with product counts
+  const displayCategories = Array.isArray(categories) ? categories : [];
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
@@ -71,7 +71,7 @@ export default function FeaturedCategories() {
           </div>
         ) : displayCategories.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
               {displayCategories.map((category: any) => {
                 const backgroundGradient = getBackgroundFromColor(category.color || '#059669');
                 
@@ -96,16 +96,7 @@ export default function FeaturedCategories() {
                 );
               })}
             </div>
-            {Array.isArray(categories) && categories.length > 12 && (
-              <div className="text-center mt-8">
-                <button 
-                  className="text-fresh-green hover:text-deep-green font-medium text-sm"
-                  onClick={() => window.location.href = '/all-categories'}
-                >
-                  View All {categories.length} Categories →
-                </button>
-              </div>
-            )}
+
           </>
         ) : (
           <div className="text-center py-8">

@@ -136,6 +136,12 @@ export default function Checkout() {
     enabled: !!user,
   });
 
+  // Get vendor info for current user (to filter own products)
+  const { data: userVendor } = useQuery({
+    queryKey: [`/api/vendors/by-user/${user?.id}`],
+    enabled: !!user?.id,
+  });
+
   // Get local cart items for non-authenticated users
   const getLocalCartItems = () => {
     if (typeof window === 'undefined') return [];
@@ -148,8 +154,31 @@ export default function Checkout() {
     }
   };
 
+  // Filter out vendor's own products from cart
+  const filterVendorOwnProducts = (items: any[]) => {
+    if (!userVendor || !user) return items;
+    
+    const filteredItems = items.filter((item: any) => {
+      const product = item.product || item;
+      return product.vendorId !== userVendor.id;
+    });
+    
+    // If we filtered out items, show a notification
+    if (filteredItems.length < items.length) {
+      const removedCount = items.length - filteredItems.length;
+      toast({
+        title: "Items Removed from Cart",
+        description: `${removedCount} of your own products were automatically removed from the cart.`,
+      });
+    }
+    
+    return filteredItems;
+  };
+
   // Use server cart for authenticated users, local cart for non-authenticated
-  const cartItems = user ? serverCartItems : getLocalCartItems();
+  // Filter out vendor's own products during checkout
+  const rawCartItems = user ? serverCartItems : getLocalCartItems();
+  const cartItems = filterVendorOwnProducts(rawCartItems);
 
   // Shipping form
   const form = useForm<ShippingFormData>({

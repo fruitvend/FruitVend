@@ -63,11 +63,12 @@ export default function AddProduct() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  // Get categories for the dropdown
+  // Get categories for the dropdown - always load all categories for vendors
   const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
     queryKey: ["/api/categories"],
     enabled: isAuthenticated,
-    retry: 1,
+    retry: 2,
+    refetchOnWindowFocus: false,
   });
 
   // Debug logging for categories
