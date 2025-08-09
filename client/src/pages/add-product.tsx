@@ -65,7 +65,12 @@ export default function AddProduct() {
 
   // Get categories for the dropdown - always load all categories for vendors
   const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
-    queryKey: ["/api/categories"],
+    queryKey: ["/api/categories-for-vendor"],
+    queryFn: async () => {
+      const response = await fetch("/api/categories?withCount=true");
+      if (!response.ok) throw new Error("Failed to fetch categories");
+      return response.json();
+    },
     enabled: isAuthenticated,
     retry: 2,
     refetchOnWindowFocus: false,
@@ -89,17 +94,16 @@ export default function AddProduct() {
     enabled: isAuthenticated,
   });
 
-  const userVendor = vendors?.find((vendor: any) => vendor.userId === user?.id);
+  const userVendor = Array.isArray(vendors) ? vendors.find((vendor: any) => vendor.userId === user?.id) : null;
 
   // Handle image upload
   const handleGetUploadParameters = async () => {
     try {
-      const response = await apiRequest("/api/objects/upload", {
-        method: "POST"
-      });
+      const response = await apiRequest("POST", "/api/objects/upload", {});
+      const data = await response.json();
       return {
         method: "PUT" as const,
-        url: response.uploadURL,
+        url: data.uploadURL,
       };
     } catch (error) {
       console.error("Error getting upload parameters:", error);
@@ -119,12 +123,9 @@ export default function AddProduct() {
         const imageURL = uploadedFile.uploadURL;
         
         // Process the uploaded image URL
-        const response = await apiRequest("/api/product-images", {
-          method: "PUT",
-          body: { imageURL }
-        });
-        
-        const normalizedPath = response.objectPath;
+        const response = await apiRequest("PUT", "/api/product-images", { imageURL });
+        const data = await response.json();
+        const normalizedPath = data.objectPath;
         setUploadedImageUrl(normalizedPath);
         form.setValue("imageUrl", normalizedPath);
         

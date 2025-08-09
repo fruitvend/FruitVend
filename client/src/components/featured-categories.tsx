@@ -42,17 +42,27 @@ const getBackgroundFromColor = (hexColor: string) => {
 
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
-  const { data: categories, isLoading } = useQuery({
+  const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories"],
     queryFn: async () => {
+      console.log("FeaturedCategories: Fetching categories...");
       const response = await fetch("/api/categories?withCount=true");
       if (!response.ok) throw new Error("Failed to fetch categories");
-      return response.json();
+      const data = await response.json();
+      console.log("FeaturedCategories: Received categories:", data?.length || 0, data);
+      return data;
     },
   });
 
   // Show all categories with product counts
   const displayCategories = Array.isArray(categories) ? categories : [];
+  
+  console.log("FeaturedCategories render:", { 
+    isLoading, 
+    error: error?.message, 
+    categoriesLength: categories?.length, 
+    displayCategoriesLength: displayCategories.length 
+  });
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
