@@ -44,19 +44,28 @@ export default function FeaturedCategories() {
   console.log("FeaturedCategories component rendering...");
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading, error } = useQuery({
-    queryKey: ["/api/categories"],
+    queryKey: ["/api/categories", "featured"],
     queryFn: async () => {
       console.log("FeaturedCategories: Fetching categories...");
       const response = await fetch("/api/categories?withCount=true");
       if (!response.ok) throw new Error("Failed to fetch categories");
       const data = await response.json();
       console.log("FeaturedCategories: Received categories:", data?.length || 0, data);
-      return data;
+      return Array.isArray(data) ? data : [];
     },
+    staleTime: 0, // Always refetch
+    gcTime: 0, // Don't cache
   });
 
-  // Show all categories with product counts
+  // Show all categories with product counts - ensure it's always an array
   const displayCategories = Array.isArray(categories) ? categories : [];
+  console.log("FeaturedCategories: displayCategories processing:", {
+    categories,
+    isArrayCategories: Array.isArray(categories),
+    displayCategories, 
+    isArrayDisplay: Array.isArray(displayCategories),
+    displayLength: displayCategories.length
+  });
   
   console.log("FeaturedCategories render:", { 
     isLoading, 
@@ -129,7 +138,15 @@ export default function FeaturedCategories() {
         ) : (
           <div className="text-center py-8">
             <p className="text-gray-600">No categories available</p>
-            <p className="text-xs text-gray-500 mt-2">Debug: {JSON.stringify({ isLoading, categoriesLength: categories?.length })}</p>
+            <p className="text-xs text-gray-500 mt-2">
+              Debug: {JSON.stringify({ 
+                isLoading, 
+                categoriesLength: categories?.length || 0,
+                displayLength: displayCategories?.length || 0,
+                categoriesType: typeof categories,
+                isArray: Array.isArray(categories)
+              })}
+            </p>
           </div>
         )}
       </div>

@@ -64,8 +64,8 @@ export default function AddProduct() {
   }, [isAuthenticated, isLoading, toast]);
 
   // Get categories for the dropdown - always load all categories for vendors
-  const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
-    queryKey: ["/api/categories"],
+  const { data: categories, isLoading: categoriesLoading, error: categoriesError } = useQuery({
+    queryKey: ["/api/categories", "vendor-dropdown"],
     queryFn: async () => {
       console.log("AddProduct: Fetching categories for vendor dropdown...");
       const response = await fetch("/api/categories?withCount=true");
@@ -74,13 +74,17 @@ export default function AddProduct() {
         throw new Error("Failed to fetch categories");
       }
       const data = await response.json();
-      console.log("AddProduct: Categories fetched successfully:", data.length, "categories");
-      return data;
+      console.log("AddProduct: Categories fetched successfully:", data?.length || 0, "categories", data);
+      return Array.isArray(data) ? data : [];
     },
     enabled: isAuthenticated && !isLoading,
     retry: 2,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always refetch to avoid cache issues
+    gcTime: 0, // Don't cache
   });
+
+  // Ensure categories is always an array
+  const categoriesArray = Array.isArray(categories) ? categories : [];
 
   // Debug logging for categories
   useEffect(() => {
@@ -88,14 +92,17 @@ export default function AddProduct() {
       isAuthenticated,
       isLoading,
       categories,
+      categoriesArray,
       categoriesLoading,
       categoriesError: categoriesError?.message,
       isArray: Array.isArray(categories),
+      isArrayArray: Array.isArray(categoriesArray),
       length: categories?.length,
-      firstCategory: categories?.[0]?.name,
+      arrayLength: categoriesArray?.length,
+      firstCategory: categoriesArray?.[0]?.name,
       queryEnabled: isAuthenticated && !isLoading
     });
-  }, [categories, categoriesLoading, categoriesError, isAuthenticated, isLoading]);
+  }, [categories, categoriesArray, categoriesLoading, categoriesError, isAuthenticated, isLoading]);
 
   // Get user's vendor information
   const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
@@ -337,8 +344,8 @@ export default function AddProduct() {
                                 <div className="px-3 py-2 text-sm text-gray-500">Loading categories...</div>
                               ) : categoriesError ? (
                                 <div className="px-3 py-2 text-sm text-red-500">Error loading categories: {categoriesError.message}</div>
-                              ) : Array.isArray(categories) && categories.length > 0 ? (
-                                categories.map((category: any) => (
+                              ) : Array.isArray(categoriesArray) && categoriesArray.length > 0 ? (
+                                categoriesArray.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
                                     <div className="flex items-center space-x-2">
                                       <span className="text-base">{category.icon || '📦'}</span>
@@ -350,7 +357,7 @@ export default function AddProduct() {
                                 <div className="px-3 py-2 text-sm text-gray-500">
                                   No categories available
                                   <br />
-                                  <small>Debug: Auth={String(isAuthenticated)}, Loading={String(categoriesLoading)}, Error={categoriesError?.message || 'none'}</small>
+                                  <small>Debug: Auth={String(isAuthenticated)}, Loading={String(categoriesLoading)}, Error={categoriesError?.message || 'none'}, Length={categoriesArray?.length || 0}</small>
                                 </div>
                               )}
                             </SelectContent>
