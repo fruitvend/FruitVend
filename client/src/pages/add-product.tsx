@@ -64,10 +64,23 @@ export default function AddProduct() {
   }, [isAuthenticated, isLoading, toast]);
 
   // Get categories for the dropdown
-  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+  const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
     queryKey: ["/api/categories"],
     enabled: isAuthenticated,
+    retry: 1,
   });
+
+  // Debug logging for categories
+  useEffect(() => {
+    console.log('Categories debug:', {
+      categories,
+      categoriesLoading,
+      categoriesError,
+      isArray: Array.isArray(categories),
+      length: categories?.length,
+      firstCategory: categories?.[0]
+    });
+  }, [categories, categoriesLoading, categoriesError]);
 
   // Get user's vendor information
   const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
@@ -258,8 +271,8 @@ export default function AddProduct() {
             </Button>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-white mb-4">Add New Product</h1>
-            <p className="text-xl text-green-100">
+            <h1 className="text-4xl font-bold text-white mb-4 drop-shadow-lg">Add New Product</h1>
+            <p className="text-xl text-white font-medium drop-shadow-md">
               Add fresh products to your marketplace inventory
             </p>
           </div>
@@ -271,10 +284,11 @@ export default function AddProduct() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Package className="h-6 w-6 text-fresh-green" />
-                <span>Product Information</span>
+              <CardTitle className="flex items-center space-x-2 text-2xl">
+                <Package className="h-7 w-7 text-fresh-green" />
+                <span className="text-gray-800 font-bold">Product Information</span>
               </CardTitle>
+              <p className="text-gray-600 mt-2">Fill in the details below to add your product to the marketplace</p>
             </CardHeader>
             <CardContent>
               <Form {...form}>
@@ -301,26 +315,26 @@ export default function AddProduct() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select a category" />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent>
+                            <SelectContent className="max-h-60 overflow-y-auto">
                               {categoriesLoading ? (
-                                <SelectItem value="loading" disabled>Loading categories...</SelectItem>
-                              ) : categories.length > 0 ? (
+                                <div className="px-3 py-2 text-sm text-gray-500">Loading categories...</div>
+                              ) : Array.isArray(categories) && categories.length > 0 ? (
                                 categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
                                     <div className="flex items-center space-x-2">
-                                      <span className="text-lg">{category.icon}</span>
-                                      <span>{category.name}</span>
+                                      <span className="text-base">{category.icon || '📦'}</span>
+                                      <span className="text-sm">{category.name}</span>
                                     </div>
                                   </SelectItem>
                                 ))
                               ) : (
-                                <SelectItem value="none" disabled>No categories available</SelectItem>
+                                <div className="px-3 py-2 text-sm text-gray-500">No categories available</div>
                               )}
                             </SelectContent>
                           </Select>
