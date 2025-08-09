@@ -41,6 +41,7 @@ const getBackgroundFromColor = (hexColor: string) => {
 };
 
 export default function FeaturedCategories() {
+  console.log("FeaturedCategories component rendering...");
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories"],
@@ -61,12 +62,25 @@ export default function FeaturedCategories() {
     isLoading, 
     error: error?.message, 
     categoriesLength: categories?.length, 
-    displayCategoriesLength: displayCategories.length 
+    displayCategoriesLength: displayCategories.length,
+    categories: categories?.slice(0, 3) // Show first 3 for debugging
   });
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
   };
+
+  if (error) {
+    console.error("FeaturedCategories error:", error);
+    return (
+      <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl font-bold text-red-600 mb-4">Category Loading Error</h2>
+          <p className="text-gray-600">Unable to load categories: {error.message}</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-16 bg-gradient-to-r from-white via-green-50/30 to-white">
@@ -111,11 +125,11 @@ export default function FeaturedCategories() {
                 );
               })}
             </div>
-
           </>
         ) : (
           <div className="text-center py-8">
             <p className="text-gray-600">No categories available</p>
+            <p className="text-xs text-gray-500 mt-2">Debug: {JSON.stringify({ isLoading, error: error?.message, categoriesLength: categories?.length })}</p>
           </div>
         )}
       </div>
