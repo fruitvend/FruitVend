@@ -139,14 +139,43 @@ export default function Landing() {
       console.log('Auth success detected, checking post-login action:', postLoginAction);
       
       if (postLoginAction === 'vendor_registration') {
-        console.log('Redirecting to vendor registration after successful auth');
-        // Clear the post-login action flag
+        console.log('Post-login vendor registration action detected');
+        
+        // Clear the post-login action flag and URL parameter first
         localStorage.removeItem('fruitvend_post_login_action');
-        // Clear the auth success parameter from URL
         const newUrl = window.location.pathname;
         window.history.replaceState({}, '', newUrl);
-        // Redirect to vendor registration
-        window.location.href = '/vendor-registration';
+        
+        // Check if user is already a vendor after successful authentication
+        // We need to wait a moment for the user data to be available
+        setTimeout(async () => {
+          try {
+            const userResponse = await fetch('/api/auth/user');
+            if (userResponse.ok) {
+              const userData = await userResponse.json();
+              console.log('Checking vendor status for user:', userData.id);
+              
+              const vendorResponse = await fetch(`/api/vendors/by-user/${userData.id}`);
+              if (vendorResponse.ok) {
+                const vendorData = await vendorResponse.json();
+                if (vendorData && vendorData.id) {
+                  console.log('User is already a vendor, redirecting to dashboard');
+                  window.location.href = '/vendor-dashboard';
+                  return;
+                }
+              }
+              
+              // User is not a vendor, proceed to registration
+              console.log('User is not a vendor, redirecting to registration');
+              window.location.href = '/vendor-registration';
+            }
+          } catch (error) {
+            console.error('Error checking vendor status after auth:', error);
+            // Fallback to registration if there's an error
+            window.location.href = '/vendor-registration';
+          }
+        }, 500); // Small delay to ensure user data is loaded
+        
         return;
       }
       
@@ -177,14 +206,42 @@ export default function Landing() {
     }
   };
 
-  const handleVendorSignup = () => {
+  const handleVendorSignup = async () => {
     console.log("FruitVend: Initiating vendor signup flow...");
     
     // Clear any existing auth errors
     setAuthError(null);
     
     try {
-      // Set vendor registration intent in localStorage before redirecting to login
+      // If user is already authenticated, check if they're already a vendor
+      if (user) {
+        console.log("User is authenticated, checking vendor status...");
+        
+        try {
+          const response = await fetch(`/api/vendors/by-user/${user.id}`);
+          if (response.ok) {
+            const vendorData = await response.json();
+            if (vendorData && vendorData.id) {
+              console.log("User is already a vendor, redirecting to dashboard");
+              window.location.href = "/vendor-dashboard";
+              return;
+            }
+          }
+          
+          // User is authenticated but not a vendor, go to registration
+          console.log("User is authenticated but not a vendor, redirecting to registration");
+          window.location.href = "/vendor-registration";
+          return;
+          
+        } catch (vendorCheckError) {
+          console.error("Error checking vendor status:", vendorCheckError);
+          // If there's an error checking vendor status, proceed with registration
+          window.location.href = "/vendor-registration";
+          return;
+        }
+      }
+      
+      // User is not authenticated, set vendor registration intent and redirect to login
       localStorage.setItem('fruitvend_post_login_action', 'vendor_registration');
       console.log("FruitVend: Set post-login action to vendor_registration");
       
