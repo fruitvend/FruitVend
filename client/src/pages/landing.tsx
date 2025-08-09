@@ -155,7 +155,7 @@ export default function Landing() {
               const userData = await userResponse.json();
               console.log('Checking vendor status for user:', userData.id);
               
-              const vendorResponse = await fetch(`/api/vendors/by-user/${userData.id}`);
+              const vendorResponse = await fetch(`/api/vendors/by-user/${(userData as any).id}`);
               if (vendorResponse.ok) {
                 const vendorData = await vendorResponse.json();
                 if (vendorData && vendorData.id) {

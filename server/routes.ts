@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
-import { sendVendorWelcomeEmail, sendOrderConfirmationEmail } from "./emailService";
+import { sendVendorWelcomeEmail, sendOrderConfirmationEmail, sendVendorOrderNotificationEmail } from "./emailService";
 import {
   ObjectStorageService,
   ObjectNotFoundError,
@@ -459,7 +459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       const order = await storage.createOrder(orderData);
       
-      // Send order confirmation email
+      // Send order confirmation email to customer
       try {
         const user = await storage.getUser(req.user.claims.sub);
         if (user?.email) {
@@ -472,6 +472,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (emailError) {
         console.error("Failed to send order confirmation email:", emailError);
         // Don't fail the order creation if email fails
+      }
+
+      // Send vendor notification emails for each vendor involved in the order
+      try {
+        // Get order items with product and vendor information
+        const orderItems = await storage.getOrderItemsByOrderId(order.id);
+        
+        // Group items by vendor
+        const vendorOrders = new Map();
+        
+        for (const item of orderItems) {
+          const product = await storage.getProduct(item.productId);
+          if (product && product.vendorId) {
+            if (!vendorOrders.has(product.vendorId)) {
+              vendorOrders.set(product.vendorId, []);
+            }
+            vendorOrders.get(product.vendorId).push({
+              productName: product.name,
+              quantity: item.quantity,
+              price: product.price
+            });
+          }
+        }
+        
+        // Send notification to each vendor
+        const user = await storage.getUser(req.user.claims.sub);
+        for (const [vendorId, items] of vendorOrders) {
+          const vendor = await storage.getVendor(vendorId);
+          if (vendor?.email) {
+            await sendVendorOrderNotificationEmail(
+              vendor.email,
+              vendor.businessName || vendor.contactName || 'Vendor',
+              {
+                id: order.id,
+                total: order.totalAmount,
+                status: order.status
+              },
+              {
+                name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Customer',
+                email: user?.email || 'N/A'
+              },
+              items
+            );
+          }
+        }
+      } catch (vendorEmailError) {
+        console.error("Failed to send vendor notification emails:", vendorEmailError);
+        // Don't fail the order creation if vendor emails fail
       }
       
       res.status(201).json(order);

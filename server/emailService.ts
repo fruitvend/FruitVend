@@ -21,8 +21,8 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
       to: params.to,
       from: params.from,
       subject: params.subject,
-      text: params.text,
-      html: params.html,
+      text: params.text || '',
+      html: params.html || '',
     });
     return true;
   } catch (error) {
@@ -169,6 +169,122 @@ Order Details:
 - Status: ${orderDetails.status}
 
 Thank you for supporting local growers!
+© 2025 FruitVend. All rights reserved.
+    `
+  };
+
+  return await sendEmail(emailParams);
+}
+
+export async function sendVendorOrderNotificationEmail(
+  vendorEmail: string,
+  vendorName: string,
+  orderDetails: any,
+  customerInfo: any,
+  orderItems: any[]
+): Promise<boolean> {
+  const itemsHtml = orderItems.map(item => `
+    <div style="border-bottom: 1px solid #e5e7eb; padding: 15px 0;">
+      <div style="display: flex; justify-content: between; align-items: center;">
+        <div>
+          <h4 style="margin: 0; color: #374151; font-size: 16px;">${item.productName}</h4>
+          <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">Quantity: ${item.quantity}</p>
+        </div>
+        <div style="text-align: right;">
+          <p style="margin: 0; font-weight: bold; color: #059669;">$${item.price}</p>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const totalVendorAmount = orderItems.reduce((sum, item) => sum + (parseFloat(item.price) * item.quantity), 0);
+
+  const emailParams: EmailParams = {
+    to: vendorEmail,
+    from: "fruitvend123@gmail.com",
+    subject: `New Order Alert #${orderDetails.id} - Action Required`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+        <div style="background: linear-gradient(135deg, #f59e0b, #d97706); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
+          <h1 style="color: white; margin: 0; font-size: 28px;">🔔 New Order!</h1>
+        </div>
+        
+        <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+          <h2 style="color: #d97706; margin-top: 0;">Hello ${vendorName}!</h2>
+          
+          <p style="font-size: 16px; line-height: 1.6; color: #374151;">
+            Great news! You have received a new order for your products. 
+            Please review the details below and prepare the items for fulfillment.
+          </p>
+          
+          <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
+            <h3 style="color: #92400e; margin-top: 0;">Order Information</h3>
+            <p style="color: #374151; margin: 5px 0;"><strong>Order Number:</strong> #${orderDetails.id}</p>
+            <p style="color: #374151; margin: 5px 0;"><strong>Customer:</strong> ${customerInfo.name}</p>
+            <p style="color: #374151; margin: 5px 0;"><strong>Customer Email:</strong> ${customerInfo.email}</p>
+            <p style="color: #374151; margin: 5px 0;"><strong>Order Date:</strong> ${new Date().toLocaleDateString()}</p>
+            <p style="color: #374151; margin: 5px 0;"><strong>Your Earnings:</strong> $${totalVendorAmount.toFixed(2)}</p>
+          </div>
+          
+          <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h3 style="color: #0369a1; margin-top: 0;">Items to Prepare</h3>
+            ${itemsHtml}
+          </div>
+          
+          <div style="background: #ecfdf5; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <h3 style="color: #065f46; margin-top: 0;">Next Steps</h3>
+            <ol style="color: #374151; line-height: 1.6; margin: 0; padding-left: 20px;">
+              <li>Review the order items above</li>
+              <li>Prepare fresh, quality products</li>
+              <li>Update order status in your vendor dashboard</li>
+              <li>Contact customer if you have any questions</li>
+            </ol>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="https://${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/vendor-dashboard" 
+               style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; margin-right: 10px;">
+              Manage Order
+            </a>
+            <a href="mailto:${customerInfo.email}" 
+               style="background: #374151; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+              Contact Customer
+            </a>
+          </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px; color: #6b7280; font-size: 14px;">
+          <p>Keep up the great work! Your customers appreciate fresh, local produce.</p>
+          <p>© 2025 FruitVend. All rights reserved.</p>
+        </div>
+      </div>
+    `,
+    text: `
+New Order Alert!
+
+Hello ${vendorName}!
+
+You have received a new order for your products.
+
+Order Information:
+- Order Number: #${orderDetails.id}
+- Customer: ${customerInfo.name}
+- Customer Email: ${customerInfo.email}
+- Order Date: ${new Date().toLocaleDateString()}
+- Your Earnings: $${totalVendorAmount.toFixed(2)}
+
+Items to Prepare:
+${orderItems.map(item => `- ${item.productName} (Qty: ${item.quantity}) - $${item.price}`).join('\n')}
+
+Next Steps:
+1. Review the order items above
+2. Prepare fresh, quality products
+3. Update order status in your vendor dashboard
+4. Contact customer if you have any questions
+
+Please visit your vendor dashboard to manage this order.
+
+Keep up the great work! Your customers appreciate fresh, local produce.
 © 2025 FruitVend. All rights reserved.
     `
   };
