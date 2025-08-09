@@ -47,9 +47,11 @@ export default function EditProduct() {
   const queryClient = useQueryClient();
 
   // Get categories for the select dropdown
-  const { data: categories } = useQuery({
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
     queryKey: ["/api/categories"],
-  }) as { data: any[] };
+    queryFn: () => fetch("/api/categories").then(res => res.json()),
+    enabled: isAuthenticated,
+  });
 
   // Get the product to edit
   const { data: product, isLoading: productLoading } = useQuery({
@@ -298,14 +300,20 @@ export default function EditProduct() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {categories?.map((category: any) => (
-                              <SelectItem key={category.id} value={category.id}>
-                                <div className="flex items-center space-x-2">
-                                  <span className="text-lg">{category.icon || '🍎'}</span>
-                                  <span>{category.name}</span>
-                                </div>
-                              </SelectItem>
-                            ))}
+                            {categoriesLoading ? (
+                              <SelectItem value="loading" disabled>Loading categories...</SelectItem>
+                            ) : Array.isArray(categories) && categories.length > 0 ? (
+                              categories.map((category: any) => (
+                                <SelectItem key={category.id} value={category.id}>
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-lg">{category.icon || '🍎'}</span>
+                                    <span>{category.name}</span>
+                                  </div>
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="none" disabled>No categories available</SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                         <FormMessage />

@@ -66,6 +66,7 @@ export default function AddProduct() {
   // Get categories for the dropdown
   const { data: categories = [], isLoading: categoriesLoading } = useQuery({
     queryKey: ["/api/categories"],
+    queryFn: () => fetch("/api/categories").then(res => res.json()),
     enabled: isAuthenticated,
   });
 
