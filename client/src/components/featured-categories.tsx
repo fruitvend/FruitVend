@@ -45,33 +45,30 @@ export default function FeaturedCategories() {
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
     queryFn: async () => {
-      console.log("FeaturedCategories: Fetching categories...");
-      const response = await fetch("/api/categories?withCount=true");
+      const response = await fetch("/api/categories?withCount=true", {
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin'
+      });
       if (!response.ok) {
-        console.error("FeaturedCategories: Failed to fetch categories", response.status, response.statusText);
-        throw new Error(`Failed to fetch categories: ${response.status}`);
+        throw new Error(`Failed to fetch categories: ${response.status} ${response.statusText}`);
       }
       const data = await response.json();
-      console.log("FeaturedCategories: Received categories:", {
-        isArray: Array.isArray(data),
-        length: data?.length,
-        firstCategory: data?.[0],
-        data
-      });
+      if (!Array.isArray(data)) {
+        throw new Error('Invalid response format: expected array');
+      }
       return data;
-    }
+    },
+    retry: 3,
+    retryDelay: 1000,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000 // 10 minutes
   });
 
   // Show the first 12 categories, or all if there are fewer
   const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
-  
-  console.log("FeaturedCategories: Display state:", {
-    categories,
-    isLoading,
-    error,
-    displayCategories,
-    displayLength: displayCategories.length
-  });
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
