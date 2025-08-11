@@ -64,11 +64,23 @@ export default function AddProduct() {
   }, [isAuthenticated, isLoading, toast]);
 
   // Get categories for the dropdown
-  const { data: categories = [], isLoading: categoriesLoading } = useQuery({
+  const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
     queryKey: ["/api/categories"],
     queryFn: () => fetch("/api/categories").then(res => res.json()),
     enabled: isAuthenticated,
   });
+
+  // Debug logging for categories
+  useEffect(() => {
+    console.log("Categories debug:", {
+      categories,
+      categoriesLoading,
+      categoriesError,
+      isArray: Array.isArray(categories),
+      length: categories?.length,
+      isAuthenticated,
+    });
+  }, [categories, categoriesLoading, categoriesError, isAuthenticated]);
 
   // Get user's vendor information
   const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
@@ -299,7 +311,7 @@ export default function AddProduct() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select a category" />
@@ -311,10 +323,7 @@ export default function AddProduct() {
                               ) : Array.isArray(categories) && categories.length > 0 ? (
                                 categories.map((category: any) => (
                                   <SelectItem key={category.id} value={category.id}>
-                                    <div className="flex items-center space-x-2">
-                                      <span className="text-lg">{category.icon || '🍎'}</span>
-                                      <span>{category.name}</span>
-                                    </div>
+                                    {category.icon || '🍎'} {category.name}
                                   </SelectItem>
                                 ))
                               ) : (
