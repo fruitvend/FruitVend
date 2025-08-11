@@ -66,42 +66,7 @@ export default function AddProduct() {
   // Get categories for the dropdown
   const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery({
     queryKey: ["/api/categories"],
-    queryFn: async () => {
-      console.log("ADD-PRODUCT Categories fetch starting:", {
-        hostname: window.location.hostname,
-        url: "/api/categories",
-        isAuthenticated,
-        timestamp: new Date().toISOString(),
-      });
-      
-      const response = await fetch("/api/categories", {
-        headers: {
-          'Accept': 'application/json',
-        },
-        credentials: 'same-origin'
-      });
-      
-      console.log("ADD-PRODUCT Categories response:", {
-        status: response.status,
-        statusText: response.statusText,
-        ok: response.ok,
-      });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("ADD-PRODUCT Categories fetch failed:", errorText);
-        throw new Error(`Failed to fetch categories: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      console.log("ADD-PRODUCT Categories data received:", {
-        isArray: Array.isArray(data),
-        length: data?.length,
-        firstItem: data?.[0],
-      });
-      
-      return data;
-    },
+    queryFn: () => fetch("/api/categories").then(res => res.json()),
     enabled: isAuthenticated,
   });
 
@@ -182,28 +147,7 @@ export default function AddProduct() {
     },
   });
 
-  // Debug logging for categories in deployed environment
-  useEffect(() => {
-    console.log("ADD-PRODUCT Categories debug:", {
-      hostname: window.location.hostname,
-      categories,
-      categoriesLoading,
-      categoriesError,
-      isArray: Array.isArray(categories),
-      length: categories?.length,
-      isAuthenticated,
-      formCategoryValue: form.getValues('categoryId'),
-    });
-    
-    // Additional debugging for deployed environment
-    if (window.location.hostname.includes('fruitvend.com') || window.location.hostname.includes('.replit.dev')) {
-      console.log("DEPLOYED ENV - Category fetch details:", {
-        url: "/api/categories",
-        timestamp: new Date().toISOString(),
-        userAgent: navigator.userAgent,
-      });
-    }
-  }, [categories, categoriesLoading, categoriesError, isAuthenticated, form]);
+
 
   const createProductMutation = useMutation({
     mutationFn: async (data: ProductFormData) => {
@@ -359,25 +303,7 @@ export default function AddProduct() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Category *</FormLabel>
-                          <Select 
-                            onValueChange={(value) => {
-                              console.log("ADD-PRODUCT Category selected:", {
-                                selectedValue: value,
-                                categoriesLength: categories?.length,
-                                hostname: window.location.hostname,
-                              });
-                              field.onChange(value);
-                            }} 
-                            value={field.value}
-                            onOpenChange={(open) => {
-                              console.log("ADD-PRODUCT Select opened:", {
-                                isOpen: open,
-                                categoriesLoaded: !categoriesLoading,
-                                categoriesCount: categories?.length,
-                                currentValue: field.value,
-                              });
-                            }}
-                          >
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select a category" />
@@ -387,14 +313,11 @@ export default function AddProduct() {
                               {categoriesLoading ? (
                                 <SelectItem value="loading" disabled>Loading categories...</SelectItem>
                               ) : Array.isArray(categories) && categories.length > 0 ? (
-                                categories.map((category: any, index) => {
-                                  console.log(`ADD-PRODUCT Rendering category ${index}:`, category.name);
-                                  return (
-                                    <SelectItem key={category.id} value={category.id}>
-                                      {category.icon || '🍎'} {category.name}
-                                    </SelectItem>
-                                  );
-                                })
+                                categories.map((category: any) => (
+                                  <SelectItem key={category.id} value={category.id}>
+                                    {category.icon || '🍎'} {category.name}
+                                  </SelectItem>
+                                ))
                               ) : (
                                 <SelectItem value="none" disabled>
                                   {categoriesError ? `Error: ${categoriesError.message}` : 'No categories available'}

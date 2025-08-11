@@ -194,14 +194,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllCategories(): Promise<Category[]> {
-    return await db.select().from(categories);
+    try {
+      console.log("[STORAGE] getAllCategories - Starting query");
+      const result = await db.select().from(categories);
+      console.log(`[STORAGE] getAllCategories - Found ${result.length} categories`);
+      if (result.length === 0) {
+        console.log("[STORAGE] getAllCategories - WARNING: No categories found in database");
+      }
+      return result;
+    } catch (error) {
+      console.error("[STORAGE] getAllCategories - Error:", error);
+      throw error;
+    }
   }
 
   async getCategoriesWithProductCount(): Promise<(Category & { productCount: number })[]> {
     try {
+      console.log("[STORAGE] getCategoriesWithProductCount - Starting");
+      
       // Get all categories first
       const allCategories = await db.select().from(categories);
-      console.log(`Found ${allCategories.length} categories`);
+      console.log(`[STORAGE] getCategoriesWithProductCount - Found ${allCategories.length} categories`);
+      
+      if (allCategories.length === 0) {
+        console.log("[STORAGE] getCategoriesWithProductCount - WARNING: No categories found in database");
+        return [];
+      }
       
       // Get product counts for each category
       const productCountResults = await db
