@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CategoryInfoDialog } from "@/components/category-info-dialog";
 import { useState } from "react";
+import { useLocation } from "wouter";
 
 // Helper function to convert hex color to Tailwind-compatible background
 const getBackgroundFromColor = (hexColor: string) => {
@@ -42,6 +43,7 @@ const getBackgroundFromColor = (hexColor: string) => {
 
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [, setLocation] = useLocation();
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
     queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json()),
@@ -117,7 +119,11 @@ export default function FeaturedCategories() {
               <div className="text-center mt-8">
                 <button 
                   className="text-fresh-green hover:text-deep-green font-medium text-sm"
-                  onClick={() => window.location.href = '/all-categories'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setLocation('/all-categories');
+                  }}
                 >
                   View All {categories.length} Categories →
                 </button>
