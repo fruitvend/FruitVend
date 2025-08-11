@@ -42,13 +42,36 @@ const getBackgroundFromColor = (hexColor: string) => {
 
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
-  const { data: categories, isLoading } = useQuery({
+  const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
-    queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json())
+    queryFn: async () => {
+      console.log("FeaturedCategories: Fetching categories...");
+      const response = await fetch("/api/categories?withCount=true");
+      if (!response.ok) {
+        console.error("FeaturedCategories: Failed to fetch categories", response.status, response.statusText);
+        throw new Error(`Failed to fetch categories: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log("FeaturedCategories: Received categories:", {
+        isArray: Array.isArray(data),
+        length: data?.length,
+        firstCategory: data?.[0],
+        data
+      });
+      return data;
+    }
   });
 
   // Show the first 12 categories, or all if there are fewer
   const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
+  
+  console.log("FeaturedCategories: Display state:", {
+    categories,
+    isLoading,
+    error,
+    displayCategories,
+    displayLength: displayCategories.length
+  });
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
@@ -69,6 +92,16 @@ export default function FeaturedCategories() {
         {isLoading ? (
           <div className="text-center py-8">
             <p className="text-gray-600">Loading categories...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center py-8">
+            <p className="text-red-600">Error loading categories: {error.message}</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="mt-2 text-fresh-green hover:text-deep-green font-medium"
+            >
+              Try Again
+            </button>
           </div>
         ) : displayCategories.length > 0 ? (
           <>
