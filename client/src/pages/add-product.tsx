@@ -82,9 +82,10 @@ export default function AddProduct() {
   const handleGetUploadParameters = async () => {
     try {
       const response = await apiRequest("POST", "/api/objects/upload");
+      const data = await response.json();
       return {
         method: "PUT" as const,
-        url: response.uploadURL,
+        url: data.uploadURL,
       };
     } catch (error) {
       console.error("Error getting upload parameters:", error);
@@ -105,8 +106,9 @@ export default function AddProduct() {
         
         // Process the uploaded image URL
         const response = await apiRequest("PUT", "/api/product-images", { imageURL });
+        const data = await response.json();
         
-        const normalizedPath = response.objectPath;
+        const normalizedPath = data.objectPath;
         setUploadedImageUrl(normalizedPath);
         form.setValue("imageUrl", normalizedPath);
         
