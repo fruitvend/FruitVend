@@ -116,9 +116,10 @@ export default function FeaturedCategories() {
               })}
             </div>
             {Array.isArray(categories) && categories.length > 12 && (
-              <div className="text-center mt-8">
-                <button 
-                  className="text-fresh-green hover:text-deep-green font-medium text-sm"
+              <div className="text-center mt-8" onClick={(e) => e.stopPropagation()}>
+                <a
+                  href="/all-categories"
+                  className="text-fresh-green hover:text-deep-green font-medium text-sm inline-block"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -126,7 +127,7 @@ export default function FeaturedCategories() {
                   }}
                 >
                   View All {categories.length} Categories →
-                </button>
+                </a>
               </div>
             )}
           </>
