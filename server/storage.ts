@@ -231,7 +231,7 @@ export class DatabaseStorage implements IStorage {
         .where(isNotNull(products.categoryId))
         .groupBy(products.categoryId);
       
-      console.log(`Found ${productCountResults.length} categories with products`);
+      console.log(`[STORAGE] Found ${productCountResults.length} categories with products`);
       
       // Create a map for quick lookup
       const countMap = new Map<string, number>();
@@ -247,10 +247,10 @@ export class DatabaseStorage implements IStorage {
         productCount: countMap.get(category.id) || 0
       }));
       
-      console.log(`Returning ${result.length} categories with counts`);
+      console.log(`[STORAGE] Returning ${result.length} categories with counts`);
       return result;
     } catch (error) {
-      console.error("Error in getCategoriesWithProductCount:", error);
+      console.error("[STORAGE] Error in getCategoriesWithProductCount:", error);
       throw error;
     }
   }
