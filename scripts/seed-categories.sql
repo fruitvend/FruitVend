@@ -1,7 +1,7 @@
 -- Seed categories for FruitVend marketplace
 -- Run this script in the production database to populate categories
 
-INSERT INTO categories (id, name, description, icon, color, "createdAt") VALUES
+INSERT INTO categories (id, name, description, icon, color, created_at) VALUES
 -- Fruit Categories
 ('0f1fab2d-0f50-45d3-bbf6-39365ab80b8d', 'Citrus Fruits', 'Oranges, lemons, limes, grapefruits and other citrus varieties', '🍊', '#FF8C00', NOW()),
 ('43260eaa-83c3-401b-9f27-6d5c35e6c407', 'Stone Fruits', 'Peaches, plums, apricots, cherries and nectarines', '🍑', '#FF6B6B', NOW()),
