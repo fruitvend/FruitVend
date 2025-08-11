@@ -45,6 +45,12 @@ export default function FeaturedCategories() {
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
     queryFn: async () => {
+      console.log("MARKETPLACE Categories fetch starting:", {
+        hostname: window.location.hostname,
+        url: "/api/categories?withCount=true",
+        timestamp: new Date().toISOString(),
+      });
+      
       const response = await fetch("/api/categories?withCount=true", {
         headers: {
           'Accept': 'application/json',
@@ -52,11 +58,30 @@ export default function FeaturedCategories() {
         },
         credentials: 'same-origin'
       });
+      
+      console.log("MARKETPLACE Categories response:", {
+        status: response.status,
+        statusText: response.statusText,
+        headers: Object.fromEntries(response.headers.entries()),
+        ok: response.ok,
+      });
+      
       if (!response.ok) {
-        throw new Error(`Failed to fetch categories: ${response.status} ${response.statusText}`);
+        const errorText = await response.text();
+        console.error("MARKETPLACE Categories fetch failed:", errorText);
+        throw new Error(`Failed to fetch categories: ${response.status} ${response.statusText} - ${errorText}`);
       }
+      
       const data = await response.json();
+      console.log("MARKETPLACE Categories data received:", {
+        isArray: Array.isArray(data),
+        length: data?.length,
+        firstItem: data?.[0],
+        sample: data?.slice(0, 3),
+      });
+      
       if (!Array.isArray(data)) {
+        console.error("MARKETPLACE Categories invalid format:", data);
         throw new Error('Invalid response format: expected array');
       }
       return data;
@@ -67,8 +92,18 @@ export default function FeaturedCategories() {
     gcTime: 10 * 60 * 1000 // 10 minutes
   });
 
-  // Show the first 12 categories, or all if there are fewer
+  // Show the first 12 categories, or all if there are fewer  
   const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
+
+  console.log("MARKETPLACE FeaturedCategories render:", {
+    hostname: window.location.hostname,
+    isLoading,
+    error: error?.message,
+    categoriesType: typeof categories,
+    categoriesIsArray: Array.isArray(categories),
+    categoriesLength: categories?.length,
+    displayCategoriesLength: displayCategories.length,
+  });
 
   const handleCategoryClick = (category: any) => {
     setSelectedCategory(category);
