@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CategoryInfoDialog } from "@/components/category-info-dialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 
 // Helper function to convert hex color to Tailwind-compatible background
@@ -44,6 +44,15 @@ const getBackgroundFromColor = (hexColor: string) => {
 export default function FeaturedCategories() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const [, setLocation] = useLocation();
+  
+  // Debug effect to track selectedCategory changes
+  useEffect(() => {
+    if (selectedCategory) {
+      console.log('=== SELECTED CATEGORY CHANGED ===');
+      console.log('New selected category:', selectedCategory);
+      console.log('This will trigger dialog to open');
+    }
+  }, [selectedCategory]);
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
     queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json()),
@@ -55,11 +64,20 @@ export default function FeaturedCategories() {
 
   // Show the first 12 categories, or all if there are fewer  
   const displayCategories = Array.isArray(categories) ? categories.slice(0, 12) : [];
+  
+  // Debug logging
+  console.log('=== FEATURED CATEGORIES RENDER DEBUG ===');
+  console.log('Categories loaded:', Array.isArray(categories) ? categories.length : 'none');
+  console.log('Display categories:', displayCategories.length);
+  console.log('Selected category:', selectedCategory?.name || 'none');
 
 
 
   const handleCategoryClick = (category: any) => {
+    console.log('=== CATEGORY CLICK DEBUG ===');
     console.log('handleCategoryClick called with category:', category.name, category.id);
+    console.log('Category object:', category);
+    console.log('Stack trace:', new Error().stack);
     setSelectedCategory(category);
   };
 
@@ -123,10 +141,16 @@ export default function FeaturedCategories() {
                   type="button"
                   className="text-fresh-green hover:text-deep-green font-medium text-sm bg-transparent border-none cursor-pointer"
                   onClick={(e) => {
+                    console.log('=== VIEW ALL CATEGORIES CLICK DEBUG ===');
+                    console.log('Event target:', e.target);
+                    console.log('Event currentTarget:', e.currentTarget);
+                    console.log('Event type:', e.type);
+                    console.log('Preventing default and stopping propagation...');
                     e.preventDefault();
                     e.stopPropagation();
-                    console.log('View All Categories clicked - navigating to /all-categories');
+                    console.log('Navigating to /all-categories');
                     setLocation('/all-categories');
+                    console.log('Navigation command sent');
                     return false;
                   }}
                   onMouseDown={(e) => {
