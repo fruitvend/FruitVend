@@ -314,42 +314,53 @@ export async function setupAuth(app: Express) {
     console.log(`Using Strategy: ${finalStrategy}`);
     console.log(`=== CALLBACK REQUEST END ===\n`);
     
-    const authenticator = passport.authenticate(finalStrategy, {
-      successReturnToOrRedirect: "/?auth_success=true",
-      failureRedirect: "/?error=auth_callback_failed",
-      failureFlash: false,
-      session: true
+    // Custom authentication flow with explicit redirect control
+    const authenticator = passport.authenticate(finalStrategy, (err: any, user: any, info: any) => {
+      console.log(`=== PASSPORT AUTHENTICATE CALLBACK ===`);
+      console.log(`Error:`, err);
+      console.log(`User:`, user ? 'User object received' : 'No user');
+      console.log(`Info:`, info);
+      
+      if (err) {
+        console.error(`Authentication error:`, err);
+        let errorMessage = 'Login failed unexpectedly.';
+        if (err.message?.includes('state')) {
+          errorMessage = 'Login session expired. Please try logging in again.';
+        } else if (err.message?.includes('code')) {
+          errorMessage = 'Invalid login response. Please try again.';
+        }
+        return res.redirect(`/?error=callback_failed&message=${encodeURIComponent(errorMessage)}`);
+      }
+      
+      if (!user) {
+        console.log(`No user returned from authentication`);
+        return res.redirect(`/?error=auth_callback_failed`);
+      }
+      
+      // Login the user
+      req.logIn(user, (loginErr: any) => {
+        if (loginErr) {
+          console.error(`Login error:`, loginErr);
+          return res.redirect(`/?error=callback_failed&message=${encodeURIComponent('Failed to establish session')}`);
+        }
+        
+        console.log(`=== SUCCESSFUL AUTHENTICATION ===`);
+        console.log(`User logged in successfully, redirecting to /?auth_success=true`);
+        console.log(`=== REDIRECT TO SUCCESS PAGE ===`);
+        
+        // Explicitly redirect with auth_success parameter
+        return res.redirect('/?auth_success=true');
+      });
     });
     
     console.log(`=== AUTHENTICATION CALLBACK CONFIG ===`);
+    console.log(`Custom authentication with explicit redirect control`);
     console.log(`Success redirect: /?auth_success=true`);
     console.log(`Failure redirect: /?error=auth_callback_failed`);
     console.log(`=== END CALLBACK CONFIG ===`);
     
-    // Enhanced error handling for callback
-    authenticator(req, res, (error: any) => {
-      if (error) {
-        console.error(`\n=== CALLBACK ERROR ===`);
-        console.error(`Timestamp: ${new Date().toISOString()}`);
-        console.error(`Error:`, error);
-        console.error(`Strategy: ${finalStrategy}`);
-        console.error(`Hostname: ${hostname}`);
-        console.error(`Error message: ${error.message}`);
-        console.error(`Error stack:`, error.stack);
-        console.error(`=== CALLBACK ERROR END ===\n`);
-        
-        // More specific error handling
-        let errorMessage = 'Login failed unexpectedly.';
-        if (error.message?.includes('state')) {
-          errorMessage = 'Login session expired. Please try logging in again.';
-        } else if (error.message?.includes('code')) {
-          errorMessage = 'Invalid login response. Please try again.';
-        }
-        
-        return res.redirect(`/?error=callback_failed&message=${encodeURIComponent(errorMessage)}`);
-      }
-      if (next) next(error);
-    });
+    // Execute the authenticator
+    authenticator(req, res, next);
   });
 
   // Add a consent route to handle OIDC consent issues

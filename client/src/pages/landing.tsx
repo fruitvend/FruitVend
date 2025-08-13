@@ -119,6 +119,43 @@ export default function Landing() {
     console.log("Post-login action in localStorage:", localStorage.getItem('fruitvend_post_login_action'));
     console.log("User state:", { user: !!user, userLoading });
     
+    // FALLBACK: Also check for post-login action even without auth_success parameter
+    // This handles cases where the URL parameter might be missing but the user was authenticated
+    const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
+    if (postLoginAction === 'vendor_registration' && !userLoading && user && !authSuccess) {
+      console.log("=== FALLBACK: POST-LOGIN ACTION DETECTED WITHOUT URL PARAM ===");
+      console.log("User is authenticated and has vendor registration intent, processing...");
+      
+      // Clear the post-login action flag first
+      localStorage.removeItem('fruitvend_post_login_action');
+      
+      // Handle vendor registration logic immediately
+      setTimeout(async () => {
+        try {
+          console.log('Fallback: Checking vendor status for user:', (user as any).id);
+          
+          const vendorResponse = await fetch(`/api/vendors/by-user/${(user as any).id}`);
+          if (vendorResponse.ok) {
+            const vendorData = await vendorResponse.json();
+            if (vendorData && vendorData.id) {
+              console.log('Fallback: User is already a vendor, redirecting to dashboard');
+              window.location.href = '/vendor-dashboard';
+              return;
+            }
+          }
+          
+          // User is not a vendor, proceed to registration
+          console.log('Fallback: User is not a vendor, redirecting to registration');
+          window.location.href = '/vendor-registration';
+        } catch (error) {
+          console.error('Fallback: Error checking vendor status:', error);
+          window.location.href = '/vendor-registration';
+        }
+      }, 100);
+      
+      return;
+    }
+    
     if (error) {
       const message = urlParams.get('message');
       
