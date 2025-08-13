@@ -59,6 +59,7 @@ export default function FeaturedCategories() {
 
 
   const handleCategoryClick = (category: any) => {
+    console.log('handleCategoryClick called with category:', category.name, category.id);
     setSelectedCategory(category);
   };
 
@@ -115,19 +116,25 @@ export default function FeaturedCategories() {
                 );
               })}
             </div>
+            
             {Array.isArray(categories) && categories.length > 12 && (
-              <div className="text-center mt-8" onClick={(e) => e.stopPropagation()}>
-                <a
-                  href="/all-categories"
-                  className="text-fresh-green hover:text-deep-green font-medium text-sm inline-block"
+              <div className="text-center mt-8">
+                <button
+                  type="button"
+                  className="text-fresh-green hover:text-deep-green font-medium text-sm bg-transparent border-none cursor-pointer"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    console.log('View All Categories clicked - navigating to /all-categories');
                     setLocation('/all-categories');
+                    return false;
+                  }}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
                   }}
                 >
                   View All {categories.length} Categories →
-                </a>
+                </button>
               </div>
             )}
           </>
@@ -136,6 +143,8 @@ export default function FeaturedCategories() {
             <p className="text-gray-600">No categories available</p>
           </div>
         )}
+        
+
       </div>
       
       {selectedCategory && (
