@@ -108,6 +108,17 @@ export default function Landing() {
     const details = urlParams.get('details');
     const authSuccess = urlParams.get('auth_success');
     
+    console.log("=== LANDING PAGE URL CHECK ===");
+    console.log("Current URL:", window.location.href);
+    console.log("URL Params:", {
+      error,
+      details,
+      authSuccess,
+      allParams: Object.fromEntries(urlParams.entries())
+    });
+    console.log("Post-login action in localStorage:", localStorage.getItem('fruitvend_post_login_action'));
+    console.log("User state:", { user: !!user, userLoading });
+    
     if (error) {
       const message = urlParams.get('message');
       
@@ -135,51 +146,90 @@ export default function Landing() {
     
     // Check for successful authentication and vendor registration intent
     if (authSuccess === 'true') {
+      console.log("=== AUTH SUCCESS DETECTED ON LANDING PAGE ===");
       const postLoginAction = localStorage.getItem('fruitvend_post_login_action');
       console.log('Auth success detected, checking post-login action:', postLoginAction);
       
       if (postLoginAction === 'vendor_registration') {
-        console.log('Post-login vendor registration action detected');
+        console.log('=== POST-LOGIN VENDOR REGISTRATION ACTION DETECTED ===');
         
         // Clear the post-login action flag and URL parameter first
         localStorage.removeItem('fruitvend_post_login_action');
         const newUrl = window.location.pathname;
         window.history.replaceState({}, '', newUrl);
         
+        console.log('Cleared localStorage and URL params, now checking vendor status...');
+        
         // Check if user is already a vendor after successful authentication
         // We need to wait a moment for the user data to be available
         setTimeout(async () => {
           try {
+            console.log('Fetching user data after authentication...');
             const userResponse = await fetch('/api/auth/user');
+            console.log('User response status:', userResponse.status, userResponse.ok);
+            
             if (userResponse.ok) {
               const userData = await userResponse.json();
-              console.log('Checking vendor status for user:', userData.id);
+              console.log('=== USER DATA RECEIVED ===');
+              console.log('User ID:', userData.id);
+              console.log('User email:', userData.email);
+              console.log('Full user data:', userData);
               
-              const vendorResponse = await fetch(`/api/vendors/by-user/${(userData as any).id}`);
+              console.log('Now checking vendor status...');
+              const vendorCheckUrl = `/api/vendors/by-user/${userData.id}`;
+              console.log('Vendor check URL:', vendorCheckUrl);
+              const vendorResponse = await fetch(vendorCheckUrl);
+              console.log('Vendor response status:', vendorResponse.status, vendorResponse.ok);
+              
               if (vendorResponse.ok) {
                 const vendorData = await vendorResponse.json();
+                console.log('=== VENDOR DATA RECEIVED ===');
+                console.log('Vendor data:', vendorData);
+                
                 if (vendorData && vendorData.id) {
-                  console.log('User is already a vendor, redirecting to dashboard');
+                  console.log('=== USER IS ALREADY A VENDOR - REDIRECTING TO DASHBOARD ===');
+                  console.log('Vendor ID:', vendorData.id);
+                  console.log('Business name:', vendorData.businessName);
+                  console.log('Redirecting to /vendor-dashboard...');
                   window.location.href = '/vendor-dashboard';
                   return;
+                } else {
+                  console.log('=== VENDOR DATA IS EMPTY OR INVALID ===');
+                  console.log('vendorData exists:', !!vendorData);
+                  console.log('vendorData.id exists:', !!(vendorData && vendorData.id));
                 }
+              } else {
+                console.log('=== VENDOR CHECK RESPONSE NOT OK ===');
+                const responseText = await vendorResponse.text();
+                console.log('Response text:', responseText);
               }
               
               // User is not a vendor, proceed to registration
-              console.log('User is not a vendor, redirecting to registration');
+              console.log('=== USER IS NOT A VENDOR - REDIRECTING TO REGISTRATION ===');
+              console.log('Redirecting to /vendor-registration...');
+              window.location.href = '/vendor-registration';
+            } else {
+              console.log('=== USER DATA FETCH FAILED ===');
+              const responseText = await userResponse.text();
+              console.log('User response text:', responseText);
+              console.log('Falling back to vendor registration...');
               window.location.href = '/vendor-registration';
             }
           } catch (error) {
-            console.error('Error checking vendor status after auth:', error);
+            console.error('=== ERROR IN POST-LOGIN VENDOR CHECK ===');
+            console.error('Error details:', error);
+            console.error('Stack trace:', error.stack);
             // Fallback to registration if there's an error
+            console.log('Falling back to vendor registration due to error...');
             window.location.href = '/vendor-registration';
           }
-        }, 500); // Small delay to ensure user data is loaded
+        }, 1000); // Increased delay to ensure user data is fully loaded
         
         return;
       }
       
       // Clear the auth success parameter from URL for regular login
+      console.log("=== CLEARING AUTH SUCCESS PARAM FOR REGULAR LOGIN ===");
       const newUrl = window.location.pathname;
       window.history.replaceState({}, '', newUrl);
     }
