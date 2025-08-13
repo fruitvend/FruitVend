@@ -137,22 +137,17 @@ export default function AllCategories() {
                             </div>
                           </div>
                           <div className="absolute top-0 right-0">
-                            <CategoryInfoDialog
-                              categoryName={category.name}
-                              categoryDescription={category.description}
-                              examples={[]}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 hover:bg-white/80"
+                              onClick={(e) => {
+                                e.stopPropagation(); // Prevent triggering the category click
+                                // TODO: Add category info dialog functionality
+                              }}
                             >
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 w-6 p-0 hover:bg-white/80"
-                                onClick={(e) => {
-                                  e.stopPropagation(); // Prevent triggering the category click
-                                }}
-                              >
-                                <Info className="h-3 w-3 text-gray-400 hover:text-fresh-green" />
-                              </Button>
-                            </CategoryInfoDialog>
+                              <Info className="h-3 w-3 text-gray-400 hover:text-fresh-green" />
+                            </Button>
                           </div>
                         </div>
                         <h3 className="font-semibold text-gray-800 text-sm mb-1 leading-tight">

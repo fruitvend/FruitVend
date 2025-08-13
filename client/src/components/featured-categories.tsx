@@ -53,6 +53,14 @@ export default function FeaturedCategories() {
       console.log('This will trigger dialog to open');
     }
   }, [selectedCategory]);
+  
+  // Clear dialog when component unmounts (on navigation)
+  useEffect(() => {
+    return () => {
+      console.log('=== FEATURED CATEGORIES UNMOUNTING - CLEARING DIALOG ===');
+      setSelectedCategory(null);
+    };
+  }, []);
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["/api/categories", { withCount: true }],
     queryFn: () => fetch("/api/categories?withCount=true").then(res => res.json()),
@@ -148,6 +156,8 @@ export default function FeaturedCategories() {
                     console.log('Preventing default and stopping propagation...');
                     e.preventDefault();
                     e.stopPropagation();
+                    console.log('Clearing selected category before navigation...');
+                    setSelectedCategory(null);
                     console.log('Navigating to /all-categories');
                     setLocation('/all-categories');
                     console.log('Navigation command sent');
