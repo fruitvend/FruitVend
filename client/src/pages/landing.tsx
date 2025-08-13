@@ -207,7 +207,11 @@ export default function Landing() {
   };
 
   const handleVendorSignup = async () => {
+    console.log("=== VENDOR SIGNUP FLOW DEBUG START ===");
     console.log("FruitVend: Initiating vendor signup flow...");
+    console.log("Current user state:", { user: !!user, userLoading, isAuthenticated: !!user });
+    console.log("Current URL:", window.location.href);
+    console.log("Current pathname:", window.location.pathname);
     
     // Clear any existing auth errors
     setAuthError(null);
@@ -215,42 +219,69 @@ export default function Landing() {
     try {
       // If user is already authenticated, check if they're already a vendor
       if (user) {
-        console.log("User is authenticated, checking vendor status...");
+        console.log("=== USER IS AUTHENTICATED - CHECKING VENDOR STATUS ===");
+        console.log("User ID:", (user as any).id);
+        console.log("User data:", user);
         
         try {
-          const response = await fetch(`/api/vendors/by-user/${user.id}`);
+          const vendorCheckUrl = `/api/vendors/by-user/${(user as any).id}`;
+          console.log("Fetching vendor data from:", vendorCheckUrl);
+          const response = await fetch(vendorCheckUrl);
+          console.log("Vendor check response status:", response.status);
+          console.log("Vendor check response ok:", response.ok);
+          
           if (response.ok) {
             const vendorData = await response.json();
+            console.log("Vendor data received:", vendorData);
             if (vendorData && vendorData.id) {
-              console.log("User is already a vendor, redirecting to dashboard");
+              console.log("=== USER IS ALREADY A VENDOR - REDIRECTING TO DASHBOARD ===");
+              console.log("Vendor ID:", vendorData.id);
+              console.log("Business name:", vendorData.businessName);
               window.location.href = "/vendor-dashboard";
               return;
             }
+          } else {
+            console.log("Vendor check response not ok, response text:", await response.text());
           }
           
           // User is authenticated but not a vendor, go to registration
-          console.log("User is authenticated but not a vendor, redirecting to registration");
+          console.log("=== USER IS AUTHENTICATED BUT NOT A VENDOR - REDIRECTING TO REGISTRATION ===");
           window.location.href = "/vendor-registration";
           return;
           
         } catch (vendorCheckError) {
-          console.error("Error checking vendor status:", vendorCheckError);
+          console.error("=== ERROR CHECKING VENDOR STATUS ===");
+          console.error("Error details:", vendorCheckError);
           // If there's an error checking vendor status, proceed with registration
+          console.log("Proceeding with registration due to error");
           window.location.href = "/vendor-registration";
           return;
         }
       }
       
       // User is not authenticated, set vendor registration intent and redirect to login
+      console.log("=== USER NOT AUTHENTICATED - SETTING POST-LOGIN ACTION ===");
       localStorage.setItem('fruitvend_post_login_action', 'vendor_registration');
-      console.log("FruitVend: Set post-login action to vendor_registration");
+      console.log("Set localStorage item 'fruitvend_post_login_action' to 'vendor_registration'");
+      console.log("Current localStorage state:", {
+        postLoginAction: localStorage.getItem('fruitvend_post_login_action'),
+        allItems: Object.keys(localStorage).reduce((acc, key) => {
+          acc[key] = localStorage.getItem(key);
+          return acc;
+        }, {} as any)
+      });
       
       // Redirect to Replit authentication
+      console.log("=== REDIRECTING TO REPLIT AUTH ===");
+      console.log("Redirect URL: /api/login");
       window.location.href = "/api/login";
     } catch (error) {
-      console.error("FruitVend: Error during vendor signup redirect:", error);
+      console.error("=== VENDOR SIGNUP FLOW ERROR ===");
+      console.error("Error details:", error);
+      console.error("Stack trace:", (error as Error).stack);
       setAuthError("Failed to start vendor signup process. Please try again.");
     }
+    console.log("=== VENDOR SIGNUP FLOW DEBUG END ===");
   };
 
   const handleAddToCart = (event: React.MouseEvent, productId: string) => {

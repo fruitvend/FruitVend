@@ -39,6 +39,13 @@ export default function VendorRegistration() {
   const [step, setStep] = useState(1);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
+  // Debug logging for vendor registration page load
+  console.log("=== VENDOR REGISTRATION PAGE LOADED ===");
+  console.log("User state:", { user: !!user, isAuthenticated, isLoading });
+  console.log("User data:", user);
+  console.log("Post-login action from localStorage:", localStorage.getItem('fruitvend_post_login_action'));
+  console.log("Current URL:", window.location.href);
+
   // Check if user is already a vendor
   const { data: existingVendor } = useQuery({
     queryKey: ['/api/vendors/by-user', (user as any)?.id],
@@ -47,11 +54,21 @@ export default function VendorRegistration() {
 
   // Handle unauthorized errors at page level
   useEffect(() => {
+    console.log("=== VENDOR REGISTRATION AUTH CHECK ===");
+    console.log("isLoading:", isLoading);
+    console.log("isAuthenticated:", isAuthenticated);
+    console.log("user:", user);
+    
     if (!isLoading && !isAuthenticated) {
+      console.log("User not authenticated on vendor registration page");
       // Don't redirect immediately, let them see the login prompt
       return;
     }
-  }, [isAuthenticated, isLoading, toast]);
+    
+    if (!isLoading && isAuthenticated && user) {
+      console.log("User authenticated on vendor registration page:", user);
+    }
+  }, [isAuthenticated, isLoading, toast, user]);
 
   const form = useForm<VendorRegistrationForm>({
     resolver: zodResolver(vendorRegistrationSchema),

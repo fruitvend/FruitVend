@@ -321,6 +321,11 @@ export async function setupAuth(app: Express) {
       session: true
     });
     
+    console.log(`=== AUTHENTICATION CALLBACK CONFIG ===`);
+    console.log(`Success redirect: /?auth_success=true`);
+    console.log(`Failure redirect: /?error=auth_callback_failed`);
+    console.log(`=== END CALLBACK CONFIG ===`);
+    
     // Enhanced error handling for callback
     authenticator(req, res, (error: any) => {
       if (error) {

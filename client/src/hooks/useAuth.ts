@@ -14,11 +14,19 @@ interface User {
 }
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading, error } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
   });
+
+  // Debug logging for auth state changes
+  console.log("=== useAuth HOOK STATE ===");
+  console.log("Loading:", isLoading);
+  console.log("User:", user);
+  console.log("Error:", error);
+  console.log("Authenticated:", !!user);
+  console.log("=== END useAuth HOOK STATE ===");
 
   return {
     user,
