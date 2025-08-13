@@ -63,6 +63,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User profile management routes
+  app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { firstName, lastName, email } = req.body;
+      
+      // Basic validation
+      if (email && !email.includes('@')) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
+
+      // Update user profile
+      const updatedUser = await storage.updateUser(userId, {
+        firstName: firstName?.trim(),
+        lastName: lastName?.trim(),
+        email: email?.trim()
+      });
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.post('/api/auth/change-password', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { currentPassword, newPassword } = req.body;
+      
+      // For OAuth users, password changes aren't supported directly
+      // This would typically require provider-specific handling
+      res.status(501).json({ 
+        message: "Password changes are managed through your authentication provider (Replit). Please update your password in your Replit account settings." 
+      });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
+  app.delete('/api/auth/account', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Delete all user-related data
+      await storage.deleteUser(userId);
+      
+      // Log out the user
+      req.logout(() => {
+        res.json({ message: "Account successfully deleted" });
+      });
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   // Vendor routes
   app.get('/api/vendors', async (req, res) => {
     try {

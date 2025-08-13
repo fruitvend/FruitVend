@@ -43,6 +43,8 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUser(id: string, userData: Partial<User>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
   
   // Vendor operations
   createVendor(vendor: InsertVendor): Promise<Vendor>;
@@ -142,6 +144,43 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  async updateUser(id: string, userData: Partial<User>): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    
+    if (!updatedUser) {
+      throw new Error("User not found");
+    }
+    
+    return updatedUser;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    // Delete user's cart items
+    await db.delete(cartItems).where(eq(cartItems.userId, id));
+    
+    // Delete user's orders
+    await db.delete(orders).where(eq(orders.userId, id));
+    
+    // Delete user's team memberships
+    await db.delete(teamMemberships).where(eq(teamMemberships.userId, id));
+    
+    // Delete user's teams (if they are the owner)
+    await db.delete(teams).where(eq(teams.ownerId, id));
+    
+    // Delete user's vendor profile (if they have one)
+    await db.delete(vendors).where(eq(vendors.userId, id));
+    
+    // Finally delete the user
+    await db.delete(users).where(eq(users.id, id));
   }
 
   // Vendor operations

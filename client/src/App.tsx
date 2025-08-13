@@ -28,6 +28,7 @@ import LoginTest from "@/pages/login-test";
 import FeaturedProducts from "@/pages/featured-products";
 import Checkout from "@/pages/checkout";
 import OrderConfirmation from "@/pages/order-confirmation";
+import UserSettings from "@/pages/user-settings";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -54,6 +55,7 @@ function Router() {
           <Route path="/vendors" component={Vendors} />
           <Route path="/team" component={TeamWorkspace} />
           <Route path="/orders" component={Orders} />
+          <Route path="/user-settings" component={UserSettings} />
           <Route path="/vendor-dashboard" component={VendorDashboard} />
           <Route path="/subscription" component={Subscription} />
           <Route path="/fee-management" component={FeeManagement} />

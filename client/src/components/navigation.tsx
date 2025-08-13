@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown } from "lucide-react";
+import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown, LogOut } from "lucide-react";
 
 export default function Navigation() {
   const [location] = useLocation();
@@ -172,26 +172,38 @@ export default function Navigation() {
             {/* Profile & Logout - Only for authenticated users */}
             {isAuthenticated ? (
               <div className="flex items-center space-x-2">
-                {user?.profileImageUrl && (
-                  <img
-                    src={user.profileImageUrl}
-                    alt="Profile"
-                    className="h-8 w-8 rounded-full object-cover"
-                  />
-                )}
-                <div className="hidden md:block">
-                  <span className="text-sm text-gray-600">
-                    {user?.firstName || user?.email}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  Logout
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="flex items-center space-x-2">
+                      {user?.profileImageUrl && (
+                        <img
+                          src={user.profileImageUrl}
+                          alt="Profile"
+                          className="h-6 w-6 rounded-full object-cover"
+                        />
+                      )}
+                      <div className="hidden md:block">
+                        <span className="text-sm text-gray-600">
+                          {user?.firstName || user?.email}
+                        </span>
+                      </div>
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem asChild>
+                      <Link href="/user-settings" className="flex items-center w-full">
+                        <Settings className="h-4 w-4 mr-2" />
+                        Account Settings
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="h-4 w-4 mr-2" />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ) : (
               <Button

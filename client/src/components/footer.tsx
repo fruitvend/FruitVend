@@ -3,10 +3,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
   const { toast } = useToast();
+  const { user, isLoading: userLoading } = useAuth();
+  
+  // Check if user is a vendor
+  const { data: userVendor } = useQuery({
+    queryKey: ['/api/vendors/by-user', user?.id],
+    enabled: !!user?.id && !userLoading,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,16 +121,20 @@ export default function Footer() {
           <div>
             <h3 className="font-semibold text-lg mb-4">For Vendors</h3>
             <ul className="space-y-2">
-              <li>
-                <a href="/vendor-registration" className="text-gray-300 hover:text-fresh-green transition-colors">
-                  Join as Vendor
-                </a>
-              </li>
-              <li>
-                <a href="/vendor-dashboard" className="text-gray-300 hover:text-fresh-green transition-colors">
-                  Vendor Dashboard
-                </a>
-              </li>
+              {/* Conditional vendor link based on user status */}
+              {user && userVendor ? (
+                <li>
+                  <a href="/vendor-dashboard" className="text-gray-300 hover:text-fresh-green transition-colors">
+                    Vendor Dashboard
+                  </a>
+                </li>
+              ) : (
+                <li>
+                  <a href="/vendor-registration" className="text-gray-300 hover:text-fresh-green transition-colors">
+                    Join as Vendor
+                  </a>
+                </li>
+              )}
               <li>
                 <a href="/seller-resources" className="text-gray-300 hover:text-fresh-green transition-colors">
                   Seller Resources
