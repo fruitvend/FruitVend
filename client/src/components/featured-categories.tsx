@@ -144,6 +144,7 @@ export default function FeaturedCategories() {
           categoryDescription={selectedCategory.description}
           productCount={selectedCategory.productCount || 0}
           categoryId={selectedCategory.id}
+          categoryIcon={selectedCategory.icon}
           onClose={() => setSelectedCategory(null)}
         />
       )}

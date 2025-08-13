@@ -9,6 +9,7 @@ interface CategoryInfoDialogProps {
   categoryDescription?: string;
   productCount: number;
   categoryId?: string;
+  categoryIcon?: string;
   onClose: () => void;
 }
 
@@ -80,12 +81,12 @@ const categoryData: { [key: string]: {
   }
 };
 
-export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, onClose }: CategoryInfoDialogProps) {
+export function CategoryInfoDialog({ categoryName, categoryDescription, productCount, categoryId, categoryIcon, onClose }: CategoryInfoDialogProps) {
   const categoryInfo = categoryData[categoryName] || {
     description: categoryDescription || `Explore our selection of ${categoryName.toLowerCase()} from local vendors.`,
     examples: [`Fresh ${categoryName.toLowerCase()}`, "Locally sourced", "Seasonal varieties"],
     benefits: ["Fresh produce", "Local sourcing", "Quality guaranteed", "Farm to table"],
-    icon: "🌱"
+    icon: categoryIcon || "🌱"
   };
 
   return (
