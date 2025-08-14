@@ -33,7 +33,9 @@ export default function LocationSelector({
   const [query, setQuery] = useState("");
   const [predictions, setPredictions] = useState<GooglePlacePrediction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -112,6 +114,7 @@ export default function LocationSelector({
     setQuery(locationName);
     setPredictions([]);
     setIsOpen(false);
+    setShowDropdown(false);
     
     // Update the user's location
     updateLocationMutation.mutate(locationName);
@@ -132,34 +135,54 @@ export default function LocationSelector({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       handleClose();
+      setShowDropdown(false);
     }
   };
 
+  // Handle click outside for inline variant
+  useEffect(() => {
+    if (variant === "inline") {
+      const handleClickOutside = (event: MouseEvent) => {
+        if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+          setShowDropdown(false);
+        }
+      };
+
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [variant]);
+
   if (variant === "inline") {
     return (
-      <div className={`relative ${className}`}>
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Location</label>
-          <div className="relative">
-            <Input
-              ref={inputRef}
-              type="text"
-              placeholder="Enter your location..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="pl-10"
-            />
-            <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            {isLoading && (
-              <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
-            )}
-          </div>
+      <div ref={containerRef} className={`relative ${className}`}>
+        <div className="relative">
+          <Input
+            ref={inputRef}
+            type="text"
+            placeholder="Search location..."
+            value={showDropdown ? query : (currentLocation || "Set location")}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!showDropdown) setShowDropdown(true);
+            }}
+            onFocus={() => {
+              setShowDropdown(true);
+              setQuery(currentLocation || "");
+            }}
+            onKeyDown={handleKeyDown}
+            className="w-48 h-9 pl-8 pr-8 text-sm border-gray-200 focus:border-fresh-green"
+            autoComplete="off"
+          />
+          <MapPin className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          {isLoading && (
+            <Loader2 className="absolute right-2.5 top-1/2 transform -translate-y-1/2 h-3 w-3 animate-spin text-gray-400" />
+          )}
         </div>
 
         {/* Predictions dropdown */}
-        {predictions.length > 0 && (
-          <Card className="absolute top-full left-0 right-0 mt-1 z-50 max-h-60 overflow-y-auto">
+        {showDropdown && predictions.length > 0 && (
+          <Card className="absolute top-full left-0 right-0 mt-1 z-50 max-h-60 overflow-y-auto shadow-lg border border-gray-200">
             <CardContent className="p-0">
               {predictions.map((prediction) => (
                 <button
@@ -168,12 +191,12 @@ export default function LocationSelector({
                   className="w-full text-left p-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors"
                 >
                   <div className="flex items-start space-x-3">
-                    <MapPin className="h-4 w-4 mt-1 text-gray-400 flex-shrink-0" />
-                    <div>
-                      <div className="font-medium text-gray-900">
+                    <MapPin className="h-4 w-4 mt-0.5 text-gray-400 flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium text-gray-900 text-sm truncate">
                         {prediction.structured_formatting.main_text}
                       </div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-xs text-gray-500 truncate">
                         {prediction.structured_formatting.secondary_text}
                       </div>
                     </div>

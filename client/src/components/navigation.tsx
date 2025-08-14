@@ -136,9 +136,13 @@ export default function Navigation() {
           </div>
           
           <div className="flex items-center space-x-4">
-            {/* Location Display - Only for authenticated users */}
+            {/* Location Search - Only for authenticated users */}
             {isAuthenticated && (
-              <LocationSelector currentLocation={user?.location || undefined} />
+              <LocationSelector 
+                currentLocation={user?.location || undefined}
+                variant="inline"
+                className="hidden sm:block"
+              />
             )}
             
             {/* Cart Button */}
