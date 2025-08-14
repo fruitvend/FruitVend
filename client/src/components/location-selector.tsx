@@ -75,7 +75,10 @@ export default function LocationSelector({
         input: input.trim()
       });
       console.log('Location API response:', response);
-      setPredictions((response as any)?.predictions || []);
+      console.log('Predictions count:', (response as any)?.predictions?.length || 0);
+      const newPredictions = (response as any)?.predictions || [];
+      console.log('Setting predictions to:', newPredictions);
+      setPredictions(newPredictions);
     } catch (error) {
       console.error('Location autocomplete error:', error);
       toast({
@@ -91,6 +94,7 @@ export default function LocationSelector({
 
   // Debounce the API calls
   useEffect(() => {
+    console.log('useEffect triggered with query:', query);
     const timer = setTimeout(() => {
       fetchPredictions(query);
     }, 200);
@@ -225,6 +229,11 @@ export default function LocationSelector({
                     <Loader2 className="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 animate-spin text-fresh-green" />
                   )}
                 </div>
+              </div>
+
+              {/* Debug info */}
+              <div className="p-2 bg-yellow-100 text-xs">
+                Debug: Query="{query}", Predictions={predictions.length}, Loading={isLoading.toString()}
               </div>
 
               {/* Predictions list */}
