@@ -21,7 +21,7 @@ export default function Landing() {
     retry: false,
   });
 
-  // Get registration statistics for gamification banner
+  // Get registration statistics for interactive button
   const { data: registrationCheck, isLoading: registrationLoading } = useQuery<{
     isFreeRegistration: boolean;
     remainingFreeSlots: number;
@@ -515,87 +515,7 @@ export default function Landing() {
           </div>
         )}
 
-        {/* Gamified Vendor Registration Banner */}
-        {!registrationLoading && registrationCheck && (
-          <div className="w-full max-w-6xl mx-auto px-4 pt-6">
-            <Card className={`mb-6 border-2 ${registrationCheck.isFreeRegistration ? 'border-fresh-green bg-gradient-to-r from-green-50 to-yellow-50' : 'border-blue-400 bg-gradient-to-r from-blue-50 to-purple-50'} shadow-xl`}>
-              <CardContent className="p-6">
-                <div className="text-center space-y-4">
-                  {registrationCheck.isFreeRegistration ? (
-                    <>
-                      <div className="flex items-center justify-center space-x-2">
-                        <Crown className="h-8 w-8 text-yellow-600" />
-                        <h2 className="text-2xl font-bold text-gray-900">🎉 LIMITED TIME: FREE VENDOR REGISTRATION!</h2>
-                        <Crown className="h-8 w-8 text-yellow-600" />
-                      </div>
-                      <div className="bg-green-50 border border-fresh-green/30 rounded-lg p-4">
-                        <div className="flex items-center justify-center space-x-3 mb-3">
-                          <Timer className="h-6 w-6 text-fresh-green" />
-                          <span className="text-lg font-semibold text-gray-800">
-                            Only {registrationCheck.remainingFreeSlots} FREE spots remaining out of 132!
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-4 mb-3">
-                          <div 
-                            className="bg-gradient-to-r from-fresh-green to-deep-green h-4 rounded-full transition-all duration-300"
-                            style={{ width: `${((132 - registrationCheck.remainingFreeSlots) / 132) * 100}%` }}
-                          ></div>
-                        </div>
-                        <p className="text-sm text-gray-700 mb-4">
-                          You'll be vendor #{registrationCheck.registrationNumber} - Claim your spot before it's gone!
-                        </p>
-                        <Button 
-                          onClick={handleVendorSignup}
-                          className="bg-fresh-green hover:bg-deep-green text-white font-bold py-3 px-6 text-lg shadow-lg border-2 border-yellow-400 animate-pulse"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <Crown className="h-5 w-5 text-yellow-300" />
-                            <span>Claim FREE Registration Now!</span>
-                          </div>
-                        </Button>
-                      </div>
-                      <div className="flex items-center justify-center space-x-2 text-green-700">
-                        <Zap className="h-5 w-5" />
-                        <span className="font-medium">No payment required - Register completely FREE!</span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-center space-x-2">
-                        <Trophy className="h-8 w-8 text-blue-600" />
-                        <h2 className="text-2xl font-bold text-gray-900">Join Our Vendor Network</h2>
-                      </div>
-                      <div className="bg-blue-100 border border-blue-300 rounded-lg p-4">
-                        <p className="text-lg font-semibold text-blue-800 mb-2">
-                          Registration fee: ${registrationCheck.registrationFee}
-                        </p>
-                        <p className="text-sm text-blue-700 mb-4">
-                          You'll be vendor #{registrationCheck.registrationNumber} (all 132 free spots taken)
-                        </p>
-                        <div className="w-full bg-blue-200 rounded-full h-4 mb-4">
-                          <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-4 rounded-full w-full"></div>
-                        </div>
-                        <Button 
-                          onClick={handleVendorSignup}
-                          className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 text-lg"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <DollarSign className="h-5 w-5" />
-                            <span>Pay ${registrationCheck.registrationFee} & Register</span>
-                          </div>
-                        </Button>
-                      </div>
-                      <div className="flex items-center justify-center space-x-2 text-blue-700">
-                        <Shield className="h-5 w-5" />
-                        <span className="font-medium">Secure payment via Stripe</span>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+
 
         {/* Hero Section */}
         <div className="text-center py-20 px-4 relative z-10">
