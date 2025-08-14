@@ -42,21 +42,25 @@ export default function LocationSelector({
   // Update location mutation
   const updateLocationMutation = useMutation({
     mutationFn: async (location: string) => {
-      return apiRequest('PATCH', '/api/auth/profile', { location });
+      const response = await apiRequest('PATCH', '/api/auth/profile', { location });
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (updatedUser, location) => {
+      // Force refresh user data with immediate refetch
+      queryClient.setQueryData(['/api/auth/user'], updatedUser);
       queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      
       if (onLocationUpdate) {
-        onLocationUpdate(query);
+        onLocationUpdate(location);
       }
       toast({
         title: "Location Updated",
-        description: `Location set to: ${query}`,
+        description: `Location set to: ${location}`,
       });
     },
     onError: (error: any) => {
       toast({
-        title: "Update Failed",
+        title: "Update Failed", 
         description: error.message || "Failed to update location. Please try again.",
         variant: "destructive",
       });
