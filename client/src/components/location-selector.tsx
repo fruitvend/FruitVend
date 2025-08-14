@@ -70,7 +70,6 @@ export default function LocationSelector({
 
     setIsLoading(true);
     try {
-      console.log('Fetching predictions for:', input);
       const response = await fetch('/api/locations/autocomplete', {
         method: 'POST',
         headers: {
@@ -84,10 +83,7 @@ export default function LocationSelector({
       }
       
       const data = await response.json();
-      console.log('Location API response:', data);
-      console.log('Predictions count:', data?.predictions?.length || 0);
       const newPredictions = data?.predictions || [];
-      console.log('Setting predictions to:', newPredictions);
       setPredictions(newPredictions);
     } catch (error) {
       console.error('Location autocomplete error:', error);
@@ -104,7 +100,6 @@ export default function LocationSelector({
 
   // Debounce the API calls
   useEffect(() => {
-    console.log('useEffect triggered with query:', query);
     const timer = setTimeout(() => {
       fetchPredictions(query);
     }, 200);
@@ -241,10 +236,7 @@ export default function LocationSelector({
                 </div>
               </div>
 
-              {/* Debug info */}
-              <div className="p-2 bg-yellow-100 text-xs">
-                Debug: Query="{query}", Predictions={predictions.length}, Loading={isLoading.toString()}
-              </div>
+
 
               {/* Predictions list */}
               {predictions.length > 0 && (
