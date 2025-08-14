@@ -37,6 +37,7 @@ Preferred communication style: Simple, everyday language.
 - **Subscription System**: Multiple subscription tiers (Basic, Professional, Premium) with Stripe integration for payment processing, managed in the database.
 - **Vendor Management**: Comprehensive onboarding, product management, support center, and seller resources hub.
 - **Fee Management System**: Configurable transaction, listing, and processing fees.
+- **Gamified Vendor Registration**: Limited-time promotion offering first 132 vendor registrations for free, with real-time countdown and $1.32 fee for subsequent registrations. Includes Stripe payment integration and automatic registration tracking.
 
 ## External Dependencies
 

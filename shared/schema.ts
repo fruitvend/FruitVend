@@ -90,6 +90,17 @@ export const feeStructure = pgTable("fee_structure", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Vendor registration stats table
+export const vendorRegistrationStats = pgTable("vendor_registration_stats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  totalRegistrations: integer("total_registrations").default(0),
+  freeRegistrationsUsed: integer("free_registrations_used").default(0),
+  freeRegistrationLimit: integer("free_registration_limit").default(132),
+  registrationFee: decimal("registration_fee", { precision: 10, scale: 2 }).default("1.32"),
+  isActive: boolean("is_active").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Vendors table
 export const vendors = pgTable("vendors", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -108,6 +119,10 @@ export const vendors = pgTable("vendors", {
   pickupAvailable: boolean("pickup_available").default(true),
   openingHours: jsonb("opening_hours"),
   profileImageUrl: varchar("profile_image_url"),
+  registrationNumber: integer("registration_number"), // The position in the registration sequence
+  wasFreeRegistration: boolean("was_free_registration").default(false),
+  registrationFeeAmount: decimal("registration_fee_amount", { precision: 10, scale: 2 }),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"), // For paid registrations
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -280,6 +295,7 @@ export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, cre
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertVendorRegistrationStatsSchema = createInsertSchema(vendorRegistrationStats).omit({ id: true, updatedAt: true });
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -306,3 +322,5 @@ export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
 export type FeeStructure = typeof feeStructure.$inferSelect;
+export type InsertVendorRegistrationStats = z.infer<typeof insertVendorRegistrationStatsSchema>;
+export type VendorRegistrationStats = typeof vendorRegistrationStats.$inferSelect;

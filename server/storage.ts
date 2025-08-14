@@ -1,6 +1,7 @@
 import {
   users,
   vendors,
+  vendorRegistrationStats,
   categories,
   products,
   teams,
@@ -15,6 +16,8 @@ import {
   type UpsertUser,
   type Vendor,
   type InsertVendor,
+  type VendorRegistrationStats,
+  type InsertVendorRegistrationStats,
   type Category,
   type InsertCategory,
   type Product,
@@ -723,6 +726,63 @@ export class DatabaseStorage implements IStorage {
       feeBreakdown,
       subscriptionTier: tier
     };
+  }
+
+  // Vendor registration stats operations
+  async getRegistrationStats(): Promise<VendorRegistrationStats> {
+    let [stats] = await db.select().from(vendorRegistrationStats).where(eq(vendorRegistrationStats.isActive, true));
+    
+    // Create default stats if none exist
+    if (!stats) {
+      [stats] = await db.insert(vendorRegistrationStats).values({
+        totalRegistrations: 0,
+        freeRegistrationsUsed: 0,
+        freeRegistrationLimit: 132,
+        registrationFee: "1.32",
+        isActive: true
+      }).returning();
+    }
+    
+    return stats;
+  }
+
+  async updateRegistrationStats(stats: Partial<InsertVendorRegistrationStats>): Promise<VendorRegistrationStats> {
+    const existingStats = await this.getRegistrationStats();
+    const [updatedStats] = await db
+      .update(vendorRegistrationStats)
+      .set({ ...stats, updatedAt: new Date() })
+      .where(eq(vendorRegistrationStats.id, existingStats.id))
+      .returning();
+    return updatedStats;
+  }
+
+  async createVendorWithRegistration(vendorData: InsertVendor, isFreeRegistration: boolean, paymentIntentId?: string): Promise<Vendor> {
+    return await db.transaction(async (tx) => {
+      // Get current registration stats
+      const stats = await this.getRegistrationStats();
+      const nextRegistrationNumber = stats.totalRegistrations + 1;
+
+      // Create the vendor with registration info
+      const [vendor] = await tx.insert(vendors).values({
+        ...vendorData,
+        registrationNumber: nextRegistrationNumber,
+        wasFreeRegistration: isFreeRegistration,
+        registrationFeeAmount: isFreeRegistration ? "0.00" : stats.registrationFee,
+        stripePaymentIntentId: paymentIntentId || null,
+      }).returning();
+
+      // Update registration stats
+      await tx
+        .update(vendorRegistrationStats)
+        .set({
+          totalRegistrations: nextRegistrationNumber,
+          freeRegistrationsUsed: isFreeRegistration ? stats.freeRegistrationsUsed + 1 : stats.freeRegistrationsUsed,
+          updatedAt: new Date()
+        })
+        .where(eq(vendorRegistrationStats.id, stats.id));
+
+      return vendor;
+    });
   }
 }
 
