@@ -71,12 +71,22 @@ export default function LocationSelector({
     setIsLoading(true);
     try {
       console.log('Fetching predictions for:', input);
-      const response = await apiRequest('POST', '/api/locations/autocomplete', {
-        input: input.trim()
+      const response = await fetch('/api/locations/autocomplete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ input: input.trim() }),
       });
-      console.log('Location API response:', response);
-      console.log('Predictions count:', (response as any)?.predictions?.length || 0);
-      const newPredictions = (response as any)?.predictions || [];
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('Location API response:', data);
+      console.log('Predictions count:', data?.predictions?.length || 0);
+      const newPredictions = data?.predictions || [];
       console.log('Setting predictions to:', newPredictions);
       setPredictions(newPredictions);
     } catch (error) {
