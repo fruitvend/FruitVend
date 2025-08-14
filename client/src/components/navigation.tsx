@@ -85,7 +85,7 @@ export default function Navigation() {
                 ))}
                 
                 {/* Role-Based Menu */}
-                {(isVendor || isAdmin || userVendor) && (
+                {(isVendor || isAdmin || !!userVendor) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button 
@@ -101,7 +101,7 @@ export default function Navigation() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      {(isVendor || userVendor) && (
+                      {(isVendor || !!userVendor) && (
                         <>
                           <DropdownMenuItem asChild>
                             <Link href="/vendor-dashboard" className="flex items-center w-full">

@@ -598,7 +598,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send vendor notification emails for each vendor involved in the order
       try {
         // Get order items with product and vendor information
-        const orderItems = await storage.getOrderItemsByOrderId(order.id);
+        const orderItems = await storage.getOrderItems(order.id);
         
         // Group items by vendor
         const vendorOrders = new Map();
@@ -619,12 +619,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Send notification to each vendor
         const user = await storage.getUser(req.user.claims.sub);
-        for (const [vendorId, items] of vendorOrders) {
+        for (const [vendorId, items] of Array.from(vendorOrders.entries())) {
           const vendor = await storage.getVendor(vendorId);
           if (vendor?.email) {
             await sendVendorOrderNotificationEmail(
               vendor.email,
-              vendor.businessName || vendor.contactName || 'Vendor',
+              vendor.businessName || 'Vendor',
               {
                 id: order.id,
                 total: order.totalAmount,

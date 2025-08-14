@@ -72,8 +72,8 @@ export default function LocationSelector({
     try {
       const response = await apiRequest('POST', '/api/locations/autocomplete', {
         input: input.trim()
-      }) as { predictions: GooglePlacePrediction[] };
-      setPredictions(response.predictions || []);
+      });
+      setPredictions((response as any)?.predictions || []);
     } catch (error) {
       console.error('Location autocomplete error:', error);
       setPredictions([]);
