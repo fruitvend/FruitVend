@@ -63,19 +63,26 @@ export default function LocationSelector({
 
   // Fetch location predictions from Google Places API
   const fetchPredictions = async (input: string) => {
-    if (!input.trim() || input.length < 3) {
+    if (!input.trim() || input.length < 2) {
       setPredictions([]);
       return;
     }
 
     setIsLoading(true);
     try {
+      console.log('Fetching predictions for:', input);
       const response = await apiRequest('POST', '/api/locations/autocomplete', {
         input: input.trim()
       });
+      console.log('Location API response:', response);
       setPredictions((response as any)?.predictions || []);
     } catch (error) {
       console.error('Location autocomplete error:', error);
+      toast({
+        title: "Location Search Error",
+        description: "Unable to fetch location suggestions. Please check your internet connection.",
+        variant: "destructive",
+      });
       setPredictions([]);
     } finally {
       setIsLoading(false);
@@ -86,7 +93,7 @@ export default function LocationSelector({
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchPredictions(query);
-    }, 300);
+    }, 200);
 
     return () => clearTimeout(timer);
   }, [query]);
@@ -184,81 +191,105 @@ export default function LocationSelector({
         <span>{currentLocation || "Set Location"}</span>
       </Button>
 
-      {/* Location Modal */}
+      {/* Enhanced Location Modal */}
       {isOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Set Your Location</h3>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center pt-16 p-4">
+          <Card className="w-full max-w-lg shadow-2xl">
+            <CardContent className="p-0">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 pb-4 border-b">
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900">Set Your Location</h3>
+                  <p className="text-sm text-gray-500 mt-1">Find vendors and products near you</p>
+                </div>
                 <Button variant="ghost" size="sm" onClick={handleClose}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
               
-              <div className="space-y-4">
+              {/* Search Input */}
+              <div className="p-6 pb-4">
                 <div className="relative">
                   <Input
                     ref={inputRef}
                     type="text"
-                    placeholder="Search for your city or address..."
+                    placeholder="Type your city, state, or address..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="pl-10"
+                    className="pl-12 pr-12 h-12 text-lg border-2 border-gray-200 focus:border-fresh-green rounded-lg"
+                    autoComplete="off"
                   />
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   {isLoading && (
-                    <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
+                    <Loader2 className="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 animate-spin text-fresh-green" />
                   )}
                 </div>
-
-                {/* Predictions list */}
-                {predictions.length > 0 && (
-                  <div className="max-h-60 overflow-y-auto border rounded-md">
-                    {predictions.map((prediction) => (
-                      <button
-                        key={prediction.place_id}
-                        onClick={() => handleLocationSelect(prediction)}
-                        className="w-full text-left p-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors"
-                        disabled={updateLocationMutation.isPending}
-                      >
-                        <div className="flex items-start space-x-3">
-                          <MapPin className="h-4 w-4 mt-1 text-gray-400 flex-shrink-0" />
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {prediction.structured_formatting.main_text}
-                            </div>
-                            <div className="text-sm text-gray-500">
-                              {prediction.structured_formatting.secondary_text}
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {query.length >= 3 && predictions.length === 0 && !isLoading && (
-                  <div className="text-center py-4 text-gray-500">
-                    No locations found. Try a different search term.
-                  </div>
-                )}
               </div>
 
-              <div className="flex justify-end space-x-2 mt-6">
-                <Button variant="outline" onClick={handleClose}>
-                  Cancel
-                </Button>
-                {query && (
-                  <Button 
-                    onClick={() => updateLocationMutation.mutate(query)}
-                    disabled={updateLocationMutation.isPending}
-                    className="bg-fresh-green hover:bg-deep-green"
-                  >
-                    {updateLocationMutation.isPending ? "Updating..." : "Set Location"}
+              {/* Predictions list */}
+              {predictions.length > 0 && (
+                <div className="max-h-80 overflow-y-auto">
+                  {predictions.map((prediction, index) => (
+                    <button
+                      key={prediction.place_id}
+                      onClick={() => handleLocationSelect(prediction)}
+                      className="w-full text-left p-4 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-all duration-200 hover:bg-fresh-green/5"
+                      disabled={updateLocationMutation.isPending}
+                    >
+                      <div className="flex items-start space-x-4">
+                        <div className="p-2 bg-fresh-green/10 rounded-full">
+                          <MapPin className="h-4 w-4 text-fresh-green flex-shrink-0" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-gray-900 truncate">
+                            {prediction.structured_formatting.main_text}
+                          </div>
+                          <div className="text-sm text-gray-500 truncate">
+                            {prediction.structured_formatting.secondary_text}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Empty state */}
+              {query.length >= 2 && predictions.length === 0 && !isLoading && (
+                <div className="text-center py-8 text-gray-500">
+                  <MapPin className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+                  <p className="text-lg font-medium">No locations found</p>
+                  <p className="text-sm">Try a different search term or check your spelling</p>
+                </div>
+              )}
+
+              {/* Loading state */}
+              {isLoading && predictions.length === 0 && (
+                <div className="text-center py-8">
+                  <Loader2 className="h-8 w-8 mx-auto text-fresh-green animate-spin mb-4" />
+                  <p className="text-gray-500">Searching locations...</p>
+                </div>
+              )}
+
+              {/* Footer */}
+              <div className="flex justify-between items-center p-6 pt-4 border-t bg-gray-50">
+                <p className="text-xs text-gray-500">Powered by Google Maps</p>
+                <div className="flex space-x-3">
+                  <Button variant="outline" onClick={handleClose} size="sm">
+                    Cancel
                   </Button>
-                )}
+                  {query && predictions.length === 0 && (
+                    <Button 
+                      onClick={() => updateLocationMutation.mutate(query)}
+                      disabled={updateLocationMutation.isPending}
+                      className="bg-fresh-green hover:bg-deep-green"
+                      size="sm"
+                    >
+                      {updateLocationMutation.isPending ? "Setting..." : "Use This Location"}
+                    </Button>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>

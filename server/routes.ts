@@ -126,7 +126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { input } = req.body;
       
-      if (!input || input.length < 3) {
+      if (!input || input.length < 2) {
         return res.json({ predictions: [] });
       }
 
@@ -134,45 +134,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const googleApiKey = process.env.GOOGLE_MAPS_API_KEY;
       
       if (!googleApiKey) {
-        // Fallback to OpenStreetMap Nominatim for free alternative
-        const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&limit=5&addressdetails=1`;
-        
-        const response = await fetch(nominatimUrl, {
-          headers: {
-            'User-Agent': 'FruitVend-App/1.0 (fruitvend.com)'
-          }
-        });
-        
-        const data = await response.json();
-        
-        // Transform Nominatim response to match Google Places format
-        const predictions = data.map((place: any, index: number) => ({
-          place_id: place.place_id || `osm_${index}`,
-          description: place.display_name,
-          structured_formatting: {
-            main_text: place.name || place.address?.city || place.address?.town || place.address?.village || "Unknown",
-            secondary_text: [
-              place.address?.city !== place.name ? place.address?.city : null,
-              place.address?.state,
-              place.address?.country
-            ].filter(Boolean).join(', ')
-          }
-        }));
-        
-        return res.json({ predictions: predictions.slice(0, 5) });
+        console.error('Google Maps API key not found');
+        return res.status(500).json({ message: 'Location service unavailable - API key missing' });
       }
 
-      // Use Google Places API if available
-      const googleUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(input)}&key=${googleApiKey}&types=(cities)`;
+      // Use Google Places API with broader search parameters
+      const googleUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(input)}&key=${googleApiKey}&types=(cities)&language=en`;
+      
+      console.log('Google Places API request:', googleUrl.replace(googleApiKey, 'API_KEY_HIDDEN'));
       
       const response = await fetch(googleUrl);
       const data = await response.json();
+      
+      console.log('Google Places API response status:', data.status);
+      console.log('Google Places API predictions count:', data.predictions?.length || 0);
       
       if (data.status === 'OK') {
         res.json({ predictions: data.predictions || [] });
       } else {
         console.error('Google Places API error:', data.status, data.error_message);
-        res.json({ predictions: [] });
+        res.status(500).json({ 
+          message: `Location service error: ${data.error_message || data.status}`,
+          status: data.status 
+        });
       }
     } catch (error) {
       console.error('Location autocomplete error:', error);
@@ -604,7 +588,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const vendorOrders = new Map();
         
         for (const item of orderItems) {
-          const product = await storage.getProduct(item.productId);
+          const product = await storage.getProduct(item.productId!);
           if (product && product.vendorId) {
             if (!vendorOrders.has(product.vendorId)) {
               vendorOrders.set(product.vendorId, []);

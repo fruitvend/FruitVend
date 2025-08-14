@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 ### Key Components
 - **Authentication System**: Replit Auth integration with OpenID Connect, server-side sessions in PostgreSQL, route-level protection, and automatic user creation/profile management.
 - **Core Business Entities**: Users, Vendors, Products, Categories, Orders, Cart, and Teams.
-- **Location Services**: Google Maps Places API integration with OpenStreetMap fallback, real-time location autocomplete, and user location management with persistent storage.
+- **Location Services**: Enhanced Google Maps Places API integration with real-time location autocomplete, improved search interface, and persistent user location management.
 - **UI Component System**: shadcn/ui with Radix UI primitives, CSS custom properties for theming (light/dark mode), Lucide React icons, React Hook Form with Zod validation, and a mobile-first responsive design.
 - **Live Chat System**: Real-time chat using WebSockets with a floating widget, message history, and multi-page support.
 - **Subscription System**: Multiple subscription tiers (Basic, Professional, Premium) with Stripe integration for payment processing, managed in the database.
