@@ -116,7 +116,7 @@ export default function LocationSelector({
     setIsOpen(false);
     setShowDropdown(false);
     
-    // Update the user's location
+    // Update the user's location and refresh the input display
     updateLocationMutation.mutate(locationName);
   };
 
@@ -161,7 +161,7 @@ export default function LocationSelector({
             ref={inputRef}
             type="text"
             placeholder="Search location..."
-            value={showDropdown ? query : (currentLocation || "Set location")}
+            value={showDropdown ? query : (currentLocation || "Search location...")}
             onChange={(e) => {
               setQuery(e.target.value);
               if (!showDropdown) setShowDropdown(true);
@@ -169,6 +169,14 @@ export default function LocationSelector({
             onFocus={() => {
               setShowDropdown(true);
               setQuery(currentLocation || "");
+            }}
+            onBlur={() => {
+              // Delay hiding dropdown to allow for selection
+              setTimeout(() => {
+                if (!showDropdown) return;
+                setShowDropdown(false);
+                setQuery("");
+              }, 150);
             }}
             onKeyDown={handleKeyDown}
             className="w-48 h-9 pl-8 pr-8 text-sm border-gray-200 focus:border-fresh-green"
