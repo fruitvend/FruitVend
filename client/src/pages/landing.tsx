@@ -11,6 +11,7 @@ import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showVendorCount, setShowVendorCount] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -305,6 +306,13 @@ export default function Landing() {
   };
 
   const handleVendorSignup = async () => {
+    // First click: show registration count
+    if (!showVendorCount && registrationCheck) {
+      setShowVendorCount(true);
+      setTimeout(() => setShowVendorCount(false), 3000); // Reset after 3 seconds
+      return;
+    }
+
     console.log("=== VENDOR SIGNUP FLOW DEBUG START ===");
     console.log("FruitVend: Initiating vendor signup flow...");
     console.log("Current user state:", { user: !!user, userLoading, isAuthenticated: !!user });
@@ -615,9 +623,18 @@ export default function Landing() {
                 onClick={handleVendorSignup}
                 variant="outline"
                 size="lg"
-                className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg"
+                className={`border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg transition-all duration-300 ${showVendorCount ? 'animate-pulse border-yellow-400 bg-yellow-50' : ''}`}
               >
-                Become a Vendor
+                {showVendorCount && registrationCheck ? (
+                  <div className="flex items-center space-x-2">
+                    <Crown className="h-5 w-5 text-yellow-600" />
+                    <span className="font-bold text-yellow-700">
+                      {registrationCheck.remainingFreeSlots} FREE spots left!
+                    </span>
+                  </div>
+                ) : (
+                  "Become a Vendor"
+                )}
               </Button>
             </div>
           </div>
