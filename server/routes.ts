@@ -121,6 +121,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Location API routes
+  app.post('/api/locations/autocomplete', async (req, res) => {
+    try {
+      const { input } = req.body;
+      
+      if (!input || input.length < 3) {
+        return res.json({ predictions: [] });
+      }
+
+      // Use Google Places API for location autocomplete
+      const googleApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      
+      if (!googleApiKey) {
+        // Fallback to OpenStreetMap Nominatim for free alternative
+        const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(input)}&limit=5&addressdetails=1`;
+        
+        const response = await fetch(nominatimUrl, {
+          headers: {
+            'User-Agent': 'FruitVend-App/1.0 (fruitvend.com)'
+          }
+        });
+        
+        const data = await response.json();
+        
+        // Transform Nominatim response to match Google Places format
+        const predictions = data.map((place: any, index: number) => ({
+          place_id: place.place_id || `osm_${index}`,
+          description: place.display_name,
+          structured_formatting: {
+            main_text: place.name || place.address?.city || place.address?.town || place.address?.village || "Unknown",
+            secondary_text: [
+              place.address?.city !== place.name ? place.address?.city : null,
+              place.address?.state,
+              place.address?.country
+            ].filter(Boolean).join(', ')
+          }
+        }));
+        
+        return res.json({ predictions: predictions.slice(0, 5) });
+      }
+
+      // Use Google Places API if available
+      const googleUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(input)}&key=${googleApiKey}&types=(cities)`;
+      
+      const response = await fetch(googleUrl);
+      const data = await response.json();
+      
+      if (data.status === 'OK') {
+        res.json({ predictions: data.predictions || [] });
+      } else {
+        console.error('Google Places API error:', data.status, data.error_message);
+        res.json({ predictions: [] });
+      }
+    } catch (error) {
+      console.error('Location autocomplete error:', error);
+      res.status(500).json({ message: 'Failed to fetch location suggestions' });
+    }
+  });
+
   // Vendor routes
   app.get('/api/vendors', async (req, res) => {
     try {

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Apple, MapPin, ShoppingCart, Menu, X, Settings, ChevronDown, LogOut } from "lucide-react";
+import LocationSelector from "./location-selector";
 
 export default function Navigation() {
   const [location] = useLocation();
@@ -137,21 +138,7 @@ export default function Navigation() {
           <div className="flex items-center space-x-4">
             {/* Location Display - Only for authenticated users */}
             {isAuthenticated && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hidden md:flex items-center text-sm text-gray-600 hover:text-fresh-green"
-                onClick={() => {
-                  const location = prompt("Enter your location:", user?.location || "");
-                  if (location) {
-                    // TODO: Update user location via API
-                    toast({ title: "Location updated", description: `Location set to: ${location}` });
-                  }
-                }}
-              >
-                <MapPin className="h-4 w-4 text-fresh-green mr-1" />
-                <span>{user?.location || "Set Location"}</span>
-              </Button>
+              <LocationSelector currentLocation={user?.location || undefined} />
             )}
             
             {/* Cart Button */}
