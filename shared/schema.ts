@@ -77,7 +77,7 @@ export const vendorSubscriptions = pgTable("vendor_subscriptions", {
 // Fee structure table
 export const feeStructure = pgTable("fee_structure", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  feeType: varchar("fee_type").notNull(), // 'transaction', 'listing', 'premium_feature', 'payment_processing'
+  feeType: varchar("fee_type").notNull(), // 'transaction', 'listing', 'premium_feature', 'payment_processing', 'payout'
   feeName: varchar("fee_name").notNull(),
   feeRate: decimal("fee_rate", { precision: 5, scale: 4 }), // Percentage rate (e.g., 0.0299 for 2.99%)
   fixedFee: decimal("fixed_fee", { precision: 10, scale: 2 }), // Fixed fee amount in dollars

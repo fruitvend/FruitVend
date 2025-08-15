@@ -42,18 +42,18 @@ export default function FeeManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: fees = [], isLoading } = useQuery({
+  const { data: fees = [], isLoading } = useQuery<FeeStructure[]>({
     queryKey: ['/api/fee-structure'],
   });
 
   // Get all products for admin inventory management
-  const { data: allProducts = [], isLoading: productsLoading } = useQuery({
+  const { data: allProducts = [], isLoading: productsLoading } = useQuery<any[]>({
     queryKey: ['/api/products'],
     enabled: isAdmin,
   });
 
   // Get all vendors for vendor information
-  const { data: vendors = [], isLoading: vendorsLoading } = useQuery({
+  const { data: vendors = [], isLoading: vendorsLoading } = useQuery<any[]>({
     queryKey: ['/api/vendors'],
     enabled: isAdmin,
   });
@@ -271,7 +271,7 @@ export default function FeeManagement() {
 
           <TabsContent value="structure" className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-900">Current Fee Structure</h2>
+              <h2 className="text-2xl font-bold text-gray-900">FruitVend Fee Structure</h2>
               {isAdmin && (
                 <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                   <DialogTrigger asChild>
@@ -409,6 +409,155 @@ export default function FeeManagement() {
               )}
             </div>
 
+            {/* Subscription Tiers Comparison */}
+            <Card className="mb-8">
+              <CardHeader>
+                <CardTitle className="text-2xl flex items-center gap-2">
+                  <Store className="h-6 w-6 text-green-600" />
+                  Optimized Fee Structure - All fees per transaction
+                </CardTitle>
+                <CardDescription>
+                  Clear, vendor-friendly pricing with competitive rates and flexible options
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                  {/* Basic Tier */}
+                  <Card className="border-2 border-gray-200 dark:border-gray-700">
+                    <CardHeader className="text-center bg-gray-50 dark:bg-gray-800/50">
+                      <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Basic</CardTitle>
+                      <div className="text-2xl font-bold text-green-600">FREE</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-400">Perfect for getting started</div>
+                    </CardHeader>
+                    <CardContent className="pt-6">
+                      <div className="space-y-3 text-center">
+                        <div className="text-lg font-semibold text-red-600">4.99% + $0.30</div>
+                        <div className="border-t pt-3 space-y-2 text-sm">
+                          <div>✓ 10 free listings/month</div>
+                          <div>✓ $3 priority placement</div>
+                          <div>✓ $1.50 standard payout (3-5 days)</div>
+                          <div>✓ Basic analytics</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Professional Tier */}
+                  <Card className="border-2 border-blue-500 relative">
+                    <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                      <Badge className="bg-blue-500 text-white">POPULAR</Badge>
+                    </div>
+                    <CardHeader className="text-center bg-blue-50 dark:bg-blue-900/20">
+                      <CardTitle className="text-xl text-blue-900 dark:text-blue-100">Professional</CardTitle>
+                      <div className="text-2xl font-bold text-blue-600">$15/month</div>
+                      <div className="text-sm text-blue-600 dark:text-blue-400">Best value for growing businesses</div>
+                    </CardHeader>
+                    <CardContent className="pt-6">
+                      <div className="space-y-3 text-center">
+                        <div className="text-lg font-semibold text-green-600">3.5% + $0.25</div>
+                        <div className="border-t pt-3 space-y-2 text-sm">
+                          <div>✓ 50 free listings/month</div>
+                          <div>✓ 5 free priority/month, then $2</div>
+                          <div>✓ FREE standard payout (1-2 days)</div>
+                          <div>✓ Advanced analytics</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Premium Tier */}
+                  <Card className="border-2 border-purple-500">
+                    <CardHeader className="text-center bg-purple-50 dark:bg-purple-900/20">
+                      <CardTitle className="text-xl text-purple-900 dark:text-purple-100">Premium</CardTitle>
+                      <div className="text-2xl font-bold text-purple-600">$30/month</div>
+                      <div className="text-sm text-purple-600 dark:text-purple-400">Maximum value & features</div>
+                    </CardHeader>
+                    <CardContent className="pt-6">
+                      <div className="space-y-3 text-center">
+                        <div className="text-lg font-semibold text-green-600">1.99% + $0.20*</div>
+                        <div className="text-xs text-green-600">*Waived for orders &gt;$50</div>
+                        <div className="border-t pt-3 space-y-2 text-sm">
+                          <div>✓ Unlimited free listings</div>
+                          <div>✓ FREE priority + top placement</div>
+                          <div>✓ FREE next-day payout</div>
+                          <div>✓ Advanced analytics + API</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Payment Processing Fees */}
+                <div className="mt-8 pt-8 border-t">
+                  <h3 className="text-lg font-semibold mb-4">Payment Processing Fees</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Card className="border border-gray-200">
+                      <CardContent className="p-4 text-center">
+                        <div className="font-medium">Credit/Debit Cards</div>
+                        <div className="text-lg text-orange-600">2.99% + $0.30</div>
+                        <div className="text-sm text-gray-600">Industry standard</div>
+                      </CardContent>
+                    </Card>
+                    <Card className="border border-green-200">
+                      <CardContent className="p-4 text-center">
+                        <div className="font-medium">Digital Wallets</div>
+                        <div className="text-lg text-green-600">1.5% + $0.05</div>
+                        <div className="text-sm text-gray-600">Apple/Google Pay</div>
+                      </CardContent>
+                    </Card>
+                    <Card className="border border-blue-200">
+                      <CardContent className="p-4 text-center">
+                        <div className="font-medium">Bank Transfers</div>
+                        <div className="text-lg text-blue-600">0.5% (max $5)</div>
+                        <div className="text-sm text-gray-600">ACH transfers</div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                {/* Payout Options */}
+                <div className="mt-8 pt-8 border-t">
+                  <h3 className="text-lg font-semibold mb-4">Payout Fees</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Card>
+                      <CardHeader className="text-center bg-gray-50">
+                        <CardTitle className="text-lg">Basic</CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4 space-y-2 text-sm">
+                        <div>Standard (3-5 days): $1.50</div>
+                        <div>Instant: 1.5% + $3 (max $20)</div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="text-center bg-blue-50">
+                        <CardTitle className="text-lg">Professional</CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4 space-y-2 text-sm">
+                        <div>Standard (1-2 days): FREE</div>
+                        <div>Instant: 1% + $2 (max $15)</div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader className="text-center bg-purple-50">
+                        <CardTitle className="text-lg">Premium</CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4 space-y-2 text-sm">
+                        <div>Next-day: FREE</div>
+                        <div>Instant: 0.5% + $1 (max $10)</div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Detailed Fee Breakdown</CardTitle>
+                <CardDescription>Complete technical breakdown of all fees by category</CardDescription>
+              </CardHeader>
+              <CardContent>
+
             <div className="grid gap-4">
               {fees.map((fee: FeeStructure) => (
                 <Card key={fee.id}>
@@ -488,6 +637,8 @@ export default function FeeManagement() {
                 </Card>
               ))}
             </div>
+            </CardContent>
+            </Card>
           </TabsContent>
 
           {isAdmin && (
