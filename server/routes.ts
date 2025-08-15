@@ -207,43 +207,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/vendors', isAuthenticated, async (req: any, res) => {
     try {
-      const { paymentIntentId, ...vendorFormData } = req.body;
-      
-      // Check if registration should be free
-      const stats = await storage.getRegistrationStats();
-      const freeUsed = stats.freeRegistrationsUsed || 0;
-      const freeLimit = stats.freeRegistrationLimit || 132;
-      const isFreeRegistration = freeUsed < freeLimit;
-      
-      // If payment is required, verify the payment intent
-      if (!isFreeRegistration) {
-        if (!paymentIntentId) {
-          return res.status(400).json({ message: "Payment required for vendor registration" });
-        }
-        
-        // Verify the payment intent was successful
-        try {
-          const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-          if (paymentIntent.status !== 'succeeded') {
-            return res.status(400).json({ message: "Payment not completed successfully" });
-          }
-        } catch (stripeError) {
-          console.error("Error verifying payment:", stripeError);
-          return res.status(400).json({ message: "Invalid payment verification" });
-        }
-      }
-
       const vendorData = insertVendorSchema.parse({
-        ...vendorFormData,
+        ...req.body,
         userId: req.user.claims.sub
       });
-      
-      // Create vendor with registration tracking
-      const vendor = await storage.createVendorWithRegistration(
-        vendorData, 
-        isFreeRegistration, 
-        paymentIntentId
-      );
+      const vendor = await storage.createVendor(vendorData);
       
       // Send welcome email to new vendor
       try {
@@ -961,80 +929,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting product image:", error);
       res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  // Vendor registration stats routes
-  app.get("/api/vendor-registration-stats", async (req, res) => {
-    try {
-      const stats = await storage.getRegistrationStats();
-      res.json(stats);
-    } catch (error) {
-      console.error("Error fetching registration stats:", error);
-      res.status(500).json({ message: "Failed to fetch registration stats" });
-    }
-  });
-
-  // Check if registration should be free
-  app.get("/api/vendor-registration-check", async (req, res) => {
-    try {
-      const stats = await storage.getRegistrationStats();
-      const freeUsed = stats.freeRegistrationsUsed || 0;
-      const freeLimit = stats.freeRegistrationLimit || 132;
-      const totalRegs = stats.totalRegistrations || 0;
-      const isFreeRegistration = freeUsed < freeLimit;
-      const remainingFreeSlots = Math.max(0, freeLimit - freeUsed);
-      
-      res.json({
-        isFreeRegistration,
-        remainingFreeSlots,
-        registrationFee: stats.registrationFee || "1.32",
-        registrationNumber: totalRegs + 1
-      });
-    } catch (error) {
-      console.error("Error checking registration status:", error);
-      res.status(500).json({ message: "Failed to check registration status" });
-    }
-  });
-
-  // Create payment intent for vendor registration fee
-  app.post("/api/create-vendor-registration-payment-intent", isAuthenticated, async (req, res) => {
-    try {
-      const stats = await storage.getRegistrationStats();
-      const freeUsed = stats.freeRegistrationsUsed || 0;
-      const freeLimit = stats.freeRegistrationLimit || 132;
-      const totalRegs = stats.totalRegistrations || 0;
-      const isFreeRegistration = freeUsed < freeLimit;
-      
-      if (isFreeRegistration) {
-        return res.status(400).json({ message: "Registration is currently free, no payment required" });
-      }
-
-      const amount = parseFloat(stats.registrationFee || "1.32");
-      const userId = (req.user as any)?.claims?.sub;
-      const userEmail = (req.user as any)?.claims?.email;
-
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
-        currency: "usd",
-        metadata: {
-          userId: userId || 'unknown',
-          userEmail: userEmail || '',
-          type: 'vendor_registration',
-          registrationNumber: (totalRegs + 1).toString(),
-        },
-      });
-
-      res.json({ 
-        clientSecret: paymentIntent.client_secret,
-        paymentIntentId: paymentIntent.id,
-        amount: amount
-      });
-    } catch (error: any) {
-      console.error("Stripe error:", error);
-      res.status(500).json({ 
-        message: "Error creating payment intent: " + error.message 
-      });
     }
   });
 

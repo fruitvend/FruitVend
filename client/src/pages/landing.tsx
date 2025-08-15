@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Apple, Users, MapPin, ShoppingCart, AlertCircle, Heart, Truck, Store, Crown, Timer, Zap, Trophy, Shield, DollarSign } from "lucide-react";
+import { Apple, Users, MapPin, ShoppingCart, AlertCircle, Heart, Truck, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
@@ -11,7 +11,6 @@ import { useGlobalCart } from "@/hooks/useGlobalCart";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
-  const [isHoveringVendorButton, setIsHoveringVendorButton] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -19,17 +18,6 @@ export default function Landing() {
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
     retry: false,
-  });
-
-  // Get registration statistics for interactive button
-  const { data: registrationCheck, isLoading: registrationLoading } = useQuery<{
-    isFreeRegistration: boolean;
-    remainingFreeSlots: number;
-    registrationFee: string;
-    registrationNumber: number;
-  }>({
-    queryKey: ['/api/vendor-registration-check'],
-    refetchInterval: 30000, // Refresh every 30 seconds for real-time countdown
   });
 
   // Fetch user and cart items  
@@ -508,8 +496,6 @@ export default function Landing() {
           </div>
         )}
 
-
-
         {/* Hero Section */}
         <div className="text-center py-20 px-4 relative z-10">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white pointer-events-none" />
@@ -534,22 +520,11 @@ export default function Landing() {
               </Button>
               <Button 
                 onClick={handleVendorSignup}
-                onMouseEnter={() => setIsHoveringVendorButton(true)}
-                onMouseLeave={() => setIsHoveringVendorButton(false)}
                 variant="outline"
                 size="lg"
-                className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg transition-all duration-300"
+                className="border-fresh-green text-fresh-green hover:bg-fresh-green hover:text-white px-8 py-4 text-lg"
               >
-                {isHoveringVendorButton && registrationCheck ? (
-                  <div className="flex items-center space-x-2">
-                    <Crown className="h-5 w-5 text-yellow-600" />
-                    <span className="font-bold">
-                      {registrationCheck.remainingFreeSlots} FREE spots left!
-                    </span>
-                  </div>
-                ) : (
-                  "Become a Vendor"
-                )}
+                Become a Vendor
               </Button>
             </div>
           </div>

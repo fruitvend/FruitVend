@@ -18,10 +18,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { insertVendorSchema } from "@shared/schema";
 import { z } from "zod";
-import { Leaf, MapPin, Clock, Truck, Star, DollarSign, Shield, CheckCircle, Zap, Trophy, Timer, Crown } from "lucide-react";
+import { Leaf, MapPin, Clock, Truck, Star, DollarSign, Shield, CheckCircle } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
-import { loadStripe } from "@stripe/stripe-js";
 
 const vendorRegistrationSchema = insertVendorSchema.extend({
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
@@ -39,8 +38,6 @@ export default function VendorRegistration() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(1);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
 
   // Debug logging for vendor registration page load
   console.log("=== VENDOR REGISTRATION PAGE LOADED ===");
@@ -53,17 +50,6 @@ export default function VendorRegistration() {
   const { data: existingVendor } = useQuery({
     queryKey: ['/api/vendors/by-user', (user as any)?.id],
     enabled: !!(user as any)?.id,
-  });
-
-  // Get registration statistics for gamification
-  const { data: registrationCheck, isLoading: registrationLoading } = useQuery<{
-    isFreeRegistration: boolean;
-    remainingFreeSlots: number;
-    registrationFee: string;
-    registrationNumber: number;
-  }>({
-    queryKey: ['/api/vendor-registration-check'],
-    refetchInterval: 30000, // Refresh every 30 seconds for real-time countdown
   });
 
   // Handle unauthorized errors at page level
@@ -99,56 +85,8 @@ export default function VendorRegistration() {
     }
   });
 
-  // Payment processing mutation
-  const createPaymentIntentMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/create-vendor-registration-payment-intent", {});
-      return response.json();
-    },
-    onSuccess: async (data) => {
-      const { clientSecret, paymentIntentId } = data;
-      setPaymentIntentId(paymentIntentId);
-      
-      // Load Stripe and process payment
-      if (import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-        const stripe = await loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
-        if (stripe) {
-          const { error, paymentIntent } = await stripe.confirmPayment({
-            clientSecret,
-            confirmParams: {
-              return_url: `${window.location.origin}/vendor-registration?payment=success`,
-            },
-            redirect: 'if_required'
-          });
-
-          if (error) {
-            toast({
-              title: "Payment Failed",
-              description: error.message,
-              variant: "destructive",
-            });
-            setIsProcessingPayment(false);
-          } else if (paymentIntent?.status === 'succeeded') {
-            // Payment successful, proceed with vendor registration
-            setIsProcessingPayment(false);
-            const formData = form.getValues();
-            createVendorMutation.mutate({ ...formData, paymentIntentId });
-          }
-        }
-      }
-    },
-    onError: (error) => {
-      toast({
-        title: "Payment Error",
-        description: error.message || "Failed to process payment",
-        variant: "destructive",
-      });
-      setIsProcessingPayment(false);
-    },
-  });
-
   const createVendorMutation = useMutation({
-    mutationFn: async (vendorData: VendorRegistrationForm & { paymentIntentId?: string }) => {
+    mutationFn: async (vendorData: VendorRegistrationForm) => {
       const response = await apiRequest("POST", "/api/vendors", {
         ...vendorData,
         userId: (user as any)?.id,
@@ -157,14 +95,9 @@ export default function VendorRegistration() {
     },
     onSuccess: (vendor) => {
       queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/vendor-registration-check'] });
-      
-      const isFree = registrationCheck?.isFreeRegistration;
       toast({
         title: "Success!",
-        description: isFree 
-          ? `Congratulations! You secured a FREE registration spot (#${vendor.registrationNumber} of 132)!`
-          : `Registration complete! Welcome to FruitVend (Registration #${vendor.registrationNumber})`,
+        description: "Your vendor registration has been submitted successfully!",
       });
       setLocation("/vendor-dashboard");
     },
@@ -185,11 +118,10 @@ export default function VendorRegistration() {
         description: error.message || "Failed to register vendor",
         variant: "destructive",
       });
-      setIsProcessingPayment(false);
     },
   });
 
-  const onSubmit = async (data: VendorRegistrationForm) => {
+  const onSubmit = (data: VendorRegistrationForm) => {
     if (!agreedToTerms) {
       toast({
         title: "Terms Required",
@@ -198,17 +130,7 @@ export default function VendorRegistration() {
       });
       return;
     }
-
-    const isFreeRegistration = registrationCheck?.isFreeRegistration;
-
-    if (isFreeRegistration) {
-      // Free registration - proceed directly
-      createVendorMutation.mutate(data);
-    } else {
-      // Paid registration - process payment first
-      setIsProcessingPayment(true);
-      createPaymentIntentMutation.mutate();
-    }
+    createVendorMutation.mutate(data);
   };
 
   if (isLoading) {
@@ -398,68 +320,6 @@ export default function VendorRegistration() {
       </section>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        {/* Gamified Registration Banner */}
-        {!registrationLoading && registrationCheck && (
-          <Card className={`mb-8 border-2 ${registrationCheck.isFreeRegistration ? 'border-yellow-400 bg-gradient-to-r from-yellow-50 to-orange-50' : 'border-blue-400 bg-gradient-to-r from-blue-50 to-purple-50'}`}>
-            <CardContent className="p-6">
-              <div className="text-center space-y-4">
-                {registrationCheck.isFreeRegistration ? (
-                  <>
-                    <div className="flex items-center justify-center space-x-2">
-                      <Crown className="h-8 w-8 text-yellow-600" />
-                      <h2 className="text-2xl font-bold text-gray-900">🎉 FREE REGISTRATION AVAILABLE!</h2>
-                      <Crown className="h-8 w-8 text-yellow-600" />
-                    </div>
-                    <div className="bg-yellow-100 border border-yellow-300 rounded-lg p-4">
-                      <div className="flex items-center justify-center space-x-3 mb-2">
-                        <Timer className="h-6 w-6 text-yellow-700" />
-                        <span className="text-lg font-semibold text-yellow-800">
-                          Only {registrationCheck.remainingFreeSlots} FREE spots remaining out of 132!
-                        </span>
-                      </div>
-                      <div className="w-full bg-yellow-200 rounded-full h-4 mb-2">
-                        <div 
-                          className="bg-gradient-to-r from-yellow-500 to-orange-500 h-4 rounded-full transition-all duration-300"
-                          style={{ width: `${((132 - registrationCheck.remainingFreeSlots) / 132) * 100}%` }}
-                        ></div>
-                      </div>
-                      <p className="text-sm text-yellow-700">
-                        You'll be vendor #{registrationCheck.registrationNumber} - Claim your free spot now!
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-center space-x-2 text-green-700">
-                      <Zap className="h-5 w-5" />
-                      <span className="font-medium">No payment required - Register completely FREE!</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-center space-x-2">
-                      <Trophy className="h-8 w-8 text-blue-600" />
-                      <h2 className="text-2xl font-bold text-gray-900">Vendor Registration</h2>
-                    </div>
-                    <div className="bg-blue-100 border border-blue-300 rounded-lg p-4">
-                      <p className="text-lg font-semibold text-blue-800 mb-2">
-                        Registration fee: ${registrationCheck.registrationFee}
-                      </p>
-                      <p className="text-sm text-blue-700">
-                        You'll be vendor #{registrationCheck.registrationNumber} (all 132 free spots taken)
-                      </p>
-                      <div className="w-full bg-blue-200 rounded-full h-4 mt-2">
-                        <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-4 rounded-full w-full"></div>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-center space-x-2 text-blue-700">
-                      <Shield className="h-5 w-5" />
-                      <span className="font-medium">Secure payment via Stripe</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {step === 1 && (
           <div className="space-y-8">
             {/* Benefits Section */}
@@ -702,27 +562,10 @@ export default function VendorRegistration() {
                     </Button>
                     <Button 
                       type="submit" 
-                      className={`${registrationCheck?.isFreeRegistration ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-blue-500 hover:bg-blue-600'}`}
-                      disabled={createVendorMutation.isPending || isProcessingPayment}
+                      className="bg-fresh-green hover:bg-deep-green"
+                      disabled={createVendorMutation.isPending}
                     >
-                      {isProcessingPayment ? (
-                        <div className="flex items-center space-x-2">
-                          <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
-                          <span>Processing Payment...</span>
-                        </div>
-                      ) : createVendorMutation.isPending ? (
-                        "Registering..."
-                      ) : registrationCheck?.isFreeRegistration ? (
-                        <div className="flex items-center space-x-2">
-                          <Crown className="h-4 w-4" />
-                          <span>Claim FREE Registration!</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center space-x-2">
-                          <DollarSign className="h-4 w-4" />
-                          <span>Pay ${registrationCheck?.registrationFee} & Register</span>
-                        </div>
-                      )}
+                      {createVendorMutation.isPending ? "Registering..." : "Complete Registration"}
                     </Button>
                   </div>
                 </form>
