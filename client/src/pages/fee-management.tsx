@@ -34,7 +34,8 @@ export default function FeeManagement() {
   const [calculatorForm, setCalculatorForm] = useState({
     orderAmount: '',
     vendorId: '',
-    subscriptionTier: 'basic'
+    subscriptionTier: 'basic',
+    payoutMethod: 'standard'
   });
   const [calculatedFees, setCalculatedFees] = useState(null);
   const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
@@ -192,7 +193,8 @@ export default function FeeManagement() {
     calculateFeesMutation.mutate({
       orderAmount: parseFloat(calculatorForm.orderAmount),
       vendorId: calculatorForm.vendorId || 'sample-vendor',
-      subscriptionTier: calculatorForm.subscriptionTier
+      subscriptionTier: calculatorForm.subscriptionTier,
+      payoutMethod: calculatorForm.payoutMethod
     });
   };
 
@@ -565,7 +567,7 @@ export default function FeeManagement() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="orderAmount">Order Amount ($)</Label>
                     <Input
@@ -587,6 +589,18 @@ export default function FeeManagement() {
                         <SelectItem value="basic">Basic</SelectItem>
                         <SelectItem value="professional">Professional</SelectItem>
                         <SelectItem value="premium">Premium</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="payoutMethod">Payout Method</Label>
+                    <Select value={calculatorForm.payoutMethod} onValueChange={(value) => setCalculatorForm({ ...calculatorForm, payoutMethod: value })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="standard">Standard</SelectItem>
+                        <SelectItem value="instant">Instant</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

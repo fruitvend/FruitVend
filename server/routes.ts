@@ -875,8 +875,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Calculate fees for an order
   app.post("/api/calculate-fees", async (req, res) => {
     try {
-      const { orderAmount, vendorId, subscriptionTier } = req.body;
-      const fees = await storage.calculateOrderFees(orderAmount, vendorId, subscriptionTier);
+      const { orderAmount, vendorId, subscriptionTier, payoutMethod } = req.body;
+      const fees = await storage.calculateOrderFees(orderAmount, vendorId, subscriptionTier, payoutMethod);
       res.json(fees);
     } catch (error) {
       console.error("Error calculating fees:", error);

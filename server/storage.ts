@@ -117,7 +117,7 @@ export interface IStorage {
   getFeeStructure(): Promise<FeeStructure[]>;
   updateFeeStructure(id: string, fee: Partial<InsertFeeStructure>): Promise<FeeStructure>;
   deleteFeeStructure(id: string): Promise<void>;
-  calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string): Promise<any>;
+  calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string, payoutMethod?: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -549,7 +549,7 @@ export class DatabaseStorage implements IStorage {
           imageUrl: products.imageUrl,
           vendor: {
             id: vendors.id,
-            businessName: vendors.businessName,
+            businessName: vendors.businessName
           }
         }
       })
@@ -665,7 +665,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(feeStructure.id, id));
   }
 
-  async calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string): Promise<any> {
+  async calculateOrderFees(orderAmount: number, vendorId: string, subscriptionTier?: string, payoutMethod: string = 'standard'): Promise<any> {
     // Get vendor subscription if not provided
     let tier = subscriptionTier;
     if (!tier) {
@@ -690,6 +690,19 @@ export class DatabaseStorage implements IStorage {
 
     for (const fee of fees) {
       let feeAmount = 0;
+      
+      // Skip payout fees that don't match the selected method
+      if (fee.feeType === 'payout') {
+        const isStandardPayout = fee.feeName.toLowerCase().includes('standard');
+        const isInstantPayout = fee.feeName.toLowerCase().includes('instant');
+        
+        if (payoutMethod === 'standard' && isInstantPayout) {
+          continue; // Skip instant payout fees when standard is selected
+        }
+        if (payoutMethod === 'instant' && isStandardPayout) {
+          continue; // Skip standard payout fees when instant is selected
+        }
+      }
       
       if (fee.feeType === 'transaction') {
         // Calculate percentage + fixed fee
