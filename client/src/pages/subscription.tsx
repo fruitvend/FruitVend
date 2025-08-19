@@ -142,9 +142,9 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
       <div className="max-w-md mx-auto">
         <Card>
           <CardHeader>
-            <CardTitle>Subscribe to {plan.name}</CardTitle>
+            <CardTitle>Subscribe to {plan?.name || 'Plan'}</CardTitle>
             <CardDescription>
-              ${plan.price}/month - {plan.description}
+              ${plan?.price || '0.00'}/month - {plan?.description || 'No description'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -196,7 +196,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         <CardHeader>
           <CardTitle>Complete Your Subscription</CardTitle>
           <CardDescription>
-            {plan.name} - ${plan.price}/month
+            {plan?.name || 'Plan'} - ${plan?.price || '0.00'}/month
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -251,7 +251,7 @@ export default function Subscription() {
       const planParam = urlParams.get('plan');
       
       if (planParam) {
-        const plan = plans.find(p => p.name.toLowerCase() === planParam.toLowerCase());
+        const plan = plans.find(p => p?.name?.toLowerCase() === planParam.toLowerCase());
         if (plan) {
           setSelectedPlan(plan);
         }
@@ -259,7 +259,8 @@ export default function Subscription() {
     }
   }, [plans, selectedPlan]);
 
-  const getPlanIcon = (planName: string) => {
+  const getPlanIcon = (planName?: string) => {
+    if (!planName) return <Check className="h-6 w-6" />;
     switch (planName.toLowerCase()) {
       case 'basic':
         return <Zap className="h-6 w-6" />;
@@ -272,7 +273,8 @@ export default function Subscription() {
     }
   };
 
-  const getPlanColor = (planName: string) => {
+  const getPlanColor = (planName?: string) => {
+    if (!planName) return 'border-gray-200 dark:border-gray-800';
     switch (planName.toLowerCase()) {
       case 'basic':
         return 'border-blue-200 dark:border-blue-800';
@@ -366,20 +368,20 @@ export default function Subscription() {
         <TabsContent value="classic">
           <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
             {plans.map((plan) => (
-              <Card key={plan.id} className={`relative ${getPlanColor(plan.name)} hover:shadow-lg transition-shadow`}>
-                {plan.name.toLowerCase() === 'professional' && (
+              <Card key={plan.id} className={`relative ${getPlanColor(plan?.name)} hover:shadow-lg transition-shadow`}>
+                {plan?.name?.toLowerCase() === 'professional' && (
                   <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white">
                     Most Popular
                   </Badge>
                 )}
                 <CardHeader className="text-center">
                   <div className="flex justify-center mb-2">
-                    {getPlanIcon(plan.name)}
+                    {getPlanIcon(plan?.name)}
                   </div>
-                  <CardTitle className="text-xl">{plan.name}</CardTitle>
-                  <CardDescription>{plan.description}</CardDescription>
+                  <CardTitle className="text-xl">{plan?.name || 'Unknown Plan'}</CardTitle>
+                  <CardDescription>{plan?.description || 'No description available'}</CardDescription>
                   <div className="text-3xl font-bold text-gray-900 dark:text-white">
-                    ${plan.price}
+                    ${plan?.price || '0.00'}
                     <span className="text-sm font-normal text-gray-500 dark:text-gray-400">/month</span>
                   </div>
                 </CardHeader>
@@ -417,7 +419,7 @@ export default function Subscription() {
                   <Button 
                     className="w-full" 
                     onClick={() => setSelectedPlan(plan)}
-                    variant={plan.name.toLowerCase() === 'professional' ? 'default' : 'outline'}
+                    variant={plan?.name?.toLowerCase() === 'professional' ? 'default' : 'outline'}
                   >
                     Get Started
                   </Button>

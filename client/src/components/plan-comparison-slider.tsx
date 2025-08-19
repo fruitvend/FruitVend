@@ -174,17 +174,17 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                 transition={{ delay: index * 0.1 }}
               >
                 <Card className={`relative min-h-[500px] flex flex-col ${colors.border} hover:shadow-lg transition-all duration-300`}>
-                  {plan.name.toLowerCase() === 'professional' && (
+                  {plan?.name?.toLowerCase() === 'professional' && (
                     <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-3 py-1">
                       Most Popular
                     </Badge>
                   )}
-                  <CardHeader className={`text-center ${plan.name.toLowerCase() === 'professional' ? 'pt-8' : 'pt-6'}`}>
+                  <CardHeader className={`text-center ${plan?.name?.toLowerCase() === 'professional' ? 'pt-8' : 'pt-6'}`}>
                     <div className={`flex justify-center mb-2 ${colors.accent}`}>
-                      {getPlanIcon(plan.name)}
+                      {getPlanIcon(plan?.name)}
                     </div>
-                    <CardTitle className="text-xl">{plan.name}</CardTitle>
-                    <CardDescription className="px-2">{plan.description}</CardDescription>
+                    <CardTitle className="text-xl">{plan?.name || 'Unknown Plan'}</CardTitle>
+                    <CardDescription className="px-2">{plan?.description || 'No description available'}</CardDescription>
                     <div className="text-3xl font-bold text-gray-900 dark:text-white mt-4">
                       ${getPrice(plan)}
                       <span className="text-sm font-normal text-gray-500 dark:text-gray-400">
@@ -211,7 +211,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                     <Button 
                       className="w-full" 
                       onClick={() => onSelectPlan(plan)}
-                      variant={plan.name.toLowerCase() === 'professional' ? 'default' : 'outline'}
+                      variant={plan?.name?.toLowerCase() === 'professional' ? 'default' : 'outline'}
                     >
                       Choose {plan.name}
                     </Button>
@@ -317,7 +317,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
             className="absolute inset-0 px-2"
           >
             <Card className={`h-full flex flex-col ${getPlanColor(currentPlan.name).border} hover:shadow-xl transition-shadow duration-300 relative`}>
-              {currentPlan.name.toLowerCase() === 'professional' && (
+              {currentPlan?.name?.toLowerCase() === 'professional' && (
                 <Badge className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10 px-3 py-1">
                   Most Popular
                 </Badge>
