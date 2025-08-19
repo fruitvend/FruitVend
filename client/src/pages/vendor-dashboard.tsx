@@ -33,6 +33,12 @@ export default function VendorDashboard() {
     enabled: !!userVendor?.id,
   });
 
+  // Get vendor subscription status
+  const { data: vendorSubscription } = useQuery({
+    queryKey: ["/api/vendor-subscription", userVendor?.id],
+    enabled: !!userVendor?.id,
+  });
+
   // Handle unauthorized errors at page level
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -168,27 +174,74 @@ export default function VendorDashboard() {
                   <Crown className="h-5 w-5 text-purple-600" />
                   <CardTitle>Subscription Plan</CardTitle>
                 </div>
-                <Badge variant="outline" className="bg-gray-100">
-                  Free Tier
+                <Badge 
+                  variant={vendorSubscription?.status === 'active' ? 'default' : 'outline'} 
+                  className={vendorSubscription?.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100'}
+                >
+                  {vendorSubscription?.plan?.name || 'Free Tier'}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-gray-600 mb-4">
-                Unlock premium features to grow your fruit business with advanced tools and priority placement.
-              </p>
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Badge variant="secondary">✓ Basic listings</Badge>
-                <Badge variant="outline">⚡ Priority placement (Premium)</Badge>
-                <Badge variant="outline">📊 Analytics dashboard (Premium)</Badge>
-                <Badge variant="outline">📤 Bulk upload (Premium)</Badge>
-              </div>
-              <Link href="/subscription">
-                <Button className="bg-purple-600 hover:bg-purple-700 text-white">
-                  <Crown className="h-4 w-4 mr-2" />
-                  Upgrade to Premium
-                </Button>
-              </Link>
+              {vendorSubscription?.status === 'active' ? (
+                <div>
+                  <p className="text-gray-600 mb-4">
+                    Your {vendorSubscription.plan?.name} plan is active until {new Date(vendorSubscription.currentPeriodEnd).toLocaleDateString()}.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {vendorSubscription.plan?.name === 'Basic' && (
+                      <>
+                        <Badge variant="secondary">✓ 10 free listings/month</Badge>
+                        <Badge variant="secondary">✓ $3 priority placement</Badge>
+                        <Badge variant="secondary">✓ $1.50 standard payout</Badge>
+                        <Badge variant="secondary">✓ Basic analytics</Badge>
+                      </>
+                    )}
+                    {vendorSubscription.plan?.name === 'Professional' && (
+                      <>
+                        <Badge variant="secondary">✓ 50 free listings/month</Badge>
+                        <Badge variant="secondary">✓ 5 free priority/month</Badge>
+                        <Badge variant="secondary">✓ FREE standard payout</Badge>
+                        <Badge variant="secondary">✓ Advanced analytics</Badge>
+                      </>
+                    )}
+                    {vendorSubscription.plan?.name === 'Premium' && (
+                      <>
+                        <Badge variant="secondary">✓ Unlimited free listings</Badge>
+                        <Badge variant="secondary">✓ 15 free priority/month</Badge>
+                        <Badge variant="secondary">✓ FREE next-day payout</Badge>
+                        <Badge variant="secondary">✓ Advanced analytics + API</Badge>
+                      </>
+                    )}
+                  </div>
+                  {vendorSubscription.plan?.name !== 'Premium' && (
+                    <Link href="/subscription">
+                      <Button className="bg-purple-600 hover:bg-purple-700 text-white">
+                        <Crown className="h-4 w-4 mr-2" />
+                        Upgrade Plan
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <p className="text-gray-600 mb-4">
+                    Unlock premium features to grow your fruit business with advanced tools and priority placement.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <Badge variant="secondary">✓ Basic listings</Badge>
+                    <Badge variant="outline">⚡ Priority placement (Premium)</Badge>
+                    <Badge variant="outline">📊 Analytics dashboard (Premium)</Badge>
+                    <Badge variant="outline">📤 Bulk upload (Premium)</Badge>
+                  </div>
+                  <Link href="/subscription">
+                    <Button className="bg-purple-600 hover:bg-purple-700 text-white">
+                      <Crown className="h-4 w-4 mr-2" />
+                      Upgrade to Premium
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
 

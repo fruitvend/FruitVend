@@ -735,7 +735,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { vendorId } = req.params;
       const subscription = await storage.getVendorSubscription(vendorId);
-      res.json(subscription);
+      
+      if (!subscription) {
+        return res.json(null);
+      }
+
+      // Include plan details
+      const plan = subscription.planId ? await storage.getSubscriptionPlan(subscription.planId) : null;
+      const result = {
+        ...subscription,
+        plan
+      };
+
+      res.json(result);
     } catch (error) {
       console.error("Error fetching vendor subscription:", error);
       res.status(500).json({ message: "Failed to fetch vendor subscription" });
@@ -765,7 +777,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // For Basic plan (free), activate immediately
-      if (plan.price === 0 || plan.name.toLowerCase() === 'basic') {
+      if (Number(plan.price) === 0 || plan.name.toLowerCase() === 'basic') {
         const vendorSubscription = await storage.createVendorSubscription({
           vendorId,
           planId,

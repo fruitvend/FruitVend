@@ -75,6 +75,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
 }) => {
   const [clientSecret, setClientSecret] = useState("");
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const createSubscriptionMutation = useMutation({
     mutationFn: async () => {
@@ -99,6 +100,8 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
           title: "Subscription Activated!",
           description: `Your ${plan.name} plan is now active.`,
         });
+        // Invalidate vendor subscription cache to refresh the dashboard
+        queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });
         onBack();
       }
     },
