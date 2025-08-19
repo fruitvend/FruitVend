@@ -6,18 +6,16 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Crown, Star, Zap, AlertCircle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Check, Crown, Star, Zap, AlertCircle, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
+import PlanComparisonSlider from "@/components/plan-comparison-slider";
 import type { SubscriptionPlan } from "@shared/schema";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  console.error('VITE_STRIPE_PUBLIC_KEY environment variable is missing');
-}
-console.log('Stripe public key available:', !!import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
   ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
   : null;
@@ -98,16 +96,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
       return response.json();
     },
     onSuccess: (data: any) => {
-      console.log('=== SUBSCRIPTION RESPONSE DEBUG ===');
-      console.log('Full response:', JSON.stringify(data, null, 2));
-      console.log('Has clientSecret:', !!data.clientSecret);
-      console.log('Has success flag:', !!data.success);
-      console.log('Stripe promise available:', !!stripePromise);
-      console.log('Response keys:', Object.keys(data));
-      console.log('=== END SUBSCRIPTION RESPONSE DEBUG ===');
-      
       if (data.clientSecret) {
-        console.log('Setting client secret for payment form');
         setClientSecret(data.clientSecret);
       } else if (data.success) {
         // For basic plan or if no payment required, mark as successful
@@ -119,7 +108,6 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });
         onBack();
       } else {
-        console.error('Unexpected response format - no clientSecret or success flag');
         toast({
           title: "Setup Error",
           description: "Payment setup not available. Please contact support.",
@@ -346,67 +334,89 @@ export default function Subscription() {
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-        {plans.map((plan) => (
-          <Card key={plan.id} className={`relative ${getPlanColor(plan.name)} hover:shadow-lg transition-shadow`}>
-            {plan.name.toLowerCase() === 'professional' && (
-              <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white">
-                Most Popular
-              </Badge>
-            )}
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-2">
-                {getPlanIcon(plan.name)}
-              </div>
-              <CardTitle className="text-xl">{plan.name}</CardTitle>
-              <CardDescription>{plan.description}</CardDescription>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
-                ${plan.price}
-                <span className="text-sm font-normal text-gray-500 dark:text-gray-400">/month</span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {(() => {
-                  try {
-                    const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
-                    if (Array.isArray(features)) {
-                      return features.map((feature: string, index: number) => (
-                        <div key={index} className="flex items-center gap-2">
-                          <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                          <span className="text-sm">{feature}</span>
-                        </div>
-                      ));
-                    }
-                    return (
-                      <div className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">{String(features)}</span>
-                      </div>
-                    );
-                  } catch (e) {
-                    return (
-                      <div className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">{String(plan.features)}</span>
-                      </div>
-                    );
-                  }
-                })()}
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button 
-                className="w-full" 
-                onClick={() => setSelectedPlan(plan)}
-                variant={plan.name.toLowerCase() === 'professional' ? 'default' : 'outline'}
-              >
-                Get Started
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+      <Tabs defaultValue="interactive" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8">
+          <TabsTrigger value="interactive" className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4" />
+            Interactive View
+          </TabsTrigger>
+          <TabsTrigger value="classic" className="flex items-center gap-2">
+            <Zap className="h-4 w-4" />
+            Classic View
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="interactive">
+          <PlanComparisonSlider 
+            plans={plans} 
+            onSelectPlan={setSelectedPlan}
+          />
+        </TabsContent>
+
+        <TabsContent value="classic">
+          <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            {plans.map((plan) => (
+              <Card key={plan.id} className={`relative ${getPlanColor(plan.name)} hover:shadow-lg transition-shadow`}>
+                {plan.name.toLowerCase() === 'professional' && (
+                  <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white">
+                    Most Popular
+                  </Badge>
+                )}
+                <CardHeader className="text-center">
+                  <div className="flex justify-center mb-2">
+                    {getPlanIcon(plan.name)}
+                  </div>
+                  <CardTitle className="text-xl">{plan.name}</CardTitle>
+                  <CardDescription>{plan.description}</CardDescription>
+                  <div className="text-3xl font-bold text-gray-900 dark:text-white">
+                    ${plan.price}
+                    <span className="text-sm font-normal text-gray-500 dark:text-gray-400">/month</span>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {(() => {
+                      try {
+                        const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
+                        if (Array.isArray(features)) {
+                          return features.map((feature: string, index: number) => (
+                            <div key={index} className="flex items-center gap-2">
+                              <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                              <span className="text-sm">{feature}</span>
+                            </div>
+                          ));
+                        }
+                        return (
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            <span className="text-sm">{String(features)}</span>
+                          </div>
+                        );
+                      } catch (e) {
+                        return (
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            <span className="text-sm">{String(plan.features)}</span>
+                          </div>
+                        );
+                      }
+                    })()}
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button 
+                    className="w-full" 
+                    onClick={() => setSelectedPlan(plan)}
+                    variant={plan.name.toLowerCase() === 'professional' ? 'default' : 'outline'}
+                  >
+                    Get Started
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <div className="text-center mt-8">
         <p className="text-sm text-gray-500 dark:text-gray-400">
