@@ -36,7 +36,8 @@ Preferred communication style: Simple, everyday language.
 - **Live Chat System**: Real-time chat using WebSockets with a floating widget, message history, and multi-page support.
 - **Subscription System**: Multiple subscription tiers (Basic, Professional, Premium) with Stripe integration for payment processing, managed in the database.
 - **Vendor Management**: Comprehensive onboarding, product management, support center, and seller resources hub.
-- **Fee Management System**: Optimized vendor-friendly fee structure with three subscription tiers (Basic: 4.99% + $0.30, Professional: 3.5% + $0.25, Premium: 1.99% + $0.20 with waived fees for orders >$50), comprehensive payment processing options (credit cards, digital wallets, bank transfers), and flexible payout systems with tier-based benefits.
+- **Fee Management System**: Optimized vendor-friendly fee structure with three subscription tiers (Basic: FREE with 4.99% + $0.30, Professional: $15/month with 3.5% + $0.25, Premium: $30/month with 1.99% + $0.20 with waived fees for orders >$50), comprehensive payment processing options (credit cards, digital wallets, bank transfers), and flexible payout systems with tier-based benefits.
+- **Advanced Analytics & API System**: Premium tier includes comprehensive business intelligence dashboard with sales analytics, customer demographics, inventory tracking, performance metrics, trend analysis, and RESTful API access for third-party integrations, automated reporting, and custom business intelligence tools.
 
 ## External Dependencies
 
