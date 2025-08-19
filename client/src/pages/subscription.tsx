@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Button } from "@/components/ui/button";
@@ -219,6 +219,7 @@ export default function Subscription() {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [location] = useLocation();
 
   // Get current vendor information for the authenticated user
   const { data: vendor } = useQuery<any>({
@@ -231,6 +232,21 @@ export default function Subscription() {
   const { data: plans = [], isLoading } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription-plans'],
   });
+
+  // Auto-select plan based on URL parameter
+  useEffect(() => {
+    if (plans.length > 0 && !selectedPlan) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const planParam = urlParams.get('plan');
+      
+      if (planParam) {
+        const plan = plans.find(p => p.name.toLowerCase() === planParam.toLowerCase());
+        if (plan) {
+          setSelectedPlan(plan);
+        }
+      }
+    }
+  }, [plans, selectedPlan]);
 
   const getPlanIcon = (planName: string) => {
     switch (planName.toLowerCase()) {
