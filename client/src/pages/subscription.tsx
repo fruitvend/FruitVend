@@ -98,20 +98,17 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
       return response.json();
     },
     onSuccess: (data: any) => {
-      console.log('Subscription response:', data);
+      console.log('=== SUBSCRIPTION RESPONSE DEBUG ===');
+      console.log('Full response:', JSON.stringify(data, null, 2));
+      console.log('Has clientSecret:', !!data.clientSecret);
+      console.log('Has success flag:', !!data.success);
       console.log('Stripe promise available:', !!stripePromise);
-      console.log('Client secret provided:', !!data.clientSecret);
+      console.log('Response keys:', Object.keys(data));
+      console.log('=== END SUBSCRIPTION RESPONSE DEBUG ===');
       
       if (data.clientSecret) {
-        if (stripePromise) {
-          setClientSecret(data.clientSecret);
-        } else {
-          toast({
-            title: "Payment System Error",
-            description: "Stripe payment system is not available. Please refresh the page and try again.",
-            variant: "destructive",
-          });
-        }
+        console.log('Setting client secret for payment form');
+        setClientSecret(data.clientSecret);
       } else if (data.success) {
         // For basic plan or if no payment required, mark as successful
         toast({
@@ -122,6 +119,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });
         onBack();
       } else {
+        console.error('Unexpected response format - no clientSecret or success flag');
         toast({
           title: "Setup Error",
           description: "Payment setup not available. Please contact support.",
