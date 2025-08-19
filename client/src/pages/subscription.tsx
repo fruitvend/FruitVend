@@ -6,9 +6,10 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Crown, Star, Zap } from "lucide-react";
+import { Check, Crown, Star, Zap, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 import type { SubscriptionPlan } from "@shared/schema";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
@@ -161,12 +162,16 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
 
 export default function Subscription() {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
-  const [vendorId] = useState(() => {
-    // In a real app, this would come from the current vendor context
-    // For now, we'll use a placeholder
-    return new URLSearchParams(window.location.search).get('vendorId') || '';
-  });
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  // Get current vendor information for the authenticated user
+  const { data: vendor } = useQuery<any>({
+    queryKey: ['/api/vendors/by-user', user?.id],
+    enabled: !!user?.id,
+  });
+
+  const vendorId = vendor?.id || '';
 
   const { data: plans = [], isLoading } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription-plans'],
@@ -219,6 +224,32 @@ export default function Subscription() {
     );
   }
 
+  // Show message if user doesn't have a vendor account
+  if (!vendor && user) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-md mx-auto text-center">
+          <Card>
+            <CardHeader>
+              <AlertCircle className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
+              <CardTitle>Vendor Account Required</CardTitle>
+              <CardDescription>
+                You need to create a vendor account before subscribing to a plan.
+              </CardDescription>
+            </CardHeader>
+            <CardFooter>
+              <Link href="/vendor-registration" className="w-full">
+                <Button className="w-full">
+                  Create Vendor Account
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="text-center mb-8">
@@ -254,17 +285,25 @@ export default function Subscription() {
                 {(() => {
                   try {
                     const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
-                    return features.map((feature: string, index: number) => (
-                      <div key={index} className="flex items-center gap-2">
+                    if (Array.isArray(features)) {
+                      return features.map((feature: string, index: number) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                          <span className="text-sm">{feature}</span>
+                        </div>
+                      ));
+                    }
+                    return (
+                      <div className="flex items-center gap-2">
                         <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
+                        <span className="text-sm">{String(features)}</span>
                       </div>
-                    ));
+                    );
                   } catch (e) {
                     return (
                       <div className="flex items-center gap-2">
                         <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">{plan.features}</span>
+                        <span className="text-sm">{String(plan.features)}</span>
                       </div>
                     );
                   }
