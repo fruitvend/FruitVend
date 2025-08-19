@@ -824,14 +824,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Store subscription in database with proper date handling
       console.log('Subscription object:', subscription);
-      console.log('Period start:', subscription.current_period_start);
-      console.log('Period end:', subscription.current_period_end);
+      console.log('Period start:', (subscription as any).current_period_start);
+      console.log('Period end:', (subscription as any).current_period_end);
       
-      const periodStart = subscription.current_period_start 
-        ? new Date(subscription.current_period_start * 1000)
+      const periodStart = (subscription as any).current_period_start 
+        ? new Date((subscription as any).current_period_start * 1000)
         : new Date();
-      const periodEnd = subscription.current_period_end 
-        ? new Date(subscription.current_period_end * 1000)
+      const periodEnd = (subscription as any).current_period_end 
+        ? new Date((subscription as any).current_period_end * 1000)
         : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
       console.log('Parsed dates - Start:', periodStart, 'End:', periodEnd);
@@ -841,14 +841,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         planId,
         stripeCustomerId: customerId,
         stripeSubscriptionId: subscription.id,
-        status: subscription.status,
+        status: (subscription as any).status,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
       });
 
+      // Extract client secret from the payment intent
+      const latestInvoice = (subscription as any).latest_invoice;
+      const paymentIntent = latestInvoice?.payment_intent;
+      const clientSecret = paymentIntent?.client_secret;
+
+      console.log('Latest invoice:', latestInvoice?.id);
+      console.log('Payment intent:', paymentIntent?.id);
+      console.log('Client secret available:', !!clientSecret);
+
       res.json({
         subscriptionId: subscription.id,
-        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+        clientSecret: clientSecret,
         subscription: vendorSubscription,
         hasExistingPaymentMethods: paymentMethods.data.length > 0
       });
