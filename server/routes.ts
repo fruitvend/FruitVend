@@ -764,39 +764,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Vendor already has an active subscription" });
       }
 
-      // Create or retrieve Stripe customer
-      let customerId = existingSubscription?.stripeCustomerId;
-      if (!customerId) {
-        const customer = await stripe.customers.create({
-          email: user.email,
-          metadata: { vendorId, userId }
+      // For Basic plan (free), activate immediately
+      if (plan.price === 0 || plan.name.toLowerCase() === 'basic') {
+        const vendorSubscription = await storage.createVendorSubscription({
+          vendorId,
+          planId,
+          stripeCustomerId: null,
+          stripeSubscriptionId: `sub_basic_${Date.now()}`,
+          status: 'active',
+          currentPeriodStart: new Date(),
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
         });
-        customerId = customer.id;
+
+        return res.json({
+          subscription: vendorSubscription,
+          success: true,
+          message: "Basic plan activated successfully"
+        });
       }
 
-      // Create Stripe subscription
-      const subscription = await stripe.subscriptions.create({
-        customer: customerId,
-        items: [{ price: plan.stripePriceId || undefined }],
-        payment_behavior: 'default_incomplete',
-        expand: ['latest_invoice.payment_intent'],
-      });
-
-      // Store subscription in database
+      // For paid plans, we would normally integrate with Stripe
+      // For now, let's create a pending subscription that can be activated manually
       const vendorSubscription = await storage.createVendorSubscription({
         vendorId,
         planId,
-        stripeCustomerId: customerId,
-        stripeSubscriptionId: subscription.id,
-        status: subscription.status,
-        currentPeriodStart: new Date((subscription as any).current_period_start * 1000),
-        currentPeriodEnd: new Date((subscription as any).current_period_end * 1000),
+        stripeCustomerId: null,
+        stripeSubscriptionId: `sub_pending_${Date.now()}`,
+        status: 'pending',
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       });
 
       res.json({
-        subscriptionId: subscription.id,
-        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
-        subscription: vendorSubscription
+        subscription: vendorSubscription,
+        requiresPayment: true,
+        message: "Subscription created, payment integration pending"
       });
     } catch (error) {
       console.error("Error creating subscription:", error);

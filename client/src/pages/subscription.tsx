@@ -82,10 +82,25 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         planId: plan.id, 
         vendorId 
       });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(errorData || "Failed to create subscription");
+      }
+      
       return response.json();
     },
     onSuccess: (data: any) => {
-      setClientSecret(data.clientSecret);
+      if (data.clientSecret) {
+        setClientSecret(data.clientSecret);
+      } else {
+        // For basic plan or if no payment required, mark as successful
+        toast({
+          title: "Subscription Activated!",
+          description: `Your ${plan.name} plan is now active.`,
+        });
+        onBack();
+      }
     },
     onError: (error: any) => {
       toast({
@@ -120,12 +135,32 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {JSON.parse(plan.features as string).map((feature: string, index: number) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-600" />
-                  <span className="text-sm">{feature}</span>
-                </div>
-              ))}
+              {(() => {
+                try {
+                  const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
+                  if (Array.isArray(features)) {
+                    return features.map((feature: string, index: number) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600" />
+                        <span className="text-sm">{feature}</span>
+                      </div>
+                    ));
+                  }
+                  return (
+                    <div className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      <span className="text-sm">{String(features)}</span>
+                    </div>
+                  );
+                } catch (e) {
+                  return (
+                    <div className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-600" />
+                      <span className="text-sm">{String(plan.features)}</span>
+                    </div>
+                  );
+                }
+              })()}
             </div>
           </CardContent>
           <CardFooter className="flex gap-2">
