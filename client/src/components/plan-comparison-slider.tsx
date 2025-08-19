@@ -318,12 +318,12 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
           >
             <Card className={`h-full flex flex-col ${getPlanColor(currentPlan.name).border} hover:shadow-xl transition-shadow duration-300 relative`}>
               {currentPlan.name.toLowerCase() === 'professional' && (
-                <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10 px-3 py-1">
+                <Badge className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10 px-3 py-1">
                   Most Popular
                 </Badge>
               )}
               
-              <CardHeader className={`text-center pb-4 ${currentPlan.name.toLowerCase() === 'professional' ? 'pt-8' : 'pt-6'}`}>
+              <CardHeader className={`text-center pb-4 ${currentPlan.name.toLowerCase() === 'professional' ? 'pt-12' : 'pt-6'}`}>
                 <div className={`flex justify-center mb-3 ${getPlanColor(currentPlan.name).accent}`}>
                   {getPlanIcon(currentPlan.name)}
                 </div>
