@@ -822,15 +822,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expand: ['latest_invoice.payment_intent'],
       });
 
-      // Store subscription in database
+      // Store subscription in database with proper date handling
+      console.log('Subscription object:', subscription);
+      console.log('Period start:', subscription.current_period_start);
+      console.log('Period end:', subscription.current_period_end);
+      
+      const periodStart = subscription.current_period_start 
+        ? new Date(subscription.current_period_start * 1000)
+        : new Date();
+      const periodEnd = subscription.current_period_end 
+        ? new Date(subscription.current_period_end * 1000)
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+      console.log('Parsed dates - Start:', periodStart, 'End:', periodEnd);
+
       const vendorSubscription = await storage.createVendorSubscription({
         vendorId,
         planId,
         stripeCustomerId: customerId,
         stripeSubscriptionId: subscription.id,
         status: subscription.status,
-        currentPeriodStart: new Date((subscription as any).current_period_start * 1000),
-        currentPeriodEnd: new Date((subscription as any).current_period_end * 1000),
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
       });
 
       res.json({
