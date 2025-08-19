@@ -102,7 +102,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         // For basic plan or if no payment required, mark as successful
         toast({
           title: "Subscription Activated!",
-          description: `Your ${plan.name} plan is now active.`,
+          description: `Your ${plan?.name || 'subscription'} plan is now active.`,
         });
         // Invalidate vendor subscription cache to refresh the dashboard
         queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });

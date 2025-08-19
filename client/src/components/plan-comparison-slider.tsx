@@ -289,7 +289,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                   key={plan.id} 
                   className={`text-xs ${index === currentIndex ? 'text-primary font-medium' : 'text-gray-500'}`}
                 >
-                  {plan.name}
+                  {plan?.name || 'Plan'}
                 </span>
               ))}
             </div>
