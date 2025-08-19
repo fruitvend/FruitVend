@@ -173,31 +173,31 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
               >
-                <Card className={`relative ${colors.border} hover:shadow-lg transition-all duration-300`}>
+                <Card className={`relative min-h-[500px] flex flex-col ${colors.border} hover:shadow-lg transition-all duration-300`}>
                   {plan.name.toLowerCase() === 'professional' && (
-                    <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white">
+                    <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-3 py-1">
                       Most Popular
                     </Badge>
                   )}
-                  <CardHeader className="text-center">
+                  <CardHeader className={`text-center ${plan.name.toLowerCase() === 'professional' ? 'pt-8' : 'pt-6'}`}>
                     <div className={`flex justify-center mb-2 ${colors.accent}`}>
                       {getPlanIcon(plan.name)}
                     </div>
                     <CardTitle className="text-xl">{plan.name}</CardTitle>
-                    <CardDescription>{plan.description}</CardDescription>
-                    <div className="text-3xl font-bold text-gray-900 dark:text-white">
+                    <CardDescription className="px-2">{plan.description}</CardDescription>
+                    <div className="text-3xl font-bold text-gray-900 dark:text-white mt-4">
                       ${getPrice(plan)}
                       <span className="text-sm font-normal text-gray-500 dark:text-gray-400">
                         /{isAnnual ? 'year' : 'month'}
                       </span>
                     </div>
                     {isAnnual && Number(plan.price) > 0 && (
-                      <div className="text-sm text-green-600 dark:text-green-400">
+                      <div className="text-sm text-green-600 dark:text-green-400 mt-1">
                         Save 20% with annual billing
                       </div>
                     )}
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="flex-1">
                     <div className="space-y-3">
                       {features.map((feature, idx) => (
                         <div key={idx} className="flex items-center gap-2">
@@ -207,7 +207,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                       ))}
                     </div>
                   </CardContent>
-                  <CardFooter>
+                  <CardFooter className="pt-4 pb-6">
                     <Button 
                       className="w-full" 
                       onClick={() => onSelectPlan(plan)}
@@ -300,7 +300,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
       </div>
 
       {/* Animated Plan Card */}
-      <div className="relative h-96 overflow-hidden">
+      <div className="relative h-[450px] overflow-hidden px-2">
         <AnimatePresence mode="wait" custom={animationDirection}>
           <motion.div
             key={currentIndex}
@@ -314,21 +314,21 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
               opacity: { duration: 0.2 },
               scale: { duration: 0.2 }
             }}
-            className="absolute inset-0"
+            className="absolute inset-0 px-2"
           >
-            <Card className={`h-full ${getPlanColor(currentPlan.name).border} hover:shadow-xl transition-shadow duration-300`}>
+            <Card className={`h-full flex flex-col ${getPlanColor(currentPlan.name).border} hover:shadow-xl transition-shadow duration-300 relative`}>
               {currentPlan.name.toLowerCase() === 'professional' && (
-                <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10">
+                <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10 px-3 py-1">
                   Most Popular
                 </Badge>
               )}
               
-              <CardHeader className="text-center pb-4">
+              <CardHeader className={`text-center pb-4 ${currentPlan.name.toLowerCase() === 'professional' ? 'pt-8' : 'pt-6'}`}>
                 <div className={`flex justify-center mb-3 ${getPlanColor(currentPlan.name).accent}`}>
                   {getPlanIcon(currentPlan.name)}
                 </div>
                 <CardTitle className="text-2xl mb-2">{currentPlan.name}</CardTitle>
-                <CardDescription className="text-base">{currentPlan.description}</CardDescription>
+                <CardDescription className="text-base px-2">{currentPlan.description}</CardDescription>
                 
                 <div className="mt-4">
                   <div className="text-4xl font-bold text-gray-900 dark:text-white">
@@ -345,7 +345,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                 </div>
               </CardHeader>
 
-              <CardContent className="flex-1">
+              <CardContent className="flex-1 px-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {getFeatures(currentPlan).map((feature, index) => (
                     <motion.div
@@ -362,7 +362,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                 </div>
               </CardContent>
 
-              <CardFooter className="pt-4">
+              <CardFooter className="pt-4 pb-6 px-6">
                 <Button 
                   className="w-full h-12 text-lg" 
                   onClick={() => onSelectPlan(currentPlan)}
