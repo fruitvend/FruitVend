@@ -14,6 +14,10 @@ import type { SubscriptionPlan } from "@shared/schema";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
+if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
+  console.error('VITE_STRIPE_PUBLIC_KEY environment variable is missing');
+}
+console.log('Stripe public key available:', !!import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
   ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
   : null;
@@ -146,7 +150,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
     });
   };
 
-  if (!clientSecret || !stripePromise) {
+  if (!clientSecret) {
     return (
       <div className="max-w-md mx-auto">
         <Card>
@@ -190,8 +194,8 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
             <Button variant="outline" onClick={onBack}>
               Back
             </Button>
-            <Button onClick={handleSubscribe} disabled={createSubscriptionMutation.isPending || !stripePromise}>
-              {!stripePromise ? "Payment Unavailable" : createSubscriptionMutation.isPending ? "Setting up..." : "Continue to Payment"}
+            <Button onClick={handleSubscribe} disabled={createSubscriptionMutation.isPending}>
+              {createSubscriptionMutation.isPending ? "Setting up..." : "Continue to Payment"}
             </Button>
           </CardFooter>
         </Card>
