@@ -390,8 +390,21 @@ export async function setupAuth(app: Express) {
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
+  
+  // Enhanced debugging for authentication issues
+  console.log('=== Authentication Debug ===');
+  console.log('Request URL:', req.url);
+  console.log('Request method:', req.method);
+  console.log('Session ID:', req.sessionID);
+  console.log('req.isAuthenticated():', req.isAuthenticated?.() || false);
+  console.log('User exists:', !!user);
+  console.log('User expires_at:', user?.expires_at);
+  console.log('Current timestamp:', Math.floor(Date.now() / 1000));
+  console.log('Session:', req.session ? 'exists' : 'missing');
+  console.log('=== End Auth Debug ===');
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  if (!req.isAuthenticated() || !user?.expires_at) {
+    console.log('Authentication failed: Not authenticated or no expires_at');
     return res.status(401).json({ message: "Unauthorized" });
   }
 

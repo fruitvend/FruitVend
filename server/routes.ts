@@ -776,6 +776,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Vendor already has an active subscription" });
       }
 
+      // Clean up any incomplete/pending subscriptions for this vendor before creating new one
+      if (existingSubscription && ['incomplete', 'pending'].includes(existingSubscription.status)) {
+        console.log(`Cleaning up incomplete subscription for vendor ${vendorId}, status: ${existingSubscription.status}`);
+        await storage.deleteVendorSubscription(existingSubscription.id);
+      }
+
       // Create or retrieve Stripe customer
       let customerId = existingSubscription?.stripeCustomerId;
       if (!customerId) {

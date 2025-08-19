@@ -111,6 +111,7 @@ export interface IStorage {
   getVendorSubscription(vendorId: string): Promise<VendorSubscription | undefined>;
   updateVendorSubscription(id: string, subscription: Partial<InsertVendorSubscription>): Promise<VendorSubscription>;
   cancelVendorSubscription(vendorId: string): Promise<VendorSubscription>;
+  deleteVendorSubscription(id: string): Promise<void>;
   
   // Fee structure operations
   createFeeStructure(fee: InsertFeeStructure): Promise<FeeStructure>;
@@ -542,13 +543,13 @@ export class DatabaseStorage implements IStorage {
         createdAt: cartItems.createdAt,
         updatedAt: cartItems.updatedAt,
         product: {
-          id: products.id,
+          productId: products.id,
           name: products.name,
           price: products.price,
           unit: products.unit,
           imageUrl: products.imageUrl,
           vendor: {
-            id: vendors.id,
+            vendorId: vendors.id,
             businessName: vendors.businessName
           }
         }
@@ -736,6 +737,10 @@ export class DatabaseStorage implements IStorage {
       feeBreakdown,
       subscriptionTier: tier
     };
+  }
+
+  async deleteVendorSubscription(id: string): Promise<void> {
+    await db.delete(vendorSubscriptions).where(eq(vendorSubscriptions.id, id));
   }
 }
 
