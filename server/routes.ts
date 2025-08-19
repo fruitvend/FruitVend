@@ -811,15 +811,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: 'card',
       });
 
-      // For paid plans, create Stripe subscription
+      // For paid plans, create Stripe subscription with payment intent
       const subscription = await stripe.subscriptions.create({
         customer: customerId,
         items: [{ price: plan.stripePriceId || undefined }],
         payment_behavior: 'default_incomplete',
         payment_settings: {
           save_default_payment_method: 'on_subscription',
+          payment_method_types: ['card'],
         },
         expand: ['latest_invoice.payment_intent'],
+        collection_method: 'charge_automatically',
       });
 
       // Store subscription in database with proper date handling
@@ -849,17 +851,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Extract client secret from the payment intent
       const latestInvoice = (subscription as any).latest_invoice;
       const paymentIntent = latestInvoice?.payment_intent;
-      const clientSecret = paymentIntent?.client_secret;
+      let clientSecret = paymentIntent?.client_secret;
 
       console.log('Latest invoice:', latestInvoice?.id);
       console.log('Payment intent:', paymentIntent?.id);
       console.log('Client secret available:', !!clientSecret);
 
+      // If no payment intent was created, create a setup intent for future payments
+      if (!clientSecret && Number(plan.price) > 0) {
+        console.log('No payment intent found, creating setup intent...');
+        const setupIntent = await stripe.setupIntents.create({
+          customer: customerId,
+          payment_method_types: ['card'],
+          usage: 'off_session',
+        });
+        clientSecret = setupIntent.client_secret;
+        console.log('Setup intent created:', setupIntent.id);
+        console.log('Setup intent client secret available:', !!clientSecret);
+      }
+
+      if (!clientSecret) {
+        console.error('Failed to create payment setup - no client secret available');
+        return res.status(500).json({ 
+          message: "Payment setup failed. Please try again or contact support." 
+        });
+      }
+
       res.json({
         subscriptionId: subscription.id,
         clientSecret: clientSecret,
         subscription: vendorSubscription,
-        hasExistingPaymentMethods: paymentMethods.data.length > 0
+        hasExistingPaymentMethods: paymentMethods.data.length > 0,
+        requiresPayment: !!paymentIntent,
+        setupOnly: !paymentIntent
       });
     } catch (error) {
       console.error("Error creating subscription:", error);
