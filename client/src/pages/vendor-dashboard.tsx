@@ -215,7 +215,7 @@ export default function VendorDashboard() {
                     )}
                   </div>
                   {vendorSubscription.plan?.name !== 'Premium' && (
-                    <Link href="/subscription?plan=premium">
+                    <Link href="/subscription">
                       <Button className="bg-purple-600 hover:bg-purple-700 text-white">
                         <Crown className="h-4 w-4 mr-2" />
                         Upgrade Plan
@@ -234,7 +234,7 @@ export default function VendorDashboard() {
                     <Badge variant="outline">📊 Analytics dashboard (Premium)</Badge>
                     <Badge variant="outline">📤 Bulk upload (Premium)</Badge>
                   </div>
-                  <Link href="/subscription?plan=premium">
+                  <Link href="/subscription">
                     <Button className="bg-purple-600 hover:bg-purple-700 text-white">
                       <Crown className="h-4 w-4 mr-2" />
                       Upgrade to Premium
