@@ -480,7 +480,7 @@ export default function FeeManagement() {
                         <div className="text-xs text-green-600">*Waived for orders &gt;$50</div>
                         <div className="border-t pt-3 space-y-2 text-sm">
                           <div>✓ Unlimited free listings</div>
-                          <div>✓ FREE priority + top placement</div>
+                          <div>✓ 15 free priority/month, then $1</div>
                           <div>✓ FREE next-day payout</div>
                           <div>✓ Advanced analytics + API</div>
                         </div>
