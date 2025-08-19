@@ -106,7 +106,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
   const [animationDirection, setAnimationDirection] = useState<'left' | 'right'>('right');
 
   // Sort plans by price for consistent ordering
-  const sortedPlans = [...plans].sort((a, b) => Number(a.price) - Number(b.price));
+  const sortedPlans = [...plans].sort((a, b) => Number(a?.price || 0) - Number(b?.price || 0));
 
   const currentPlan = sortedPlans[currentIndex];
 
@@ -127,12 +127,12 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
   };
 
   const getPrice = (plan: SubscriptionPlan) => {
-    const monthlyPrice = Number(plan.price);
+    const monthlyPrice = Number(plan?.price || 0);
     return isAnnual ? monthlyPrice * 10 : monthlyPrice; // 20% discount for annual
   };
 
   const getFeatures = (plan: SubscriptionPlan) => {
-    const planName = plan.name.toLowerCase();
+    const planName = plan?.name?.toLowerCase() || '';
     return planFeatures[planName as keyof typeof planFeatures] || [];
   };
 
@@ -345,9 +345,9 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                       /{isAnnual ? 'year' : 'month'}
                     </span>
                   </div>
-                  {isAnnual && Number(currentPlan.price) > 0 && (
+                  {isAnnual && Number(currentPlan?.price || 0) > 0 && (
                     <div className="text-sm text-green-600 dark:text-green-400 mt-1">
-                      Save ${(Number(currentPlan.price) * 2.4).toFixed(0)} per year
+                      Save ${(Number(currentPlan?.price || 0) * 2.4).toFixed(0)} per year
                     </div>
                   )}
                 </div>
