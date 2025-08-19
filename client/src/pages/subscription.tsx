@@ -94,8 +94,20 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
       return response.json();
     },
     onSuccess: (data: any) => {
-      if (data.clientSecret && stripePromise) {
-        setClientSecret(data.clientSecret);
+      console.log('Subscription response:', data);
+      console.log('Stripe promise available:', !!stripePromise);
+      console.log('Client secret provided:', !!data.clientSecret);
+      
+      if (data.clientSecret) {
+        if (stripePromise) {
+          setClientSecret(data.clientSecret);
+        } else {
+          toast({
+            title: "Payment System Error",
+            description: "Stripe payment system is not available. Please refresh the page and try again.",
+            variant: "destructive",
+          });
+        }
       } else if (data.success) {
         // For basic plan or if no payment required, mark as successful
         toast({
