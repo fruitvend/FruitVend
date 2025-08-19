@@ -14,15 +14,15 @@ import type { SubscriptionPlan } from "@shared/schema";
 
 // Make sure to call `loadStripe` outside of a component's render to avoid
 // recreating the `Stripe` object on every render.
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
-}
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
+  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
+  : null;
 
 const SubscribeForm = ({ planId, vendorId, onSuccess }: { planId: string; vendorId: string; onSuccess: () => void }) => {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,6 +52,8 @@ const SubscribeForm = ({ planId, vendorId, onSuccess }: { planId: string; vendor
         title: "Subscription Successful",
         description: "Welcome to your premium plan!",
       });
+      // Invalidate vendor subscription cache to refresh the dashboard
+      queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });
       onSuccess();
     }
 
@@ -92,9 +94,9 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
       return response.json();
     },
     onSuccess: (data: any) => {
-      if (data.clientSecret) {
+      if (data.clientSecret && stripePromise) {
         setClientSecret(data.clientSecret);
-      } else {
+      } else if (data.success) {
         // For basic plan or if no payment required, mark as successful
         toast({
           title: "Subscription Activated!",
@@ -103,6 +105,12 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
         // Invalidate vendor subscription cache to refresh the dashboard
         queryClient.invalidateQueries({ queryKey: ["/api/vendor-subscription"] });
         onBack();
+      } else {
+        toast({
+          title: "Setup Error",
+          description: "Payment setup not available. Please contact support.",
+          variant: "destructive",
+        });
       }
     },
     onError: (error: any) => {
@@ -126,7 +134,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
     });
   };
 
-  if (!clientSecret) {
+  if (!clientSecret || !stripePromise) {
     return (
       <div className="max-w-md mx-auto">
         <Card>
@@ -170,8 +178,8 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
             <Button variant="outline" onClick={onBack}>
               Back
             </Button>
-            <Button onClick={handleSubscribe} disabled={createSubscriptionMutation.isPending}>
-              {createSubscriptionMutation.isPending ? "Setting up..." : "Continue to Payment"}
+            <Button onClick={handleSubscribe} disabled={createSubscriptionMutation.isPending || !stripePromise}>
+              {!stripePromise ? "Payment Unavailable" : createSubscriptionMutation.isPending ? "Setting up..." : "Continue to Payment"}
             </Button>
           </CardFooter>
         </Card>
@@ -189,9 +197,18 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Elements stripe={stripePromise} options={{ clientSecret }}>
-            <SubscribeForm planId={plan.id} vendorId={vendorId} onSuccess={handleSuccess} />
-          </Elements>
+          {stripePromise ? (
+            <Elements stripe={stripePromise} options={{ clientSecret }}>
+              <SubscribeForm planId={plan.id} vendorId={vendorId} onSuccess={handleSuccess} />
+            </Elements>
+          ) : (
+            <div className="text-center py-4">
+              <AlertCircle className="h-8 w-8 mx-auto text-yellow-500 mb-2" />
+              <p className="text-sm text-gray-600">
+                Payment processing is currently unavailable. Please contact support.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
