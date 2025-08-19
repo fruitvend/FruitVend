@@ -49,7 +49,8 @@ const planFeatures = {
   ]
 };
 
-const getPlanIcon = (planName: string) => {
+const getPlanIcon = (planName?: string) => {
+  if (!planName) return <Check className="h-6 w-6" />;
   switch (planName.toLowerCase()) {
     case 'basic':
       return <Zap className="h-6 w-6" />;
@@ -62,7 +63,14 @@ const getPlanIcon = (planName: string) => {
   }
 };
 
-const getPlanColor = (planName: string) => {
+const getPlanColor = (planName?: string) => {
+  if (!planName) {
+    return {
+      border: 'border-gray-200 dark:border-gray-800',
+      accent: 'text-gray-600',
+      bg: 'bg-gray-50 dark:bg-gray-950'
+    };
+  }
   switch (planName.toLowerCase()) {
     case 'basic':
       return {
@@ -163,7 +171,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
 
         <div className="grid md:grid-cols-3 gap-6">
           {sortedPlans.map((plan, index) => {
-            const colors = getPlanColor(plan.name);
+            const colors = getPlanColor(plan?.name);
             const features = getFeatures(plan);
             
             return (
@@ -191,7 +199,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                         /{isAnnual ? 'year' : 'month'}
                       </span>
                     </div>
-                    {isAnnual && Number(plan.price) > 0 && (
+                    {isAnnual && Number(plan?.price || 0) > 0 && (
                       <div className="text-sm text-green-600 dark:text-green-400 mt-1">
                         Save 20% with annual billing
                       </div>
@@ -213,7 +221,7 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                       onClick={() => onSelectPlan(plan)}
                       variant={plan?.name?.toLowerCase() === 'professional' ? 'default' : 'outline'}
                     >
-                      Choose {plan.name}
+                      Choose {plan?.name || 'Plan'}
                     </Button>
                   </CardFooter>
                 </Card>
@@ -316,19 +324,19 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
             }}
             className="absolute inset-0 px-2"
           >
-            <Card className={`h-full flex flex-col ${getPlanColor(currentPlan.name).border} hover:shadow-xl transition-shadow duration-300 relative`}>
+            <Card className={`h-full flex flex-col ${getPlanColor(currentPlan?.name).border} hover:shadow-xl transition-shadow duration-300 relative`}>
               {currentPlan?.name?.toLowerCase() === 'professional' && (
                 <Badge className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white z-10 px-3 py-1">
                   Most Popular
                 </Badge>
               )}
               
-              <CardHeader className={`text-center pb-4 ${currentPlan.name.toLowerCase() === 'professional' ? 'pt-12' : 'pt-6'}`}>
-                <div className={`flex justify-center mb-3 ${getPlanColor(currentPlan.name).accent}`}>
-                  {getPlanIcon(currentPlan.name)}
+              <CardHeader className={`text-center pb-4 ${currentPlan?.name?.toLowerCase() === 'professional' ? 'pt-12' : 'pt-6'}`}>
+                <div className={`flex justify-center mb-3 ${getPlanColor(currentPlan?.name).accent}`}>
+                  {getPlanIcon(currentPlan?.name)}
                 </div>
-                <CardTitle className="text-2xl mb-2">{currentPlan.name}</CardTitle>
-                <CardDescription className="text-base px-2">{currentPlan.description}</CardDescription>
+                <CardTitle className="text-2xl mb-2">{currentPlan?.name || 'Unknown Plan'}</CardTitle>
+                <CardDescription className="text-base px-2">{currentPlan?.description || 'No description available'}</CardDescription>
                 
                 <div className="mt-4">
                   <div className="text-4xl font-bold text-gray-900 dark:text-white">
@@ -366,9 +374,9 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
                 <Button 
                   className="w-full h-12 text-lg" 
                   onClick={() => onSelectPlan(currentPlan)}
-                  variant={currentPlan.name.toLowerCase() === 'professional' ? 'default' : 'outline'}
+                  variant={currentPlan?.name?.toLowerCase() === 'professional' ? 'default' : 'outline'}
                 >
-                  Choose {currentPlan.name}
+                  Choose {currentPlan?.name || 'Plan'}
                 </Button>
               </CardFooter>
             </Card>
