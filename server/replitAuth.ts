@@ -393,14 +393,17 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   
   // Enhanced debugging for authentication issues
   console.log('=== Authentication Debug ===');
+  console.log('Environment:', process.env.NODE_ENV);
   console.log('Request URL:', req.url);
   console.log('Request method:', req.method);
+  console.log('Hostname:', req.hostname);
   console.log('Session ID:', req.sessionID);
   console.log('req.isAuthenticated():', req.isAuthenticated?.() || false);
   console.log('User exists:', !!user);
   console.log('User expires_at:', user?.expires_at);
   console.log('Current timestamp:', Math.floor(Date.now() / 1000));
   console.log('Session:', req.session ? 'exists' : 'missing');
+  console.log('Available strategies:', Object.keys((passport as any)._strategies || {}));
   console.log('=== End Auth Debug ===');
 
   if (!req.isAuthenticated() || !user?.expires_at) {

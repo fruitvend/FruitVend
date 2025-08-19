@@ -121,6 +121,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Production environment diagnostic endpoint
+  app.get("/api/debug/production", async (req, res) => {
+    try {
+      const environmentInfo = {
+        nodeEnv: process.env.NODE_ENV || 'development',
+        hostname: req.hostname,
+        isAuthenticated: req.isAuthenticated?.() || false,
+        user: req.user ? {
+          id: (req.user as any)?.claims?.sub,
+          email: (req.user as any)?.claims?.email
+        } : null,
+        databaseConnected: !!process.env.DATABASE_URL,
+        stripeConfigured: !!(process.env.STRIPE_SECRET_KEY && process.env.VITE_STRIPE_PUBLIC_KEY),
+        sessionId: req.sessionID,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test database connection
+      try {
+        const planCount = await storage.getAllSubscriptionPlans();
+        environmentInfo.databaseTest = {
+          success: true,
+          planCount: planCount.length
+        };
+      } catch (dbError) {
+        environmentInfo.databaseTest = {
+          success: false,
+          error: dbError.message
+        };
+      }
+
+      res.json(environmentInfo);
+    } catch (error) {
+      res.status(500).json({
+        error: "Failed to gather environment info",
+        message: error.message
+      });
+    }
+  });
+
   // Location API routes
   app.post('/api/locations/autocomplete', async (req, res) => {
     try {
@@ -711,7 +751,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscription plans routes
   app.get('/api/subscription-plans', async (req, res) => {
     try {
+      console.log('=== SUBSCRIPTION PLANS REQUEST ===');
+      console.log('Environment:', process.env.NODE_ENV || 'development');
+      console.log('Request from hostname:', req.hostname);
+      console.log('User authenticated:', req.isAuthenticated?.() || false);
+      console.log('Database URL available:', !!process.env.DATABASE_URL);
+      console.log('=== END PLANS REQUEST ===');
+      
       const plans = await storage.getAllSubscriptionPlans();
+      
+      console.log('Plans found:', plans.length);
+      plans.forEach(plan => {
+        console.log(`Plan: ${plan.name} - $${plan.price} - Active: ${plan.isActive}`);
+      });
+      
       res.json(plans);
     } catch (error) {
       console.error("Error fetching subscription plans:", error);
@@ -733,15 +786,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Vendor subscription routes
   app.get('/api/vendor-subscription/:vendorId', isAuthenticated, async (req, res) => {
     try {
+      console.log('=== VENDOR SUBSCRIPTION REQUEST ===');
+      console.log('Environment:', process.env.NODE_ENV || 'development');
+      console.log('Request from hostname:', req.hostname);
+      console.log('Vendor ID:', req.params.vendorId);
+      console.log('User authenticated:', req.isAuthenticated?.() || false);
+      console.log('User ID:', (req.user as any)?.claims?.sub);
+      console.log('=== END VENDOR SUBSCRIPTION REQUEST ===');
+      
       const { vendorId } = req.params;
       const subscription = await storage.getVendorSubscription(vendorId);
       
+      console.log('Subscription found:', !!subscription);
+      if (subscription) {
+        console.log('Subscription details:', {
+          id: subscription.id,
+          planId: subscription.planId,
+          status: subscription.status,
+          stripeSubscriptionId: subscription.stripeSubscriptionId
+        });
+      }
+      
       if (!subscription) {
+        console.log('No subscription found for vendor:', vendorId);
         return res.json(null);
       }
 
       // Include plan details
       const plan = subscription.planId ? await storage.getSubscriptionPlan(subscription.planId) : null;
+      console.log('Plan details found:', !!plan);
+      
       const result = {
         ...subscription,
         plan
@@ -750,6 +824,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Error fetching vendor subscription:", error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        vendorId: req.params.vendorId
+      });
       res.status(500).json({ message: "Failed to fetch vendor subscription" });
     }
   });
@@ -757,6 +836,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe subscription routes
   app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
+      console.log('=== CREATE SUBSCRIPTION DEBUG ===');
+      console.log('Environment:', process.env.NODE_ENV);
+      console.log('Request body:', req.body);
+      console.log('User:', req.user?.claims?.sub);
+      console.log('Session ID:', req.sessionID);
+      console.log('=== END SUBSCRIPTION DEBUG ===');
+      
       const { planId, vendorId } = req.body;
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
