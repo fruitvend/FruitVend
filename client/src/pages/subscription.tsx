@@ -125,6 +125,7 @@ const SubscriptionCheckout = ({ plan, vendorId, onBack }: {
   });
 
   const handleSubscribe = () => {
+    console.log('Debug - Creating subscription:', { planId: plan.id, vendorId });
     createSubscriptionMutation.mutate();
   };
 
@@ -231,6 +232,14 @@ export default function Subscription() {
 
   const vendorId = vendor?.id || '';
 
+  // Debug vendor information
+  console.log('Debug - Subscription page:', { 
+    user: user?.id, 
+    vendor: vendor?.id, 
+    vendorId,
+    isAuthenticated: !!user 
+  });
+
   const { data: plans = [], isLoading } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription-plans'],
   });
@@ -297,8 +306,9 @@ export default function Subscription() {
     );
   }
 
-  // Show message if user doesn't have a vendor account
+  // Show debug information and vendor creation option if user doesn't have a vendor account
   if (!vendor && user) {
+    console.log('Debug - User exists but no vendor found:', { user: user?.id, vendor });
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-md mx-auto text-center">
