@@ -240,18 +240,34 @@ export default function Subscription() {
     isAuthenticated: !!user 
   });
 
-  const { data: plans = [], isLoading } = useQuery<SubscriptionPlan[]>({
+  const { data: plans = [], isLoading, error } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription-plans'],
+    retry: 3,
+    retryDelay: 1000,
   });
+
+  // Enhanced debugging for production
+  console.log('=== SUBSCRIPTION PLANS DEBUG ===');
+  console.log('Plans loading:', isLoading);
+  console.log('Plans error:', error);
+  console.log('Plans data:', plans);
+  console.log('Plans length:', Array.isArray(plans) ? plans.length : 0);
+  console.log('Plans type:', typeof plans);
+  console.log('Is plans array:', Array.isArray(plans));
+  if (Array.isArray(plans) && plans.length > 0) {
+    console.log('First plan:', plans[0]);
+    console.log('First plan keys:', Object.keys(plans[0] || {}));
+  }
+  console.log('=== END PLANS DEBUG ===');
 
   // Auto-select plan based on URL parameter
   useEffect(() => {
-    if (plans.length > 0 && !selectedPlan) {
+    if (Array.isArray(plans) && plans.length > 0 && !selectedPlan) {
       const urlParams = new URLSearchParams(window.location.search);
       const planParam = urlParams.get('plan');
       
       if (planParam) {
-        const plan = plans.find(p => p?.name?.toLowerCase() === planParam.toLowerCase());
+        const plan = plans.find((p: SubscriptionPlan) => p?.name?.toLowerCase() === planParam.toLowerCase());
         if (plan) {
           setSelectedPlan(plan);
         }
@@ -303,6 +319,43 @@ export default function Subscription() {
         <div className="text-center">
           <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
           <p className="mt-2">Loading subscription plans...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle error states and empty plans
+  if (error) {
+    console.error('Plans fetch error:', error);
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2">Unable to Load Plans</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            There was an error loading subscription plans. Please refresh the page or contact support.
+          </p>
+          <Button onClick={() => window.location.reload()}>
+            Refresh Page
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!Array.isArray(plans) || plans.length === 0) {
+    console.warn('No plans available');
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2">No Plans Available</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            Subscription plans are not currently available. Please check back later.
+          </p>
+          <Button onClick={() => window.location.reload()}>
+            Refresh Page
+          </Button>
         </div>
       </div>
     );
@@ -367,7 +420,7 @@ export default function Subscription() {
 
         <TabsContent value="classic">
           <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            {plans.map((plan) => (
+            {Array.isArray(plans) ? plans.map((plan: SubscriptionPlan) => (
               <Card key={plan.id} className={`relative ${getPlanColor(plan?.name)} hover:shadow-lg transition-shadow`}>
                 {plan?.name?.toLowerCase() === 'professional' && (
                   <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-green-500 text-white">
@@ -389,7 +442,7 @@ export default function Subscription() {
                   <div className="space-y-3">
                     {(() => {
                       try {
-                        const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
+                        const features = typeof plan?.features === 'string' ? JSON.parse(plan.features) : plan?.features;
                         if (Array.isArray(features)) {
                           return features.map((feature: string, index: number) => (
                             <div key={index} className="flex items-center gap-2">
@@ -408,7 +461,7 @@ export default function Subscription() {
                         return (
                           <div className="flex items-center gap-2">
                             <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                            <span className="text-sm">{String(plan.features)}</span>
+                            <span className="text-sm">{String(plan?.features || 'Standard features included')}</span>
                           </div>
                         );
                       }
@@ -425,7 +478,11 @@ export default function Subscription() {
                   </Button>
                 </CardFooter>
               </Card>
-            ))}
+            )) : (
+              <div className="col-span-full text-center py-8">
+                <p className="text-gray-500">No subscription plans available</p>
+              </div>
+            )}
           </div>
         </TabsContent>
       </Tabs>

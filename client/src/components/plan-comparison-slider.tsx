@@ -105,8 +105,21 @@ export default function PlanComparisonSlider({ plans, onSelectPlan, className = 
   const [comparisonView, setComparisonView] = useState(false);
   const [animationDirection, setAnimationDirection] = useState<'left' | 'right'>('right');
 
-  // Sort plans by price for consistent ordering
-  const sortedPlans = [...plans].sort((a, b) => Number(a?.price || 0) - Number(b?.price || 0));
+  // Enhanced debugging and safe sorting
+  console.log('=== PLAN SLIDER DEBUG ===');
+  console.log('Input plans:', plans);
+  console.log('Input plans length:', plans?.length || 0);
+  console.log('Input plans type:', typeof plans);
+  console.log('Is input array:', Array.isArray(plans));
+  
+  // Safe sorting with null checks
+  const sortedPlans = Array.isArray(plans) 
+    ? [...plans].sort((a, b) => Number(a?.price || 0) - Number(b?.price || 0))
+    : [];
+    
+  console.log('Sorted plans:', sortedPlans);
+  console.log('Sorted plans length:', sortedPlans.length);
+  console.log('=== END SLIDER DEBUG ===');
 
   const currentPlan = sortedPlans[currentIndex];
 
