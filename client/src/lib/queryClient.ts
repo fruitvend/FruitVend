@@ -29,16 +29,46 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
-      credentials: "include",
-    });
+    console.log(`=== QUERY FUNCTION: ${queryKey.join("/")} ===`);
+    console.log('Environment:', import.meta.env.MODE);
+    console.log('Base URL:', window.location.origin);
+    
+    const url = queryKey.join("/") as string;
+    console.log('Full URL:', url);
+    
+    try {
+      const res = await fetch(url, {
+        credentials: "include",
+      });
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      console.log('Response status:', res.status);
+      console.log('Response ok:', res.ok);
+      
+      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+        console.log('Returning null for 401 unauthorized');
+        return null;
+      }
+
+      await throwIfResNotOk(res);
+      const data = await res.json();
+      
+      console.log('Response data type:', typeof data);
+      console.log('Response is array:', Array.isArray(data));
+      if (Array.isArray(data)) {
+        console.log('Array length:', data.length);
+        if (data.length > 0) {
+          console.log('First item keys:', Object.keys(data[0] || {}));
+        }
+      }
+      console.log('=== END QUERY FUNCTION ===');
+      
+      return data;
+    } catch (error) {
+      console.error(`=== QUERY ERROR: ${url} ===`);
+      console.error('Error:', error);
+      console.error('=== END QUERY ERROR ===');
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({

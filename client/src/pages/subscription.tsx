@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
@@ -240,23 +241,77 @@ export default function Subscription() {
     isAuthenticated: !!user 
   });
 
-  const { data: plans = [], isLoading, error } = useQuery<SubscriptionPlan[]>({
+  const { data: plansResponse, isLoading, error, refetch } = useQuery<SubscriptionPlan[]>({
     queryKey: ['/api/subscription-plans'],
-    retry: 3,
-    retryDelay: 1000,
+    retry: (failureCount, error) => {
+      console.log(`Retry attempt ${failureCount}`, error);
+      return failureCount < 5; // More aggressive retry
+    },
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+    staleTime: 0, // Always fresh for production debugging
+    gcTime: 0, // No cache for debugging (gcTime replaces cacheTime in v5)
   });
 
-  // Enhanced debugging for production
+  // Safely extract plans from response - handle both array and object responses
+  const plans = React.useMemo(() => {
+    console.log('=== PROCESSING PLANS RESPONSE ===');
+    console.log('Raw plansResponse:', plansResponse);
+    console.log('Type of plansResponse:', typeof plansResponse);
+    console.log('Is array:', Array.isArray(plansResponse));
+    
+    // Handle direct array response
+    if (Array.isArray(plansResponse)) {
+      console.log('Direct array response with', plansResponse.length, 'plans');
+      return plansResponse;
+    }
+    
+    // Handle wrapped response (e.g., {data: [...], success: true})
+    if (plansResponse && typeof plansResponse === 'object' && 'data' in plansResponse) {
+      const data = (plansResponse as any).data;
+      console.log('Wrapped response, extracting data:', data);
+      if (Array.isArray(data)) {
+        console.log('Extracted array with', data.length, 'plans');
+        return data;
+      }
+    }
+    
+    // Handle single object that might be an array-like
+    if (plansResponse && typeof plansResponse === 'object' && !Array.isArray(plansResponse)) {
+      console.log('Object response, checking for array-like properties');
+      // Check if it has numeric keys (array-like object)
+      const keys = Object.keys(plansResponse);
+      const isArrayLike = keys.length > 0 && keys.every(key => /^\d+$/.test(key));
+      if (isArrayLike) {
+        const arrayified = Object.values(plansResponse);
+        console.log('Converted array-like object to array with', arrayified.length, 'items');
+        return arrayified as SubscriptionPlan[];
+      }
+    }
+    
+    console.log('No valid plans data found, returning empty array');
+    return [];
+  }, [plansResponse]);
+
+  // Enhanced debugging for production  
   console.log('=== SUBSCRIPTION PLANS DEBUG ===');
+  console.log('Environment:', import.meta.env.MODE);
+  console.log('API Base URL:', window.location.origin);
   console.log('Plans loading:', isLoading);
   console.log('Plans error:', error);
-  console.log('Plans data:', plans);
+  console.log('Raw plansResponse:', plansResponse);
+  console.log('Processed plans:', plans);
   console.log('Plans length:', Array.isArray(plans) ? plans.length : 0);
   console.log('Plans type:', typeof plans);
   console.log('Is plans array:', Array.isArray(plans));
   if (Array.isArray(plans) && plans.length > 0) {
     console.log('First plan:', plans[0]);
     console.log('First plan keys:', Object.keys(plans[0] || {}));
+    console.log('First plan name:', plans[0]?.name);
+    console.log('First plan price:', plans[0]?.price);
+  } else if (error) {
+    console.log('Error details:', error);
+    console.log('Error message:', (error as any)?.message);
+    console.log('Error status:', (error as any)?.status);
   }
   console.log('=== END PLANS DEBUG ===');
 
@@ -344,7 +399,15 @@ export default function Subscription() {
   }
 
   if (!Array.isArray(plans) || plans.length === 0) {
-    console.warn('No plans available');
+    console.warn('No plans available - Debug info:', {
+      plansResponse,
+      plans,
+      isLoading,
+      error,
+      isArray: Array.isArray(plans),
+      length: Array.isArray(plans) ? plans.length : 'N/A'
+    });
+    
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
@@ -353,9 +416,20 @@ export default function Subscription() {
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             Subscription plans are not currently available. Please check back later.
           </p>
-          <Button onClick={() => window.location.reload()}>
-            Refresh Page
-          </Button>
+          <div className="space-y-2">
+            <Button onClick={() => refetch()}>
+              Retry Loading
+            </Button>
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Refresh Page
+            </Button>
+          </div>
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded text-left text-xs">
+              <strong>Debug Info:</strong>
+              <pre>{JSON.stringify({ plansResponse, plans, error }, null, 2)}</pre>
+            </div>
+          )}
         </div>
       </div>
     );
