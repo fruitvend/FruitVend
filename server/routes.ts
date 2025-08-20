@@ -879,6 +879,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const plan = await storage.getSubscriptionPlan(planId);
       if (!plan) {
+        console.error(`Subscription plan not found: ${planId}`);
+        console.error('Available plans:');
+        const allPlans = await storage.getAllSubscriptionPlans();
+        allPlans.forEach(p => console.error(`- ${p.id}: ${p.name}`));
         return res.status(404).json({ message: "Subscription plan not found" });
       }
 

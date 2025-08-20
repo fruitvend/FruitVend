@@ -241,16 +241,16 @@ export default function Subscription() {
     isAuthenticated: !!user 
   });
 
-  // Fallback subscription plans - hardcoded to ensure they're always available
+  // Fallback subscription plans - using actual database IDs from production
   const fallbackPlans: SubscriptionPlan[] = [
     {
-      id: 'basic-fallback',
+      id: 'bdd6d4b9-d5a4-4230-977b-beac943fb9d5', // Real Basic plan ID from database
       name: 'Basic',
       description: 'Perfect for getting started',
       price: '0.00',
       interval: 'month',
-      stripeProductId: 'prod_basic',
-      stripePriceId: 'price_basic',
+      stripeProductId: 'prod_test_basic',
+      stripePriceId: 'price_1RxiGMKzhVUNS1ncIuOaLtLk',
       features: ['10 free listings/month', '$3 priority placement', '$1.50 standard payout (3-5 days)', 'Basic analytics'],
       maxProducts: 10,
       maxImages: 5,
@@ -262,13 +262,13 @@ export default function Subscription() {
       updatedAt: new Date()
     },
     {
-      id: 'professional-fallback',
+      id: 'ce468c2a-b4ad-4006-a6b2-52f2a13ea22a', // Real Professional plan ID from database
       name: 'Professional',
       description: 'Best value for growing businesses',
       price: '15.00',
       interval: 'month',
-      stripeProductId: 'prod_professional',
-      stripePriceId: 'price_professional',
+      stripeProductId: 'prod_test_professional',
+      stripePriceId: 'price_1RxiGOKzhVUNS1nculEh0w3z',
       features: ['50 free listings/month', '5 free priority/month, then $2', 'FREE standard payout (1-2 days)', 'Advanced analytics'],
       maxProducts: 50,
       maxImages: 20,
@@ -280,13 +280,13 @@ export default function Subscription() {
       updatedAt: new Date()
     },
     {
-      id: 'premium-fallback',
+      id: '67dc1271-7d48-44ac-86f0-a0725b974e90', // Real Premium plan ID from database
       name: 'Premium',
       description: 'Maximum value & features',
       price: '30.00',
       interval: 'month',
-      stripeProductId: 'prod_premium',
-      stripePriceId: 'price_premium',
+      stripeProductId: 'prod_test_premium',
+      stripePriceId: 'price_1RxiGQKzhVUNS1ncbv2TzvLR',
       features: ['Unlimited free listings', '15 free priority/month, then $1', 'FREE next-day payout', 'Advanced analytics + API'],
       maxProducts: -1,
       maxImages: -1,
