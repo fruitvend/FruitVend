@@ -588,7 +588,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllSubscriptionPlans(): Promise<SubscriptionPlan[]> {
-    return await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.isActive, true));
+    try {
+      console.log('=== DatabaseStorage.getAllSubscriptionPlans ===');
+      const plans = await db.select().from(subscriptionPlans)
+        .where(eq(subscriptionPlans.isActive, true))
+        .orderBy(subscriptionPlans.price);
+      
+      console.log(`Found ${plans.length} active subscription plans`);
+      plans.forEach(plan => {
+        console.log(`- ${plan.name}: $${plan.price}/${plan.interval} (ID: ${plan.id})`);
+      });
+      
+      return plans;
+    } catch (error) {
+      console.error('Error in getAllSubscriptionPlans:', error);
+      throw new Error(`Failed to fetch subscription plans: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   async getSubscriptionPlan(id: string): Promise<SubscriptionPlan | undefined> {

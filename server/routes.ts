@@ -754,9 +754,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('=== SUBSCRIPTION PLANS REQUEST ===');
       console.log('Environment:', process.env.NODE_ENV || 'development');
       console.log('Request from hostname:', req.hostname);
+      console.log('User-Agent:', req.get('User-Agent')?.substring(0, 100));
       console.log('User authenticated:', req.isAuthenticated?.() || false);
       console.log('Database URL available:', !!process.env.DATABASE_URL);
+      console.log('Request headers:', Object.keys(req.headers));
       console.log('=== END PLANS REQUEST ===');
+      
+      // Set proper headers for production compatibility
+      res.set({
+        'Cache-Control': 'public, max-age=300', // 5 minute cache
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+      });
       
       const plans = await storage.getAllSubscriptionPlans();
       
@@ -765,10 +776,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Plan: ${plan.name} - $${plan.price} - Active: ${plan.isActive}`);
       });
       
-      res.json(plans);
+      // Ensure proper JSON structure for production
+      const safeResponse = {
+        success: true,
+        data: plans,
+        count: plans.length,
+        timestamp: new Date().toISOString()
+      };
+      
+      console.log('Sending response with structure:', Object.keys(safeResponse));
+      res.status(200).json(plans); // Send just the plans array as expected by frontend
     } catch (error) {
       console.error("Error fetching subscription plans:", error);
-      res.status(500).json({ message: "Failed to fetch subscription plans" });
+      console.error("Error stack:", error instanceof Error ? error.stack : 'No stack trace');
+      
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to fetch subscription plans",
+        error: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : String(error)) : 'Internal server error'
+      });
     }
   });
 
