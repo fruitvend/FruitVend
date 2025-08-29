@@ -290,6 +290,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch('/api/auth/profile', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { firstName, lastName, email } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "User ID is required" 
+        });
+      }
+
+      // Update user profile
+      const updatedUser = await storage.updateUser(userId, {
+        firstName,
+        lastName,
+        email
+      });
+      
+      res.json({ 
+        success: true, 
+        message: "Profile updated successfully",
+        user: updatedUser
+      });
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to update profile. Please try again." 
+      });
+    }
+  });
+
+  app.delete('/api/auth/account', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      if (!userId) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "User ID is required" 
+        });
+      }
+
+      // Delete the user account and all associated data
+      await storage.deleteUser(userId);
+      
+      // Clear the session
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Error destroying session:", err);
+        }
+      });
+      
+      res.json({ 
+        success: true, 
+        message: "Account successfully deleted" 
+      });
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to delete account. Please try again." 
+      });
+    }
+  });
+
   // Production environment diagnostic endpoint
   app.get("/api/debug/production", async (req, res) => {
     try {
