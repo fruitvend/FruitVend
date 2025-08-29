@@ -19,7 +19,7 @@ import { emailSignupSchema, emailLoginSchema, type EmailSignup, type EmailLogin 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { refetch: refetchAuth } = useAuth();
+  const { user } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSignupLoading, setIsSignupLoading] = useState(false);
@@ -50,7 +50,8 @@ export default function AuthPage() {
   const handleSignup = async (data: EmailSignup) => {
     setIsSignupLoading(true);
     try {
-      const result = await apiRequest('POST', '/api/auth/signup', data);
+      const response = await apiRequest('POST', '/api/auth/signup', data);
+      const result = await response.json();
       
       if (result.success) {
         toast({
@@ -84,7 +85,8 @@ export default function AuthPage() {
   const handleSignin = async (data: EmailLogin) => {
     setIsSigninLoading(true);
     try {
-      const result = await apiRequest('POST', '/api/auth/signin', data);
+      const response = await apiRequest('POST', '/api/auth/signin', data);
+      const result = await response.json();
       
       if (result.success) {
         toast({
@@ -92,8 +94,7 @@ export default function AuthPage() {
           description: result.message,
         });
         
-        // Refresh auth state
-        await refetchAuth();
+        // Auth state will be refreshed automatically
         
         // Redirect to marketplace
         setLocation('/marketplace');
