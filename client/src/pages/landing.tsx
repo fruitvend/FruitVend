@@ -277,7 +277,7 @@ export default function Landing() {
   const handleLogin = () => {
     console.log("FruitVend: Initiating login...");
     console.log("FruitVend: Current URL:", window.location.href);
-    console.log("FruitVend: Redirecting to /api/login");
+    console.log("FruitVend: Redirecting to /auth");
     
     // Clear any existing auth errors
     setAuthError(null);
@@ -288,7 +288,7 @@ export default function Landing() {
     }
     
     try {
-      window.location.href = "/api/login";
+      setLocation("/auth");
     } catch (error) {
       console.error("FruitVend: Error during login redirect:", error);
       setAuthError("Failed to start login process. Please try again.");
