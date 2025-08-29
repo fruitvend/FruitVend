@@ -11,6 +11,7 @@ import {
   subscriptionPlans,
   vendorSubscriptions,
   feeStructure,
+  emailVerificationTokens,
   type User,
   type UpsertUser,
   type Vendor,
@@ -35,6 +36,8 @@ import {
   type InsertVendorSubscription,
   type FeeStructure,
   type InsertFeeStructure,
+  type EmailVerificationToken,
+  type InsertEmailVerificationToken,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, like, or, isNotNull } from "drizzle-orm";
@@ -45,6 +48,12 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, userData: Partial<User>): Promise<User>;
   deleteUser(id: string): Promise<void>;
+  
+  // Email verification operations
+  createEmailVerificationToken(data: InsertEmailVerificationToken): Promise<EmailVerificationToken>;
+  getEmailVerificationToken(token: string): Promise<EmailVerificationToken | undefined>;
+  markEmailAsVerified(userId: string): Promise<User>;
+  deleteEmailVerificationToken(tokenId: string): Promise<void>;
   
   // Vendor operations
   createVendor(vendor: InsertVendor): Promise<Vendor>;
@@ -134,13 +143,14 @@ export class DatabaseStorage implements IStorage {
     
     const [user] = await db
       .insert(users)
-      .values({ ...userData, role })
+      .values({ ...userData, role, emailVerified: false })
       .onConflictDoUpdate({
         target: users.id,
         set: {
           ...userData,
           role,
           updatedAt: new Date(),
+          // Don't overwrite emailVerified status on updates
         },
       })
       .returning();
@@ -756,6 +766,40 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVendorSubscription(id: string): Promise<void> {
     await db.delete(vendorSubscriptions).where(eq(vendorSubscriptions.id, id));
+  }
+
+  // Email verification operations
+  async createEmailVerificationToken(data: InsertEmailVerificationToken): Promise<EmailVerificationToken> {
+    const [token] = await db.insert(emailVerificationTokens).values(data).returning();
+    return token;
+  }
+
+  async getEmailVerificationToken(token: string): Promise<EmailVerificationToken | undefined> {
+    const [verificationToken] = await db
+      .select()
+      .from(emailVerificationTokens)
+      .where(and(
+        eq(emailVerificationTokens.token, token),
+        sql`${emailVerificationTokens.expiresAt} > NOW()`,
+        sql`${emailVerificationTokens.usedAt} IS NULL`
+      ));
+    return verificationToken;
+  }
+
+  async markEmailAsVerified(userId: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        emailVerified: true, 
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async deleteEmailVerificationToken(tokenId: string): Promise<void> {
+    await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.id, tokenId));
   }
 }
 

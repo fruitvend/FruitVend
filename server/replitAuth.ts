@@ -7,6 +7,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { emailService } from "./emailService";
 import { addAuthDebugging } from "./authDebug";
 
 // For deployment to custom domains, ensure we have the necessary domain configuration
@@ -62,13 +63,41 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  await storage.upsertUser({
+  const userData = {
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-  });
+  };
+
+  // Check if this is a new user
+  const existingUser = await storage.getUser(userData.id);
+  const isNewUser = !existingUser;
+
+  const user = await storage.upsertUser(userData);
+
+  // Send verification email for new users
+  if (isNewUser && userData.email) {
+    try {
+      console.log('=== NEW USER DETECTED - SENDING VERIFICATION EMAIL ===');
+      console.log('User ID:', userData.id);
+      console.log('Email:', userData.email);
+      
+      await emailService.sendVerificationEmail(
+        userData.id, 
+        userData.email, 
+        userData.firstName
+      );
+      
+      console.log('Verification email sent for new user:', userData.email);
+    } catch (error) {
+      console.error('Failed to send verification email for new user:', error);
+      // Don't fail the authentication process if email fails
+    }
+  }
+
+  return user;
 }
 
 export async function setupAuth(app: Express) {

@@ -1,293 +1,290 @@
-import { MailService } from '@sendgrid/mail';
+import sgMail from '@sendgrid/mail';
+import crypto from 'crypto';
+import { storage } from './storage';
 
+// Initialize SendGrid
 if (!process.env.SENDGRID_API_KEY) {
-  throw new Error("SENDGRID_API_KEY environment variable must be set");
+  console.warn('SENDGRID_API_KEY not found - email verification will not work');
+} else {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }
 
-const mailService = new MailService();
-mailService.setApiKey(process.env.SENDGRID_API_KEY);
-
-interface EmailParams {
-  to: string;
-  from: string;
-  subject: string;
-  text?: string;
-  html?: string;
+export interface EmailVerificationResult {
+  success: boolean;
+  message: string;
+  token?: string;
 }
 
-export async function sendEmail(params: EmailParams): Promise<boolean> {
-  try {
-    await mailService.send({
-      to: params.to,
-      from: params.from,
-      subject: params.subject,
-      text: params.text || '',
-      html: params.html || '',
-    });
-    return true;
-  } catch (error) {
-    console.error('SendGrid email error:', error);
-    return false;
+export class EmailService {
+  private readonly FROM_EMAIL = 'noreply@fruitvend.com';
+  private readonly VERIFICATION_URL_BASE = process.env.NODE_ENV === 'production' 
+    ? 'https://fruitvend.com'
+    : `https://${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}`;
+
+  async sendVerificationEmail(userId: string, email: string, firstName?: string): Promise<EmailVerificationResult> {
+    try {
+      console.log('=== SENDING VERIFICATION EMAIL ===');
+      console.log('User ID:', userId);
+      console.log('Email:', email);
+      console.log('Environment:', process.env.NODE_ENV);
+      
+      if (!process.env.SENDGRID_API_KEY) {
+        console.error('SendGrid API key not configured');
+        return {
+          success: false,
+          message: 'Email service not configured'
+        };
+      }
+
+      // Generate secure verification token
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+      // Store token in database
+      await storage.createEmailVerificationToken({
+        userId,
+        token,
+        email,
+        expiresAt
+      });
+
+      // Create verification URL
+      const verificationUrl = `${this.VERIFICATION_URL_BASE}/verify-email?token=${token}`;
+
+      // Prepare email content
+      const name = firstName ? ` ${firstName}` : '';
+      const msg = {
+        to: email,
+        from: {
+          email: this.FROM_EMAIL,
+          name: 'FruitVend Team'
+        },
+        subject: 'Welcome to FruitVend - Please verify your email',
+        html: this.getWelcomeEmailTemplate(name, verificationUrl),
+        text: this.getWelcomeEmailText(name, verificationUrl)
+      };
+
+      // Send email
+      await sgMail.send(msg);
+      
+      console.log('Verification email sent successfully to:', email);
+      console.log('Verification URL:', verificationUrl);
+      
+      return {
+        success: true,
+        message: 'Verification email sent successfully',
+        token
+      };
+
+    } catch (error) {
+      console.error('Error sending verification email:', error);
+      return {
+        success: false,
+        message: 'Failed to send verification email'
+      };
+    }
+  }
+
+  async verifyEmail(token: string): Promise<{ success: boolean; message: string; userId?: string }> {
+    try {
+      console.log('=== VERIFYING EMAIL TOKEN ===');
+      console.log('Token:', token);
+
+      const verificationToken = await storage.getEmailVerificationToken(token);
+      
+      if (!verificationToken) {
+        console.log('Token not found or expired');
+        return {
+          success: false,
+          message: 'Invalid or expired verification token'
+        };
+      }
+
+      // Mark email as verified
+      await storage.markEmailAsVerified(verificationToken.userId);
+      
+      // Mark token as used
+      await storage.deleteEmailVerificationToken(verificationToken.id);
+
+      console.log('Email verified successfully for user:', verificationToken.userId);
+      
+      return {
+        success: true,
+        message: 'Email verified successfully',
+        userId: verificationToken.userId
+      };
+
+    } catch (error) {
+      console.error('Error verifying email:', error);
+      return {
+        success: false,
+        message: 'Failed to verify email'
+      };
+    }
+  }
+
+  private getWelcomeEmailTemplate(name: string, verificationUrl: string): string {
+    return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Welcome to FruitVend</title>
+        <style>
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 20px;
+                background-color: #f8f9fa;
+            }
+            .container {
+                background: white;
+                padding: 40px;
+                border-radius: 12px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            }
+            .header {
+                text-align: center;
+                margin-bottom: 30px;
+            }
+            .logo {
+                font-size: 32px;
+                font-weight: bold;
+                color: #059669;
+                margin-bottom: 10px;
+            }
+            .title {
+                font-size: 24px;
+                color: #1f2937;
+                margin-bottom: 20px;
+            }
+            .content {
+                font-size: 16px;
+                color: #4b5563;
+                margin-bottom: 30px;
+            }
+            .button {
+                display: inline-block;
+                background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+                color: white;
+                text-decoration: none;
+                padding: 16px 32px;
+                border-radius: 8px;
+                font-weight: 600;
+                font-size: 16px;
+                text-align: center;
+                margin: 20px 0;
+                box-shadow: 0 4px 6px rgba(5, 150, 105, 0.3);
+            }
+            .button:hover {
+                background: linear-gradient(135deg, #047857 0%, #059669 100%);
+            }
+            .footer {
+                text-align: center;
+                font-size: 14px;
+                color: #6b7280;
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid #e5e7eb;
+            }
+            .features {
+                background: #f3f4f6;
+                padding: 20px;
+                border-radius: 8px;
+                margin: 20px 0;
+            }
+            .feature {
+                display: flex;
+                align-items: center;
+                margin: 10px 0;
+            }
+            .feature-icon {
+                color: #059669;
+                margin-right: 10px;
+                font-weight: bold;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <div class="logo">🍎 FruitVend</div>
+                <h1 class="title">Welcome to FruitVend${name}!</h1>
+            </div>
+
+            <div class="content">
+                <p>Thank you for joining FruitVend, the premier marketplace connecting you with local fruit growers and vendors. We're excited to have you as part of our community!</p>
+                
+                <p><strong>To complete your account setup, please verify your email address by clicking the button below:</strong></p>
+            </div>
+
+            <div style="text-align: center;">
+                <a href="${verificationUrl}" class="button">Verify My Email Address</a>
+            </div>
+
+            <div class="features">
+                <h3 style="color: #1f2937; margin-top: 0;">What you can do with FruitVend:</h3>
+                <div class="feature">
+                    <span class="feature-icon">🌱</span>
+                    <span>Discover fresh, local produce from verified vendors</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">🚚</span>
+                    <span>Enjoy convenient delivery and pickup options</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">👥</span>
+                    <span>Manage team purchases for your organization</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">⭐</span>
+                    <span>Rate and review vendors and products</span>
+                </div>
+            </div>
+
+            <div class="content">
+                <p><strong>This verification link will expire in 24 hours</strong>, so please verify your email soon to start exploring fresh, local produce!</p>
+                
+                <p>If the button above doesn't work, copy and paste this link into your browser:</p>
+                <p style="word-break: break-all; background: #f3f4f6; padding: 10px; border-radius: 4px; font-family: monospace;">${verificationUrl}</p>
+            </div>
+
+            <div class="footer">
+                <p>If you didn't create an account with FruitVend, you can safely ignore this email.</p>
+                <p>© 2025 FruitVend. Connecting communities with fresh, local produce.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    `;
+  }
+
+  private getWelcomeEmailText(name: string, verificationUrl: string): string {
+    return `
+Welcome to FruitVend${name}!
+
+Thank you for joining FruitVend, the premier marketplace connecting you with local fruit growers and vendors.
+
+To complete your account setup, please verify your email address by visiting this link:
+${verificationUrl}
+
+What you can do with FruitVend:
+• Discover fresh, local produce from verified vendors
+• Enjoy convenient delivery and pickup options  
+• Manage team purchases for your organization
+• Rate and review vendors and products
+
+This verification link will expire in 24 hours, so please verify your email soon!
+
+If you didn't create an account with FruitVend, you can safely ignore this email.
+
+© 2025 FruitVend. Connecting communities with fresh, local produce.
+    `;
   }
 }
 
-export async function sendVendorWelcomeEmail(vendorEmail: string, vendorName: string): Promise<boolean> {
-  const emailParams: EmailParams = {
-    to: vendorEmail,
-    from: "fruitvend123@gmail.com",
-    subject: "Welcome to FruitVend - Your Vendor Account is Active!",
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
-        <div style="background: linear-gradient(135deg, #22c55e, #059669); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0; font-size: 28px;">🍎 Welcome to FruitVend!</h1>
-        </div>
-        
-        <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-          <h2 style="color: #059669; margin-top: 0;">Hello ${vendorName}!</h2>
-          
-          <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-            Congratulations! Your vendor account has been successfully created on FruitVend. 
-            You're now part of our growing community of local fruit growers and vendors.
-          </p>
-          
-          <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <h3 style="color: #0369a1; margin-top: 0;">What's Next?</h3>
-            <ul style="color: #374151; line-height: 1.6;">
-              <li>📦 Add your first products to start selling</li>
-              <li>📊 Access your vendor dashboard to manage orders</li>
-              <li>💬 Use our live chat support for any questions</li>
-              <li>📈 Consider upgrading to a premium subscription for enhanced features</li>
-            </ul>
-          </div>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="https://${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/vendor-dashboard" 
-               style="background: linear-gradient(135deg, #22c55e, #059669); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-              Access Your Dashboard
-            </a>
-          </div>
-          
-          <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 30px;">
-            <h3 style="color: #059669;">Need Help?</h3>
-            <p style="color: #6b7280; line-height: 1.6;">
-              Our support team is here to help you succeed. Contact us at:
-              <br>
-              📧 Email: <a href="mailto:fruitvend123@gmail.com" style="color: #059669;">fruitvend123@gmail.com</a>
-              <br>
-              📞 Phone: <a href="tel:+15557890123" style="color: #059669;">(555) 789-0123</a>
-            </p>
-          </div>
-        </div>
-        
-        <div style="text-align: center; margin-top: 20px; color: #6b7280; font-size: 14px;">
-          <p>Thank you for choosing FruitVend to grow your business!</p>
-          <p>© 2025 FruitVend. All rights reserved.</p>
-        </div>
-      </div>
-    `,
-    text: `
-Welcome to FruitVend!
-
-Hello ${vendorName}!
-
-Congratulations! Your vendor account has been successfully created on FruitVend. 
-You're now part of our growing community of local fruit growers and vendors.
-
-What's Next?
-- Add your first products to start selling
-- Access your vendor dashboard to manage orders
-- Use our live chat support for any questions
-- Consider upgrading to a premium subscription for enhanced features
-
-Need Help?
-Our support team is here to help you succeed:
-Email: fruitvend123@gmail.com
-Phone: (555) 789-0123
-
-Thank you for choosing FruitVend to grow your business!
-© 2025 FruitVend. All rights reserved.
-    `
-  };
-
-  return await sendEmail(emailParams);
-}
-
-export async function sendOrderConfirmationEmail(
-  customerEmail: string, 
-  customerName: string, 
-  orderDetails: any
-): Promise<boolean> {
-  const emailParams: EmailParams = {
-    to: customerEmail,
-    from: "fruitvend123@gmail.com",
-    subject: `Order Confirmation #${orderDetails.id} - FruitVend`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
-        <div style="background: linear-gradient(135deg, #22c55e, #059669); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0; font-size: 28px;">🛒 Order Confirmed!</h1>
-        </div>
-        
-        <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-          <h2 style="color: #059669; margin-top: 0;">Thank you, ${customerName}!</h2>
-          
-          <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-            Your order has been confirmed and is being prepared by our local vendors. 
-            You'll receive updates as your order progresses.
-          </p>
-          
-          <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <h3 style="color: #0369a1; margin-top: 0;">Order Details</h3>
-            <p style="color: #374151; margin: 5px 0;"><strong>Order Number:</strong> #${orderDetails.id}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Total Amount:</strong> $${orderDetails.total}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Status:</strong> ${orderDetails.status}</p>
-          </div>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="https://${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/orders" 
-               style="background: linear-gradient(135deg, #22c55e, #059669); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-              Track Your Order
-            </a>
-          </div>
-        </div>
-        
-        <div style="text-align: center; margin-top: 20px; color: #6b7280; font-size: 14px;">
-          <p>Thank you for supporting local growers!</p>
-          <p>© 2025 FruitVend. All rights reserved.</p>
-        </div>
-      </div>
-    `,
-    text: `
-Order Confirmed!
-
-Thank you, ${customerName}!
-
-Your order has been confirmed and is being prepared by our local vendors.
-
-Order Details:
-- Order Number: #${orderDetails.id}
-- Total Amount: $${orderDetails.total}
-- Status: ${orderDetails.status}
-
-Thank you for supporting local growers!
-© 2025 FruitVend. All rights reserved.
-    `
-  };
-
-  return await sendEmail(emailParams);
-}
-
-export async function sendVendorOrderNotificationEmail(
-  vendorEmail: string,
-  vendorName: string,
-  orderDetails: any,
-  customerInfo: any,
-  orderItems: any[]
-): Promise<boolean> {
-  const itemsHtml = orderItems.map(item => `
-    <div style="border-bottom: 1px solid #e5e7eb; padding: 15px 0;">
-      <div style="display: flex; justify-content: between; align-items: center;">
-        <div>
-          <h4 style="margin: 0; color: #374151; font-size: 16px;">${item.productName}</h4>
-          <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">Quantity: ${item.quantity}</p>
-        </div>
-        <div style="text-align: right;">
-          <p style="margin: 0; font-weight: bold; color: #059669;">$${item.price}</p>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  const totalVendorAmount = orderItems.reduce((sum, item) => sum + (parseFloat(item.price) * item.quantity), 0);
-
-  const emailParams: EmailParams = {
-    to: vendorEmail,
-    from: "fruitvend123@gmail.com",
-    subject: `New Order Alert #${orderDetails.id} - Action Required`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
-        <div style="background: linear-gradient(135deg, #f59e0b, #d97706); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
-          <h1 style="color: white; margin: 0; font-size: 28px;">🔔 New Order!</h1>
-        </div>
-        
-        <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-          <h2 style="color: #d97706; margin-top: 0;">Hello ${vendorName}!</h2>
-          
-          <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-            Great news! You have received a new order for your products. 
-            Please review the details below and prepare the items for fulfillment.
-          </p>
-          
-          <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
-            <h3 style="color: #92400e; margin-top: 0;">Order Information</h3>
-            <p style="color: #374151; margin: 5px 0;"><strong>Order Number:</strong> #${orderDetails.id}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Customer:</strong> ${customerInfo.name}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Customer Email:</strong> ${customerInfo.email}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Order Date:</strong> ${new Date().toLocaleDateString()}</p>
-            <p style="color: #374151; margin: 5px 0;"><strong>Your Earnings:</strong> $${totalVendorAmount.toFixed(2)}</p>
-          </div>
-          
-          <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <h3 style="color: #0369a1; margin-top: 0;">Items to Prepare</h3>
-            ${itemsHtml}
-          </div>
-          
-          <div style="background: #ecfdf5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <h3 style="color: #065f46; margin-top: 0;">Next Steps</h3>
-            <ol style="color: #374151; line-height: 1.6; margin: 0; padding-left: 20px;">
-              <li>Review the order items above</li>
-              <li>Prepare fresh, quality products</li>
-              <li>Update order status in your vendor dashboard</li>
-              <li>Contact customer if you have any questions</li>
-            </ol>
-          </div>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="https://${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}/vendor-dashboard" 
-               style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; margin-right: 10px;">
-              Manage Order
-            </a>
-            <a href="mailto:${customerInfo.email}" 
-               style="background: #374151; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-              Contact Customer
-            </a>
-          </div>
-        </div>
-        
-        <div style="text-align: center; margin-top: 20px; color: #6b7280; font-size: 14px;">
-          <p>Keep up the great work! Your customers appreciate fresh, local produce.</p>
-          <p>© 2025 FruitVend. All rights reserved.</p>
-        </div>
-      </div>
-    `,
-    text: `
-New Order Alert!
-
-Hello ${vendorName}!
-
-You have received a new order for your products.
-
-Order Information:
-- Order Number: #${orderDetails.id}
-- Customer: ${customerInfo.name}
-- Customer Email: ${customerInfo.email}
-- Order Date: ${new Date().toLocaleDateString()}
-- Your Earnings: $${totalVendorAmount.toFixed(2)}
-
-Items to Prepare:
-${orderItems.map(item => `- ${item.productName} (Qty: ${item.quantity}) - $${item.price}`).join('\n')}
-
-Next Steps:
-1. Review the order items above
-2. Prepare fresh, quality products
-3. Update order status in your vendor dashboard
-4. Contact customer if you have any questions
-
-Please visit your vendor dashboard to manage this order.
-
-Keep up the great work! Your customers appreciate fresh, local produce.
-© 2025 FruitVend. All rights reserved.
-    `
-  };
-
-  return await sendEmail(emailParams);
-}
+export const emailService = new EmailService();

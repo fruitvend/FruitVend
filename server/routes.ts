@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { emailService } from "./emailService";
 import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
-import { sendVendorWelcomeEmail, sendOrderConfirmationEmail, sendVendorOrderNotificationEmail } from "./emailService";
 import {
   ObjectStorageService,
   ObjectNotFoundError,
@@ -118,6 +118,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting account:", error);
       res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
+  // Email verification routes
+  app.post('/api/resend-verification', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.email) {
+        return res.status(400).json({ message: "User email not found" });
+      }
+
+      if (user.emailVerified) {
+        return res.status(400).json({ message: "Email already verified" });
+      }
+
+      const result = await emailService.sendVerificationEmail(
+        userId,
+        user.email,
+        user.firstName
+      );
+
+      if (result.success) {
+        res.json({ message: "Verification email sent successfully" });
+      } else {
+        res.status(500).json({ message: result.message });
+      }
+    } catch (error) {
+      console.error("Error resending verification email:", error);
+      res.status(500).json({ message: "Failed to resend verification email" });
+    }
+  });
+
+  app.get('/api/verify-email', async (req, res) => {
+    try {
+      const { token } = req.query;
+      
+      if (!token || typeof token !== 'string') {
+        return res.status(400).json({ 
+          success: false,
+          message: "Verification token is required" 
+        });
+      }
+
+      const result = await emailService.verifyEmail(token);
+      
+      if (result.success) {
+        // Redirect to success page
+        res.redirect('/?verified=true&message=' + encodeURIComponent(result.message));
+      } else {
+        // Redirect to error page
+        res.redirect('/?verified=false&message=' + encodeURIComponent(result.message));
+      }
+    } catch (error) {
+      console.error("Error verifying email:", error);
+      res.redirect('/?verified=false&message=' + encodeURIComponent('Failed to verify email'));
     }
   });
 
