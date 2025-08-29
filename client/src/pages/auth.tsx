@@ -8,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Eye, EyeOff, Mail, Lock, User, ArrowRight, LogIn, UserPlus, AlertCircle, Loader2 } from 'lucide-react';
-import { SiGithub, SiGoogle, SiApple, SiX } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/useAuth';
@@ -118,26 +117,9 @@ export default function AuthPage() {
     }
   };
 
-  const handleOAuthLogin = (provider: string) => {
-    window.location.href = `/api/auth/${provider}`;
+  const handleOAuthLogin = () => {
+    window.location.href = '/api/login';
   };
-
-  const OAuthButton = ({ provider, icon, label, bgColor }: { 
-    provider: string; 
-    icon: React.ReactNode; 
-    label: string; 
-    bgColor: string;
-  }) => (
-    <Button
-      variant="outline"
-      className={`w-full justify-start gap-3 ${bgColor} border-gray-200 hover:border-gray-300 transition-all duration-200`}
-      onClick={() => handleOAuthLogin(provider)}
-      data-testid={`button-oauth-${provider}`}
-    >
-      {icon}
-      {label}
-    </Button>
-  );
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
@@ -428,38 +410,15 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 mt-4">
-              <OAuthButton
-                provider="replit"
-                icon={<LogIn className="h-4 w-4" />}
-                label="Continue with Replit"
-                bgColor="hover:bg-gray-50 dark:hover:bg-gray-800"
-              />
-              <OAuthButton
-                provider="google"
-                icon={<SiGoogle className="h-4 w-4 text-red-500" />}
-                label="Continue with Google"
-                bgColor="hover:bg-red-50 dark:hover:bg-red-900/20"
-              />
-              <OAuthButton
-                provider="github"
-                icon={<SiGithub className="h-4 w-4" />}
-                label="Continue with GitHub"
-                bgColor="hover:bg-gray-50 dark:hover:bg-gray-800"
-              />
-              <OAuthButton
-                provider="apple"
-                icon={<SiApple className="h-4 w-4" />}
-                label="Continue with Apple"
-                bgColor="hover:bg-gray-50 dark:hover:bg-gray-800"
-              />
-              <OAuthButton
-                provider="x"
-                icon={<SiX className="h-4 w-4" />}
-                label="Continue with X"
-                bgColor="hover:bg-gray-50 dark:hover:bg-gray-800"
-              />
-            </div>
+            <Button
+              variant="outline"
+              className="w-full mt-4"
+              onClick={handleOAuthLogin}
+              data-testid="button-oauth-login"
+            >
+              <LogIn className="mr-2 h-4 w-4" />
+              Continue with Replit
+            </Button>
           </div>
 
           <div className="mt-6 text-center">
