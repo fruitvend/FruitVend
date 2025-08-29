@@ -30,7 +30,6 @@ import Checkout from "@/pages/checkout";
 import OrderConfirmation from "@/pages/order-confirmation";
 import UserSettings from "@/pages/user-settings";
 import VerifyEmail from "@/pages/verify-email";
-import AuthPage from "@/pages/auth";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -51,7 +50,6 @@ function Router() {
           <Route path="/auth-test" component={AuthTest} />
           <Route path="/login-test" component={LoginTest} />
           <Route path="/verify-email" component={VerifyEmail} />
-          <Route path="/auth" component={AuthPage} />
         </>
       ) : (
         <>

@@ -8,13 +8,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useGlobalCart } from "@/hooks/useGlobalCart";
-import { useLocation } from "wouter";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
   
   // Fetch featured products for preview (publicly accessible)
   const { data: products, isLoading: productsLoading } = useQuery({
@@ -277,7 +275,7 @@ export default function Landing() {
   const handleLogin = () => {
     console.log("FruitVend: Initiating login...");
     console.log("FruitVend: Current URL:", window.location.href);
-    console.log("FruitVend: Redirecting to /auth");
+    console.log("FruitVend: Redirecting to /api/login");
     
     // Clear any existing auth errors
     setAuthError(null);
@@ -288,7 +286,7 @@ export default function Landing() {
     }
     
     try {
-      setLocation("/auth");
+      window.location.href = "/api/login";
     } catch (error) {
       console.error("FruitVend: Error during login redirect:", error);
       setAuthError("Failed to start login process. Please try again.");

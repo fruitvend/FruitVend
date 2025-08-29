@@ -3,7 +3,6 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { emailService } from "./emailService";
-import { customAuth } from "./customAuth";
 import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
 import {
   ObjectStorageService,
@@ -28,9 +27,7 @@ import {
   insertCartItemSchema,
   insertSubscriptionPlanSchema,
   insertVendorSubscriptionSchema,
-  insertFeeStructureSchema,
-  emailSignupSchema,
-  emailLoginSchema
+  insertFeeStructureSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -178,182 +175,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error verifying email:", error);
       res.redirect('/?verified=false&message=' + encodeURIComponent('Failed to verify email'));
-    }
-  });
-
-  // Custom email authentication routes
-  app.post('/api/auth/signup', async (req, res) => {
-    try {
-      const signupData = emailSignupSchema.parse(req.body);
-      const result = await customAuth.signUp(signupData);
-      
-      if (result.success) {
-        res.status(201).json(result);
-      } else {
-        res.status(400).json(result);
-      }
-    } catch (error) {
-      console.error("Error during signup:", error);
-      if (error.name === 'ZodError') {
-        res.status(400).json({ 
-          success: false, 
-          message: "Invalid input data",
-          errors: error.errors 
-        });
-      } else {
-        res.status(500).json({ 
-          success: false, 
-          message: "Signup failed. Please try again." 
-        });
-      }
-    }
-  });
-
-  app.post('/api/auth/signin', async (req, res) => {
-    try {
-      const loginData = emailLoginSchema.parse(req.body);
-      const result = await customAuth.signIn(loginData);
-      
-      if (result.success) {
-        // Create session for the user
-        req.session.user = {
-          claims: {
-            sub: result.user.id,
-            email: result.user.email,
-            first_name: result.user.firstName,
-            last_name: result.user.lastName,
-            role: result.user.role,
-            exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60) // 7 days
-          }
-        };
-        
-        await new Promise((resolve, reject) => {
-          req.session.save((err) => {
-            if (err) reject(err);
-            else resolve(true);
-          });
-        });
-        
-        res.json(result);
-      } else {
-        res.status(401).json(result);
-      }
-    } catch (error) {
-      console.error("Error during signin:", error);
-      if (error.name === 'ZodError') {
-        res.status(400).json({ 
-          success: false, 
-          message: "Invalid input data",
-          errors: error.errors 
-        });
-      } else {
-        res.status(500).json({ 
-          success: false, 
-          message: "Login failed. Please try again." 
-        });
-      }
-    }
-  });
-
-  app.post('/api/auth/change-password', isAuthenticated, async (req, res) => {
-    try {
-      const { currentPassword, newPassword } = req.body;
-      const userId = req.user.claims.sub;
-      
-      if (!currentPassword || !newPassword) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Current password and new password are required" 
-        });
-      }
-
-      if (newPassword.length < 8) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "New password must be at least 8 characters" 
-        });
-      }
-
-      const result = await customAuth.changePassword(userId, currentPassword, newPassword);
-      
-      if (result.success) {
-        res.json(result);
-      } else {
-        res.status(400).json(result);
-      }
-    } catch (error) {
-      console.error("Error changing password:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "Failed to change password. Please try again." 
-      });
-    }
-  });
-
-  app.patch('/api/auth/profile', isAuthenticated, async (req, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { firstName, lastName, email } = req.body;
-      
-      if (!userId) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "User ID is required" 
-        });
-      }
-
-      // Update user profile
-      const updatedUser = await storage.updateUser(userId, {
-        firstName,
-        lastName,
-        email
-      });
-      
-      res.json({ 
-        success: true, 
-        message: "Profile updated successfully",
-        user: updatedUser
-      });
-    } catch (error) {
-      console.error("Error updating profile:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "Failed to update profile. Please try again." 
-      });
-    }
-  });
-
-  app.delete('/api/auth/account', isAuthenticated, async (req, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      
-      if (!userId) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "User ID is required" 
-        });
-      }
-
-      // Delete the user account and all associated data
-      await storage.deleteUser(userId);
-      
-      // Clear the session
-      req.session.destroy((err) => {
-        if (err) {
-          console.error("Error destroying session:", err);
-        }
-      });
-      
-      res.json({ 
-        success: true, 
-        message: "Account successfully deleted" 
-      });
-    } catch (error) {
-      console.error("Error deleting account:", error);
-      res.status(500).json({ 
-        success: false, 
-        message: "Failed to delete account. Please try again." 
-      });
     }
   });
 

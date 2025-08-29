@@ -26,7 +26,7 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table for both OAuth and custom auth
+// User storage table for Replit Auth
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
@@ -38,10 +38,6 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false),
   emailVerificationToken: varchar("email_verification_token"),
   emailVerificationExpiry: timestamp("email_verification_expiry"),
-  // Password authentication fields
-  passwordHash: varchar("password_hash"), // For custom email/password auth
-  authProvider: varchar("auth_provider").default("oauth"), // oauth, email, google, etc.
-  oauthId: varchar("oauth_id"), // Store the OAuth provider ID separately
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -327,25 +323,3 @@ export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;
 export type FeeStructure = typeof feeStructure.$inferSelect;
 export type InsertEmailVerificationToken = z.infer<typeof insertEmailVerificationTokenSchema>;
 export type EmailVerificationToken = typeof emailVerificationTokens.$inferSelect;
-
-// Schema for custom email signup
-export const emailSignupSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string(),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-export type EmailSignup = z.infer<typeof emailSignupSchema>;
-
-// Schema for email login
-export const emailLoginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
-});
-
-export type EmailLogin = z.infer<typeof emailLoginSchema>;
