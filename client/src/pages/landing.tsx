@@ -8,11 +8,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useGlobalCart } from "@/hooks/useGlobalCart";
+import { useLocation } from "wouter";
 
 export default function Landing() {
   const [authError, setAuthError] = useState<string | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   
   // Fetch featured products for preview (publicly accessible)
   const { data: products, isLoading: productsLoading } = useQuery({
