@@ -178,6 +178,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // OAuth routes
+  app.get('/api/auth/google', (req, res) => {
+    // Store the referring page for post-login redirect
+    const returnTo = req.get('Referer') || '/';
+    req.session.returnTo = returnTo;
+    
+    // Redirect to existing Replit OAuth that handles Google
+    res.redirect('/api/login');
+  });
+
+  app.get('/api/auth/github', (req, res) => {
+    // Store the referring page for post-login redirect
+    const returnTo = req.get('Referer') || '/';
+    req.session.returnTo = returnTo;
+    
+    // Redirect to existing Replit OAuth that handles GitHub
+    res.redirect('/api/login');
+  });
+
+  app.get('/api/auth/apple', (req, res) => {
+    // Store the referring page for post-login redirect
+    const returnTo = req.get('Referer') || '/';
+    req.session.returnTo = returnTo;
+    
+    // Redirect to existing Replit OAuth that handles Apple
+    res.redirect('/api/login');
+  });
+
   // Email signup endpoint
   app.post('/api/auth/email-signup', async (req, res) => {
     try {
@@ -225,7 +253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: user.id 
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in email signup:", error);
       res.status(500).json({ 
         message: "Failed to create account. Please try again." 
@@ -369,7 +397,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = await storage.getUser(req.user.claims.sub);
         if (user?.email && vendor.businessName) {
-          await sendVendorWelcomeEmail(user.email, vendor.businessName);
+          await emailService.sendVendorWelcomeEmail(user.email, vendor.businessName);
         }
       } catch (emailError) {
         console.error("Failed to send welcome email:", emailError);
@@ -720,7 +748,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = await storage.getUser(req.user.claims.sub);
         if (user?.email) {
-          await sendOrderConfirmationEmail(user.email, user.firstName || 'Customer', {
+          await emailService.sendOrderConfirmationEmail(user.email, {
             id: order.id,
             total: order.totalAmount,
             status: order.status
@@ -758,19 +786,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         for (const [vendorId, items] of Array.from(vendorOrders.entries())) {
           const vendor = await storage.getVendor(vendorId);
           if (vendor?.email) {
-            await sendVendorOrderNotificationEmail(
+            await emailService.sendVendorOrderNotificationEmail(
               vendor.email,
-              vendor.businessName || 'Vendor',
               {
                 id: order.id,
                 total: order.totalAmount,
-                status: order.status
-              },
-              {
-                name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Customer',
-                email: user?.email || 'N/A'
-              },
-              items
+                status: order.status,
+                items,
+                customer: {
+                  name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Customer',
+                  email: user?.email || 'N/A'
+                }
+              }
             );
           }
         }

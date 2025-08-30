@@ -16,6 +16,71 @@ export interface EmailVerificationResult {
 }
 
 export class EmailService {
+  async sendVendorWelcomeEmail(vendorEmail: string, vendorName: string): Promise<EmailVerificationResult> {
+    try {
+      if (!process.env.SENDGRID_API_KEY) {
+        return { success: false, message: 'Email service not configured' };
+      }
+
+      const msg = {
+        to: vendorEmail,
+        from: { email: this.FROM_EMAIL, name: 'FruitVend Team' },
+        subject: 'Welcome to FruitVend - Your vendor account is ready!',
+        html: `<h1>Welcome ${vendorName}!</h1><p>Your vendor account has been created successfully.</p>`,
+        text: `Welcome ${vendorName}! Your vendor account has been created successfully.`
+      };
+
+      await sgMail.send(msg);
+      return { success: true, message: 'Welcome email sent successfully' };
+    } catch (error) {
+      console.error('Error sending vendor welcome email:', error);
+      return { success: false, message: 'Failed to send welcome email' };
+    }
+  }
+
+  async sendOrderConfirmationEmail(userEmail: string, orderDetails: any): Promise<EmailVerificationResult> {
+    try {
+      if (!process.env.SENDGRID_API_KEY) {
+        return { success: false, message: 'Email service not configured' };
+      }
+
+      const msg = {
+        to: userEmail,
+        from: { email: this.FROM_EMAIL, name: 'FruitVend Team' },
+        subject: 'Order Confirmation - FruitVend',
+        html: `<h1>Order Confirmed!</h1><p>Your order has been placed successfully.</p>`,
+        text: 'Your order has been placed successfully.'
+      };
+
+      await sgMail.send(msg);
+      return { success: true, message: 'Order confirmation sent successfully' };
+    } catch (error) {
+      console.error('Error sending order confirmation:', error);
+      return { success: false, message: 'Failed to send order confirmation' };
+    }
+  }
+
+  async sendVendorOrderNotificationEmail(vendorEmail: string, orderDetails: any): Promise<EmailVerificationResult> {
+    try {
+      if (!process.env.SENDGRID_API_KEY) {
+        return { success: false, message: 'Email service not configured' };
+      }
+
+      const msg = {
+        to: vendorEmail,
+        from: { email: this.FROM_EMAIL, name: 'FruitVend Team' },
+        subject: 'New Order Received - FruitVend',
+        html: `<h1>New Order!</h1><p>You have received a new order.</p>`,
+        text: 'You have received a new order.'
+      };
+
+      await sgMail.send(msg);
+      return { success: true, message: 'Vendor notification sent successfully' };
+    } catch (error) {
+      console.error('Error sending vendor notification:', error);
+      return { success: false, message: 'Failed to send vendor notification' };
+    }
+  }
   private readonly FROM_EMAIL = 'noreply@fruitvend.com';
   private readonly VERIFICATION_URL_BASE = process.env.NODE_ENV === 'production' 
     ? 'https://fruitvend.com'
