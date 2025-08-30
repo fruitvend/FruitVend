@@ -30,7 +30,7 @@ export default function ResetPassword() {
   const { toast } = useToast();
 
   // Extract token from URL
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get('token');
 
   const form = useForm<ResetPasswordForm>({
