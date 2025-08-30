@@ -199,7 +199,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create user account with unverified email
       const user = await storage.createUser({
-        username,
         email,
         firstName: username, // Use username as firstName initially
         emailVerified: false,
