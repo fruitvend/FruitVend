@@ -7,14 +7,20 @@ FruitVend is a modern web application connecting consumers with local fruit grow
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
-**August 30, 2025 - Email Verification System Implemented:**
+**August 30, 2025 - Email Verification System & Enhanced User Schema:**
 - **Feature**: Complete email verification system for new user accounts
 - **Implementation**: SendGrid integration with 24-hour expiring verification tokens
 - **Files Added**: `server/emailService.ts`, `client/src/pages/verify-email.tsx`
 - **Files Updated**: `server/replitAuth.ts`, `server/routes.ts`, `server/storage.ts`, `shared/schema.ts`
-- **Database**: Added `email_verified` column to users table with migration
+- **Database Schema Updates**: Enhanced users table with comprehensive authentication columns:
+  - `email_verified` (boolean) - Email verification status
+  - `email_verification_token` (varchar) - Verification token storage
+  - `email_verification_expiry` (timestamp) - Token expiration management
+  - `password_hash` (varchar) - For future local authentication support
+  - `oauth_id` (varchar) - OAuth provider identification
 - **Integration**: Seamless integration with existing Replit Auth (OIDC) flow
-- **Status**: Deployed and ready for production
+- **Data**: 2 existing users migrated successfully with all new columns
+- **Status**: Production-ready with enhanced authentication capabilities
 
 **August 19, 2025 - Production Error Fix:**
 - **Issue**: `Cannot read properties of undefined (reading 'name')` error in production subscription flow
