@@ -12,6 +12,7 @@ import {
   vendorSubscriptions,
   feeStructure,
   emailVerificationTokens,
+  passwordResetTokens,
   type User,
   type UpsertUser,
   type Vendor,
@@ -38,6 +39,8 @@ import {
   type InsertFeeStructure,
   type EmailVerificationToken,
   type InsertEmailVerificationToken,
+  type PasswordResetToken,
+  type InsertPasswordResetToken,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, like, or, isNotNull } from "drizzle-orm";
@@ -137,6 +140,11 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
   }
 
@@ -837,6 +845,47 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEmailVerificationToken(tokenId: string): Promise<void> {
     await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.id, tokenId));
+  }
+
+  // Password reset token methods
+  async createPasswordResetToken(data: InsertPasswordResetToken): Promise<PasswordResetToken> {
+    const [token] = await db.insert(passwordResetTokens).values(data).returning();
+    return token;
+  }
+
+  async getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined> {
+    const [resetToken] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(and(
+        eq(passwordResetTokens.token, token),
+        sql`${passwordResetTokens.expiresAt} > NOW()`,
+        sql`${passwordResetTokens.usedAt} IS NULL`
+      ));
+    return resetToken;
+  }
+
+  async markPasswordResetTokenUsed(tokenId: string): Promise<void> {
+    await db
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(passwordResetTokens.id, tokenId));
+  }
+
+  async updateUserPassword(userId: string, passwordHash: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        passwordHash,
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async deletePasswordResetToken(tokenId: string): Promise<void> {
+    await db.delete(passwordResetTokens).where(eq(passwordResetTokens.id, tokenId));
   }
 }
 

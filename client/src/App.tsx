@@ -31,6 +31,8 @@ import OrderConfirmation from "@/pages/order-confirmation";
 import UserSettings from "@/pages/user-settings";
 import VerifyEmail from "@/pages/verify-email";
 import CustomAuth from "@/pages/custom-auth";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -52,6 +54,8 @@ function Router() {
           <Route path="/login-test" component={LoginTest} />
           <Route path="/verify-email" component={VerifyEmail} />
           <Route path="/auth" component={CustomAuth} />
+          <Route path="/forgot-password" component={ForgotPassword} />
+          <Route path="/reset-password" component={ResetPassword} />
         </>
       ) : (
         <>

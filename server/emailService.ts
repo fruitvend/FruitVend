@@ -166,17 +166,17 @@ export class EmailService {
       }
 
       // Mark email as verified
-      await storage.markEmailAsVerified(verificationToken.userId);
+      await storage.markEmailAsVerified(verificationToken.userId!);
       
       // Mark token as used
-      await storage.deleteEmailVerificationToken(verificationToken.id);
+      await storage.deleteEmailVerificationToken(verificationToken.id!);
 
       console.log('Email verified successfully for user:', verificationToken.userId);
       
       return {
         success: true,
         message: 'Email verified successfully',
-        userId: verificationToken.userId
+        userId: verificationToken.userId!
       };
 
     } catch (error) {
@@ -349,6 +349,136 @@ If you didn't create an account with FruitVend, you can safely ignore this email
 
 © 2025 FruitVend. Connecting communities with fresh, local produce.
     `;
+  }
+
+  // Password reset email methods
+  async sendPasswordResetEmail(userId: string, email: string, firstName?: string): Promise<EmailVerificationResult> {
+    try {
+      console.log('=== SENDING PASSWORD RESET EMAIL ===');
+      console.log('User ID:', userId);
+      console.log('Email:', email);
+      
+      if (!process.env.SENDGRID_API_KEY) {
+        console.error('SendGrid API key not configured');
+        return {
+          success: false,
+          message: 'Email service not configured'
+        };
+      }
+
+      // Generate secure reset token
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2 hours
+
+      // Store token in database
+      await storage.createPasswordResetToken({
+        userId,
+        token,
+        email,
+        expiresAt
+      });
+
+      // Create reset URL
+      const resetUrl = `${this.VERIFICATION_URL_BASE}/reset-password?token=${token}`;
+
+      // Prepare email content
+      const name = firstName ? ` ${firstName}` : '';
+      const msg = {
+        to: email,
+        from: {
+          email: this.FROM_EMAIL,
+          name: 'FruitVend Team'
+        },
+        subject: 'Reset your FruitVend password',
+        html: this.getPasswordResetEmailTemplate(name, resetUrl),
+        text: this.getPasswordResetEmailText(name, resetUrl)
+      };
+
+      // Send email
+      await sgMail.send(msg);
+      
+      console.log('Password reset email sent successfully to:', email);
+      
+      return {
+        success: true,
+        message: 'Password reset email sent successfully',
+        token
+      };
+
+    } catch (error) {
+      console.error('Error sending password reset email:', error);
+      return {
+        success: false,
+        message: 'Failed to send password reset email'
+      };
+    }
+  }
+
+  private getPasswordResetEmailTemplate(name: string, resetUrl: string): string {
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset your FruitVend password</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+    .header { text-align: center; margin-bottom: 30px; }
+    .logo { font-size: 28px; font-weight: bold; color: #2563eb; }
+    .content { background: #f8fafc; padding: 30px; border-radius: 8px; }
+    .button { display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+    .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🍎 FruitVend</div>
+    </div>
+    
+    <div class="content">
+      <h2>Reset your password</h2>
+      <p>Hi${name}!</p>
+      
+      <p>You requested to reset your password for your FruitVend account. Click the button below to create a new password:</p>
+      
+      <a href="${resetUrl}" class="button">Reset Password</a>
+      
+      <p>Or copy and paste this link into your browser:</p>
+      <p style="word-break: break-all; color: #2563eb;">${resetUrl}</p>
+      
+      <p><strong>This link will expire in 2 hours</strong> for your security.</p>
+      
+      <p>If you didn't request a password reset, please ignore this email. Your password will remain unchanged.</p>
+    </div>
+    
+    <div class="footer">
+      <p>Thank you,<br>The FruitVend Team</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+  }
+
+  private getPasswordResetEmailText(name: string, resetUrl: string): string {
+    return `
+Hi${name}!
+
+You requested to reset your password for your FruitVend account.
+
+To create a new password, please click the link below:
+${resetUrl}
+
+This link will expire in 2 hours for your security.
+
+If you didn't request a password reset, please ignore this email. Your password will remain unchanged.
+
+Thank you,
+The FruitVend Team
+`;
   }
 }
 

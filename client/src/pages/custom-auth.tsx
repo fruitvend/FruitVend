@@ -254,7 +254,7 @@ export default function CustomAuth() {
                 </form>
               </Form>
 
-              <div className="text-center">
+              <div className="text-center space-y-2">
                 <Button
                   variant="ghost"
                   onClick={() => setIsSignup(!isSignup)}
@@ -263,6 +263,16 @@ export default function CustomAuth() {
                 >
                   {isSignup ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
                 </Button>
+                
+                {!isSignup && (
+                  <div>
+                    <Link href="/forgot-password">
+                      <Button variant="link" className="text-sm p-0 h-auto" data-testid="link-forgot-password">
+                        Forgot your password?
+                      </Button>
+                    </Link>
+                  </div>
+                )}
               </div>
               
               <Button 

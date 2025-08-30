@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { emailService } from "./emailService";
+import bcrypt from "bcrypt";
 import { setupAuth, isAuthenticated, requireAdmin, requireVendor, requireCustomer } from "./replitAuth";
 import {
   ObjectStorageService,
@@ -92,12 +93,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { currentPassword, newPassword } = req.body;
+      const user = await storage.getUser(userId);
       
-      // For OAuth users, password changes aren't supported directly
-      // This would typically require provider-specific handling
-      res.status(501).json({ 
-        message: "Password changes are managed through your authentication provider (Replit). Please update your password in your Replit account settings." 
-      });
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if this is an OAuth user without a password
+      if (!user.passwordHash) {
+        return res.status(400).json({ 
+          message: "Password changes for OAuth users are managed through your authentication provider (Google, GitHub, Apple). Please update your password in your provider's account settings." 
+        });
+      }
+
+      // Verify current password
+      const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!isCurrentPasswordValid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      // Hash and update new password
+      const hashedNewPassword = await bcrypt.hash(newPassword, 12);
+      await storage.updateUserPassword(userId, hashedNewPassword);
+      
+      res.json({ message: "Password updated successfully" });
     } catch (error) {
       console.error("Error changing password:", error);
       res.status(500).json({ message: "Failed to change password" });
@@ -118,6 +137,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting account:", error);
       res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
+  // Password reset routes
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email || !email.includes('@')) {
+        return res.status(400).json({ message: "Valid email address is required" });
+      }
+
+      // Check if user exists and has a password (not OAuth-only)
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        // Don't reveal whether email exists or not for security
+        return res.json({ 
+          message: "If an account with this email exists, you will receive a password reset link." 
+        });
+      }
+
+      if (!user.passwordHash) {
+        return res.status(400).json({ 
+          message: "This account uses social login (Google, GitHub, Apple). Please use the 'Sign in with provider' option instead." 
+        });
+      }
+
+      // Send password reset email
+      const result = await emailService.sendPasswordResetEmail(
+        user.id,
+        user.email!,
+        user.firstName
+      );
+
+      if (result.success) {
+        res.json({ message: "Password reset email sent successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to send password reset email" });
+      }
+    } catch (error) {
+      console.error("Error sending password reset email:", error);
+      res.status(500).json({ message: "Failed to send password reset email" });
+    }
+  });
+
+  app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+      const { token, newPassword } = req.body;
+      
+      if (!token || !newPassword) {
+        return res.status(400).json({ message: "Token and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+
+      // Verify reset token
+      const resetToken = await storage.getPasswordResetToken(token);
+      
+      if (!resetToken) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Hash new password and update user
+      const hashedPassword = await bcrypt.hash(newPassword, 12);
+      await storage.updateUserPassword(resetToken.userId, hashedPassword);
+      
+      // Mark token as used
+      await storage.markPasswordResetTokenUsed(resetToken.id);
+      
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      res.status(500).json({ message: "Failed to reset password" });
     }
   });
 
