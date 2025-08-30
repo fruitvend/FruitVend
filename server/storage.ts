@@ -41,10 +41,13 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, like, or, isNotNull } from "drizzle-orm";
+import { randomUUID } from "crypto";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: Omit<UpsertUser, 'id'>): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, userData: Partial<User>): Promise<User>;
   deleteUser(id: string): Promise<void>;
@@ -134,6 +137,40 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(userData: Omit<UpsertUser, 'id'>): Promise<User> {
+    // Set role based on email - admin for specific email, otherwise customer by default
+    const role = userData.email === "fruitvend123@gmail.com" ? "admin" : "customer";
+    
+    // Generate a unique ID for the user
+    const userId = randomUUID();
+    
+    // Hash password if provided
+    let passwordHash = undefined;
+    if ('passwordHash' in userData && userData.passwordHash) {
+      const bcrypt = await import('bcrypt');
+      passwordHash = await bcrypt.hash(userData.passwordHash as string, 10);
+    }
+    
+    const [user] = await db
+      .insert(users)
+      .values({ 
+        ...userData, 
+        id: userId,
+        role, 
+        emailVerified: userData.emailVerified || false,
+        passwordHash,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     return user;
   }
 

@@ -1,13 +1,74 @@
 import React, { useState } from 'react';
 import { useLocation } from 'wouter';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Github, Mail, ArrowLeft } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import { Github, Mail, ArrowLeft, Loader2 } from 'lucide-react';
+
+const emailSignupSchema = z.object({
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+type EmailSignupForm = z.infer<typeof emailSignupSchema>;
 
 export default function CustomAuth() {
   const [, setLocation] = useLocation();
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [isSignup, setIsSignup] = useState(true);
+  const { toast } = useToast();
+
+  const form = useForm<EmailSignupForm>({
+    resolver: zodResolver(emailSignupSchema),
+    defaultValues: {
+      username: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const signupMutation = useMutation({
+    mutationFn: async (data: EmailSignupForm) => {
+      return apiRequest('POST', '/api/auth/email-signup', {
+        username: data.username,
+        email: data.email,
+        password: data.password,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Account Created!",
+        description: "Please check your email to verify your account.",
+      });
+      setLocation('/verify-email');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Signup Failed",
+        description: error.message || "An error occurred during signup.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: EmailSignupForm) => {
+    signupMutation.mutate(data);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
@@ -85,9 +146,124 @@ export default function CustomAuth() {
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-center text-gray-600 dark:text-gray-400">
-                Email signup form will be integrated with your existing email verification system.
-              </p>
+              <div className="text-center">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  {isSignup ? 'Create Account' : 'Sign In'}
+                </h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  {isSignup ? 'Join FruitVend with your email' : 'Welcome back to FruitVend'}
+                </p>
+              </div>
+
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  {isSignup && (
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Enter your username"
+                              data-testid="input-username"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="email"
+                            placeholder="Enter your email"
+                            data-testid="input-email"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="password"
+                            placeholder="Enter your password"
+                            data-testid="input-password"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {isSignup && (
+                    <FormField
+                      control={form.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm Password</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="password"
+                              placeholder="Confirm your password"
+                              data-testid="input-confirm-password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-green-600 hover:bg-green-700"
+                    disabled={signupMutation.isPending}
+                    data-testid="button-submit-email-auth"
+                  >
+                    {signupMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {isSignup ? 'Creating Account...' : 'Signing In...'}
+                      </>
+                    ) : (
+                      isSignup ? 'Create Account' : 'Sign In'
+                    )}
+                  </Button>
+                </form>
+              </Form>
+
+              <div className="text-center">
+                <Button
+                  variant="ghost"
+                  onClick={() => setIsSignup(!isSignup)}
+                  className="text-sm"
+                  data-testid="button-toggle-signup-signin"
+                >
+                  {isSignup ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
+                </Button>
+              </div>
               
               <Button 
                 onClick={() => setShowEmailForm(false)}

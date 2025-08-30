@@ -178,6 +178,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email signup endpoint
+  app.post('/api/auth/email-signup', async (req, res) => {
+    try {
+      const { username, email, password } = req.body;
+
+      if (!username || !email || !password) {
+        return res.status(400).json({ 
+          message: "Username, email, and password are required" 
+        });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ 
+          message: "An account with this email already exists" 
+        });
+      }
+
+      // Create user account with unverified email
+      const user = await storage.createUser({
+        username,
+        email,
+        firstName: username, // Use username as firstName initially
+        emailVerified: false,
+        passwordHash: password, // This will be hashed in storage
+      });
+
+      // Send verification email
+      const result = await emailService.sendVerificationEmail(
+        user.id,
+        email,
+        username
+      );
+
+      if (result.success) {
+        res.status(201).json({ 
+          message: "Account created successfully. Please check your email to verify your account.",
+          userId: user.id 
+        });
+      } else {
+        // User was created but email failed to send
+        res.status(201).json({ 
+          message: "Account created but verification email failed to send. Please try resending.",
+          userId: user.id 
+        });
+      }
+    } catch (error) {
+      console.error("Error in email signup:", error);
+      res.status(500).json({ 
+        message: "Failed to create account. Please try again." 
+      });
+    }
+  });
+
   // Production environment diagnostic endpoint
   app.get("/api/debug/production", async (req, res) => {
     try {
