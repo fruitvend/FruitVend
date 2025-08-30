@@ -168,8 +168,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send password reset email
       const result = await emailService.sendPasswordResetEmail(
         user.id,
-        user.email!,
-        user.firstName
+        user.email || '',
+        user.firstName || undefined
       );
 
       if (result.success) {
@@ -204,10 +204,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Hash new password and update user
       const hashedPassword = await bcrypt.hash(newPassword, 12);
-      await storage.updateUserPassword(resetToken.userId, hashedPassword);
+      await storage.updateUserPassword(resetToken.userId!, hashedPassword);
       
       // Mark token as used
-      await storage.markPasswordResetTokenUsed(resetToken.id);
+      await storage.markPasswordResetTokenUsed(resetToken.id!);
       
       res.json({ message: "Password reset successfully" });
     } catch (error) {
