@@ -178,39 +178,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Twitter/X OAuth routes (placeholder for future implementation)
-  app.get('/api/auth/twitter', (req, res) => {
-    res.status(501).json({ 
-      message: "Twitter OAuth integration coming soon. Please use email signup or Replit login for now." 
-    });
-  });
-
-  app.get('/api/auth/twitter/callback', (req, res) => {
-    res.redirect('/?error=twitter_not_implemented&message=' + encodeURIComponent('Twitter login not yet available'));
-  });
-
-  // Apple OAuth routes (placeholder for future implementation)
-  app.get('/api/auth/apple', (req, res) => {
-    res.status(501).json({ 
-      message: "Apple OAuth integration coming soon. Please use email signup or Replit login for now." 
-    });
-  });
-
-  app.get('/api/auth/apple/callback', (req, res) => {
-    res.redirect('/?error=apple_not_implemented&message=' + encodeURIComponent('Apple login not yet available'));
-  });
-
-  // GitHub OAuth routes (placeholder for future implementation)
-  app.get('/api/auth/github', (req, res) => {
-    res.status(501).json({ 
-      message: "GitHub OAuth integration coming soon. Please use email signup or Replit login for now." 
-    });
-  });
-
-  app.get('/api/auth/github/callback', (req, res) => {
-    res.redirect('/?error=github_not_implemented&message=' + encodeURIComponent('GitHub login not yet available'));
-  });
-
   // Email signup endpoint
   app.post('/api/auth/email-signup', async (req, res) => {
     try {
@@ -232,6 +199,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create user account with unverified email
       const user = await storage.createUser({
+        username,
         email,
         firstName: username, // Use username as firstName initially
         emailVerified: false,
