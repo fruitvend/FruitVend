@@ -275,7 +275,7 @@ export default function Landing() {
   const handleLogin = () => {
     console.log("FruitVend: Initiating login...");
     console.log("FruitVend: Current URL:", window.location.href);
-    console.log("FruitVend: Redirecting to /api/login");
+    console.log("FruitVend: Redirecting to /auth");
     
     // Clear any existing auth errors
     setAuthError(null);
@@ -286,7 +286,7 @@ export default function Landing() {
     }
     
     try {
-      window.location.href = "/api/login";
+      setLocation("/auth");
     } catch (error) {
       console.error("FruitVend: Error during login redirect:", error);
       setAuthError("Failed to start login process. Please try again.");
@@ -360,8 +360,8 @@ export default function Landing() {
       
       // Redirect to Replit authentication
       console.log("=== REDIRECTING TO REPLIT AUTH ===");
-      console.log("Redirect URL: /api/login");
-      window.location.href = "/api/login";
+      console.log("Redirect URL: /auth");
+      setLocation("/auth");
     } catch (error) {
       console.error("=== VENDOR SIGNUP FLOW ERROR ===");
       console.error("Error details:", error);
