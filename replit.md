@@ -7,6 +7,34 @@ FruitVend is a modern web application connecting consumers with local fruit grow
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+**August 31, 2025 - Password Reset System Complete:**
+- **Feature**: Complete password reset functionality with email verification
+- **Implementation**: SendGrid integration with 2-hour expiring tokens and one-time use security
+- **Files Added**: `client/src/pages/forgot-password.tsx`, `client/src/pages/reset-password.tsx`
+- **Files Updated**: `server/routes.ts`, `server/emailService.ts`, `server/storage.ts`, `shared/schema.ts`
+- **Database Schema Updates**: Development database enhanced with:
+  - `username` column added to `users` table with unique constraint
+  - `password_reset_tokens` table created with token management
+- **Security Features**: Token expiration (2 hours), one-time use, doesn't reveal email existence
+- **Status**: ✅ Development working perfectly, ⚠️ Production needs database schema sync
+
+**CRITICAL: Production Database Schema Sync Required**
+- **Issue**: Production database missing schema updates (username column + password_reset_tokens table)
+- **Error**: 500 Internal Server Error on fruitvend.com password reset attempts
+- **Solution Needed**: Apply same database schema changes to production:
+  ```sql
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR UNIQUE;
+  CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id VARCHAR REFERENCES users(id) ON DELETE CASCADE,
+    token VARCHAR NOT NULL UNIQUE,
+    email VARCHAR NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+  );
+  ```
+
 **August 30, 2025 - Email Verification System & Enhanced User Schema:**
 - **Feature**: Complete email verification system for new user accounts
 - **Implementation**: SendGrid integration with 24-hour expiring verification tokens
