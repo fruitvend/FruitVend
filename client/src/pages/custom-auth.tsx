@@ -37,6 +37,10 @@ export default function CustomAuth() {
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [isSignup, setIsSignup] = useState(true);
   const { toast } = useToast();
+  
+  // Simple state for signin form
+  const [signinEmail, setSigninEmail] = useState('');
+  const [signinPassword, setSigninPassword] = useState('');
 
   const signupForm = useForm<EmailSignupForm>({
     resolver: zodResolver(emailSignupSchema),
@@ -297,51 +301,42 @@ export default function CustomAuth() {
                   </form>
                 </Form>
               ) : (
-                <Form {...signinForm}>
-                  <form onSubmit={signinForm.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={signinForm.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="email"
-                              placeholder="Enter your email"
-                              data-testid="input-email"
-                              disabled={false}
-                              autoComplete="email"
-                              className="focus:ring-2 focus:ring-green-500 cursor-text bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                <div className="space-y-4">
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    if (signinEmail && signinPassword) {
+                      signinMutation.mutate({ email: signinEmail, password: signinPassword });
+                    }
+                  }} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="Enter your email"
+                        value={signinEmail}
+                        onChange={(e) => setSigninEmail(e.target.value)}
+                        className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+                        data-testid="input-email"
+                        required
+                      />
+                    </div>
 
-                    <FormField
-                      control={signinForm.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="password"
-                              placeholder="Enter your password"
-                              data-testid="input-password"
-                              disabled={false}
-                              autoComplete="current-password"
-                              className="focus:ring-2 focus:ring-green-500 cursor-text bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Password
+                      </label>
+                      <input
+                        type="password"
+                        placeholder="Enter your password"
+                        value={signinPassword}
+                        onChange={(e) => setSigninPassword(e.target.value)}
+                        className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+                        data-testid="input-password"
+                        required
+                      />
+                    </div>
 
                     <Button 
                       type="submit" 
@@ -359,7 +354,7 @@ export default function CustomAuth() {
                       )}
                     </Button>
                   </form>
-                </Form>
+                </div>
               )}
 
               <div className="text-center space-y-2">
@@ -370,6 +365,9 @@ export default function CustomAuth() {
                     // Reset both forms when toggling
                     signupForm.reset();
                     signinForm.reset();
+                    // Reset simple signin state
+                    setSigninEmail('');
+                    setSigninPassword('');
                   }}
                   className="text-sm"
                   data-testid="button-toggle-signup-signin"
