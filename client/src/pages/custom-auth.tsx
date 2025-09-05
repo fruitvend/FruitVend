@@ -24,7 +24,13 @@ const emailSignupSchema = z.object({
   path: ["confirmPassword"],
 });
 
+const emailSigninSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
 type EmailSignupForm = z.infer<typeof emailSignupSchema>;
+type EmailSigninForm = z.infer<typeof emailSigninSchema>;
 
 export default function CustomAuth() {
   const [, setLocation] = useLocation();
@@ -32,7 +38,7 @@ export default function CustomAuth() {
   const [isSignup, setIsSignup] = useState(true);
   const { toast } = useToast();
 
-  const form = useForm<EmailSignupForm>({
+  const signupForm = useForm<EmailSignupForm>({
     resolver: zodResolver(emailSignupSchema),
     defaultValues: {
       username: '',
@@ -41,6 +47,16 @@ export default function CustomAuth() {
       confirmPassword: '',
     },
   });
+
+  const signinForm = useForm<EmailSigninForm>({
+    resolver: zodResolver(emailSigninSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const form = isSignup ? signupForm : signinForm;
 
   const signupMutation = useMutation({
     mutationFn: async (data: EmailSignupForm) => {
@@ -66,9 +82,39 @@ export default function CustomAuth() {
     },
   });
 
-  const onSubmit = (data: EmailSignupForm) => {
-    signupMutation.mutate(data);
+  const signinMutation = useMutation({
+    mutationFn: async (data: EmailSigninForm) => {
+      return apiRequest('POST', '/api/auth/email-signin', {
+        email: data.email,
+        password: data.password,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Welcome Back!",
+        description: "You have been signed in successfully.",
+      });
+      // Refresh the page to update auth state
+      window.location.href = '/';
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Sign In Failed",
+        description: error.message || "Invalid email or password.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: EmailSignupForm | EmailSigninForm) => {
+    if (isSignup) {
+      signupMutation.mutate(data as EmailSignupForm);
+    } else {
+      signinMutation.mutate(data as EmailSigninForm);
+    }
   };
+
+  const currentMutation = isSignup ? signupMutation : signinMutation;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-blue-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 px-4">
@@ -155,11 +201,11 @@ export default function CustomAuth() {
                 </p>
               </div>
 
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <Form {...(isSignup ? signupForm : signinForm)}>
+                <form onSubmit={(isSignup ? signupForm : signinForm).handleSubmit(onSubmit)} className="space-y-4">
                   {isSignup && (
                     <FormField
-                      control={form.control}
+                      control={signupForm.control}
                       name="username"
                       render={({ field }) => (
                         <FormItem>
@@ -178,7 +224,7 @@ export default function CustomAuth() {
                   )}
 
                   <FormField
-                    control={form.control}
+                    control={isSignup ? signupForm.control : signinForm.control}
                     name="email"
                     render={({ field }) => (
                       <FormItem>
@@ -197,7 +243,7 @@ export default function CustomAuth() {
                   />
 
                   <FormField
-                    control={form.control}
+                    control={isSignup ? signupForm.control : signinForm.control}
                     name="password"
                     render={({ field }) => (
                       <FormItem>
@@ -217,7 +263,7 @@ export default function CustomAuth() {
 
                   {isSignup && (
                     <FormField
-                      control={form.control}
+                      control={signupForm.control}
                       name="confirmPassword"
                       render={({ field }) => (
                         <FormItem>
@@ -239,10 +285,10 @@ export default function CustomAuth() {
                   <Button 
                     type="submit" 
                     className="w-full bg-green-600 hover:bg-green-700"
-                    disabled={signupMutation.isPending}
+                    disabled={currentMutation.isPending}
                     data-testid="button-submit-email-auth"
                   >
-                    {signupMutation.isPending ? (
+                    {currentMutation.isPending ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         {isSignup ? 'Creating Account...' : 'Signing In...'}

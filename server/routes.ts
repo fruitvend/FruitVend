@@ -356,6 +356,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email signin endpoint
+  app.post('/api/auth/email-signin', async (req, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ 
+          message: "Email and password are required" 
+        });
+      }
+
+      // Check if user exists
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ 
+          message: "Invalid email or password" 
+        });
+      }
+
+      // Check if user has a password (not OAuth-only)
+      if (!user.passwordHash) {
+        return res.status(400).json({ 
+          message: "This account uses social login (Google, GitHub, Apple). Please use the 'Sign in with provider' option instead." 
+        });
+      }
+
+      // Verify password
+      const passwordMatch = await bcrypt.compare(password, user.passwordHash);
+      if (!passwordMatch) {
+        return res.status(401).json({ 
+          message: "Invalid email or password" 
+        });
+      }
+
+      // For email authentication, we need to create a session manually
+      // Since this is email auth (not OAuth), we'll create a minimal session
+      req.login(user, (err) => {
+        if (err) {
+          console.error("Error creating session:", err);
+          return res.status(500).json({ 
+            message: "Failed to create session" 
+          });
+        }
+        
+        res.json({ 
+          message: "Signed in successfully",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            emailVerified: user.emailVerified
+          }
+        });
+      });
+
+    } catch (error: any) {
+      console.error("Error in email signin:", error);
+      res.status(500).json({ 
+        message: "Failed to sign in. Please try again." 
+      });
+    }
+  });
+
   // Production environment diagnostic endpoint
   app.get("/api/debug/production", async (req, res) => {
     try {
