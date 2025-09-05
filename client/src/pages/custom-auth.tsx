@@ -201,9 +201,9 @@ export default function CustomAuth() {
                 </p>
               </div>
 
-              <Form {...(isSignup ? signupForm : signinForm)}>
-                <form onSubmit={(isSignup ? signupForm : signinForm).handleSubmit(onSubmit)} className="space-y-4">
-                  {isSignup && (
+              {isSignup ? (
+                <Form {...signupForm}>
+                  <form onSubmit={signupForm.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={signupForm.control}
                       name="username"
@@ -221,47 +221,45 @@ export default function CustomAuth() {
                         </FormItem>
                       )}
                     />
-                  )}
 
-                  <FormField
-                    control={isSignup ? signupForm.control : signinForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="email"
-                            placeholder="Enter your email"
-                            data-testid="input-email"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={signupForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="email"
+                              placeholder="Enter your email"
+                              data-testid="input-email"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={isSignup ? signupForm.control : signinForm.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="password"
-                            placeholder="Enter your password"
-                            data-testid="input-password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={signupForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="password"
+                              placeholder="Enter your password"
+                              data-testid="input-password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  {isSignup && (
                     <FormField
                       control={signupForm.control}
                       name="confirmPassword"
@@ -280,25 +278,83 @@ export default function CustomAuth() {
                         </FormItem>
                       )}
                     />
-                  )}
 
-                  <Button 
-                    type="submit" 
-                    className="w-full bg-green-600 hover:bg-green-700"
-                    disabled={currentMutation.isPending}
-                    data-testid="button-submit-email-auth"
-                  >
-                    {currentMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {isSignup ? 'Creating Account...' : 'Signing In...'}
-                      </>
-                    ) : (
-                      isSignup ? 'Create Account' : 'Sign In'
-                    )}
-                  </Button>
-                </form>
-              </Form>
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-green-600 hover:bg-green-700"
+                      disabled={signupMutation.isPending}
+                      data-testid="button-submit-email-auth"
+                    >
+                      {signupMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating Account...
+                        </>
+                      ) : (
+                        'Create Account'
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              ) : (
+                <Form {...signinForm}>
+                  <form onSubmit={signinForm.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={signinForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="email"
+                              placeholder="Enter your email"
+                              data-testid="input-email"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={signinForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="password"
+                              placeholder="Enter your password"
+                              data-testid="input-password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-green-600 hover:bg-green-700"
+                      disabled={signinMutation.isPending}
+                      data-testid="button-submit-email-auth"
+                    >
+                      {signinMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Signing In...
+                        </>
+                      ) : (
+                        'Sign In'
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              )}
 
               <div className="text-center space-y-2">
                 <Button
