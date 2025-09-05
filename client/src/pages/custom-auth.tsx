@@ -359,7 +359,12 @@ export default function CustomAuth() {
               <div className="text-center space-y-2">
                 <Button
                   variant="ghost"
-                  onClick={() => setIsSignup(!isSignup)}
+                  onClick={() => {
+                    setIsSignup(!isSignup);
+                    // Reset both forms when toggling
+                    signupForm.reset();
+                    signinForm.reset();
+                  }}
                   className="text-sm"
                   data-testid="button-toggle-signup-signin"
                 >
