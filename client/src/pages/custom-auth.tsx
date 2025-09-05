@@ -84,6 +84,11 @@ export default function CustomAuth() {
 
   const signinMutation = useMutation({
     mutationFn: async (data: EmailSigninForm) => {
+      console.log('=== SIGNIN MUTATION DEBUG ===');
+      console.log('Mutation data:', data);
+      console.log('Email:', data.email);
+      console.log('Password length:', data.password?.length);
+      
       return apiRequest('POST', '/api/auth/email-signin', {
         email: data.email,
         password: data.password,
@@ -107,9 +112,16 @@ export default function CustomAuth() {
   });
 
   const onSubmit = (data: EmailSignupForm | EmailSigninForm) => {
+    console.log('=== FORM SUBMIT DEBUG ===');
+    console.log('isSignup:', isSignup);
+    console.log('Form data:', data);
+    console.log('Data keys:', Object.keys(data));
+    
     if (isSignup) {
+      console.log('Triggering signup mutation');
       signupMutation.mutate(data as EmailSignupForm);
     } else {
+      console.log('Triggering signin mutation');
       signinMutation.mutate(data as EmailSigninForm);
     }
   };
@@ -342,6 +354,12 @@ export default function CustomAuth() {
                       className="w-full bg-green-600 hover:bg-green-700"
                       disabled={signinMutation.isPending}
                       data-testid="button-submit-email-auth"
+                      onClick={() => {
+                        console.log('=== SIGNIN BUTTON CLICKED ===');
+                        console.log('Form errors:', signinForm.formState.errors);
+                        console.log('Form valid:', signinForm.formState.isValid);
+                        console.log('Form values:', signinForm.getValues());
+                      }}
                     >
                       {signinMutation.isPending ? (
                         <>
