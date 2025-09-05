@@ -21,6 +21,7 @@ export default function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const [email, setEmail] = useState('');
   const { toast } = useToast();
 
   const form = useForm<ForgotPasswordForm>({
@@ -30,13 +31,16 @@ export default function ForgotPassword() {
     },
   });
 
-  const onSubmit = async (data: ForgotPasswordForm) => {
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    
     setIsSubmitting(true);
     try {
-      const response = await apiRequest('POST', '/api/auth/forgot-password', data);
+      const response = await apiRequest('POST', '/api/auth/forgot-password', { email });
       
       if (response.ok) {
-        setSubmittedEmail(data.email);
+        setSubmittedEmail(email);
         setEmailSent(true);
         toast({
           title: "Email sent",
@@ -83,7 +87,7 @@ export default function ForgotPassword() {
                 variant="outline" 
                 onClick={() => {
                   setEmailSent(false);
-                  form.reset();
+                  setEmail('');
                 }}
                 data-testid="button-try-again"
               >
@@ -115,44 +119,38 @@ export default function ForgotPassword() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email address</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter your email"
-                        type="email"
-                        {...field}
-                        data-testid="input-email"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Email address
+              </label>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+                data-testid="input-email"
+                required
               />
-              
-              <Button 
-                type="submit" 
-                className="w-full"
-                disabled={isSubmitting}
-                data-testid="button-send-reset"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                    Sending...
-                  </>
-                ) : (
-                  'Send reset link'
-                )}
-              </Button>
-            </form>
-          </Form>
+            </div>
+            
+            <Button 
+              type="submit" 
+              className="w-full"
+              disabled={isSubmitting}
+              data-testid="button-send-reset"
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                  Sending...
+                </>
+              ) : (
+                'Send reset link'
+              )}
+            </Button>
+          </form>
 
           <div className="mt-6 text-center">
             <Link href="/auth">
