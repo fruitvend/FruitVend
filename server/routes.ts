@@ -378,7 +378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if user has a password (not OAuth-only)
       if (!user.passwordHash) {
         return res.status(400).json({ 
-          message: "This account uses social login (Google, GitHub, Apple). Please use the 'Sign in with provider' option instead." 
+          message: "This account was created with social login (Replit, Google, GitHub, Apple). Please use 'Continue with Replit' or set up a password first using 'Forgot Password'." 
         });
       }
 
