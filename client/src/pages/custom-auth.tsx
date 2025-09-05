@@ -310,6 +310,9 @@ export default function CustomAuth() {
                               type="email"
                               placeholder="Enter your email"
                               data-testid="input-email"
+                              disabled={false}
+                              autoComplete="email"
+                              className="focus:ring-2 focus:ring-green-500 cursor-text bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                               {...field}
                             />
                           </FormControl>
@@ -329,6 +332,9 @@ export default function CustomAuth() {
                               type="password"
                               placeholder="Enter your password"
                               data-testid="input-password"
+                              disabled={false}
+                              autoComplete="current-password"
+                              className="focus:ring-2 focus:ring-green-500 cursor-text bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                               {...field}
                             />
                           </FormControl>
