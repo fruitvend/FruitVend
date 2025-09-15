@@ -164,7 +164,7 @@ export class DatabaseStorage implements IStorage {
     let passwordHash = undefined;
     if ('passwordHash' in userData && userData.passwordHash) {
       const bcrypt = await import('bcrypt');
-      passwordHash = await bcrypt.hash(userData.passwordHash as string, 10);
+      passwordHash = await bcrypt.hash(userData.passwordHash as string, 12);
     }
     
     const [user] = await db
