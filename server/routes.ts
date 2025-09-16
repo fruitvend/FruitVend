@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
+import rateLimit from "express-rate-limit";
 import { storage } from "./storage";
 import { emailService } from "./emailService";
 import bcrypt from "bcrypt";
@@ -32,6 +33,23 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Rate limiting for authentication endpoints
+  const authRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 5, // Limit each IP to 5 requests per windowMs for auth endpoints
+    message: { message: "Too many authentication attempts, please try again later." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  const passwordResetRateLimit = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour 
+    max: 3, // Limit password reset attempts
+    message: { message: "Too many password reset requests, please try again later." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
   // Auth middleware
   await setupAuth(app);
 
@@ -141,7 +159,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Password reset routes
-  app.post('/api/auth/forgot-password', async (req, res) => {
+  app.post('/api/auth/forgot-password', passwordResetRateLimit, async (req, res) => {
     try {
       const { email } = req.body;
       
@@ -183,7 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/auth/reset-password', async (req, res) => {
+  app.post('/api/auth/reset-password', passwordResetRateLimit, async (req, res) => {
     try {
       const { token, newPassword } = req.body;
       
@@ -302,7 +320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email signup endpoint
-  app.post('/api/auth/email-signup', async (req, res) => {
+  app.post('/api/auth/email-signup', authRateLimit, async (req, res) => {
     try {
       const { username, email, password } = req.body;
 
@@ -357,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email signin endpoint
-  app.post('/api/auth/email-signin', async (req, res) => {
+  app.post('/api/auth/email-signin', authRateLimit, async (req, res) => {
     try {
       const { email, password } = req.body;
 

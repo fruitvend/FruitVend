@@ -290,10 +290,8 @@ export class DatabaseStorage implements IStorage {
 
   async getAllCategories(): Promise<Category[]> {
     try {
-      console.log("[STORAGE] getAllCategories - Starting query");
       const result = await db.select().from(categories);
-      console.log(`[STORAGE] getAllCategories - Found ${result.length} categories`);
-      if (result.length === 0) {
+      if (process.env.NODE_ENV === 'development' && result.length === 0) {
         console.log("[STORAGE] getAllCategories - WARNING: No categories found in database");
       }
       return result;
@@ -305,14 +303,13 @@ export class DatabaseStorage implements IStorage {
 
   async getCategoriesWithProductCount(): Promise<(Category & { productCount: number })[]> {
     try {
-      console.log("[STORAGE] getCategoriesWithProductCount - Starting");
-      
       // Get all categories first
       const allCategories = await db.select().from(categories);
-      console.log(`[STORAGE] getCategoriesWithProductCount - Found ${allCategories.length} categories`);
       
       if (allCategories.length === 0) {
-        console.log("[STORAGE] getCategoriesWithProductCount - WARNING: No categories found in database");
+        if (process.env.NODE_ENV === 'development') {
+          console.log("[STORAGE] getCategoriesWithProductCount - WARNING: No categories found in database");
+        }
         return [];
       }
       
@@ -326,7 +323,9 @@ export class DatabaseStorage implements IStorage {
         .where(isNotNull(products.categoryId))
         .groupBy(products.categoryId);
       
-      console.log(`[STORAGE] Found ${productCountResults.length} categories with products`);
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[STORAGE] Found ${productCountResults.length} categories with products`);
+      }
       
       // Create a map for quick lookup
       const countMap = new Map<string, number>();
@@ -411,7 +410,9 @@ export class DatabaseStorage implements IStorage {
 
   async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<any[]> {
     const { query, location, radius = 25, categoryId } = params;
-    console.log('SearchProducts called with params:', params);
+    if (process.env.NODE_ENV === 'development') {
+      console.log('SearchProducts called with params:', params);
+    }
     
     let baseQuery = db
       .select({
@@ -434,7 +435,9 @@ export class DatabaseStorage implements IStorage {
     
     // Add category filter condition
     if (categoryId) {
-      console.log('Adding category filter for categoryId:', categoryId);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Adding category filter for categoryId:', categoryId);
+      }
       conditions.push(sql`${products.categoryId} = ${categoryId}`);
     }
     
