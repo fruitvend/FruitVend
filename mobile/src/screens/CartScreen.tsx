@@ -8,41 +8,22 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
-// Mock cart data for now
-const mockCartItems = [
-  {
-    id: '1',
-    name: 'Organic Apples',
-    price: '4.99',
-    quantity: 2,
-    unit: 'lb',
-    imageUrl: 'https://via.placeholder.com/80x80?text=🍎',
-  },
-  {
-    id: '2',
-    name: 'Fresh Spinach',
-    price: '2.99',
-    quantity: 1,
-    unit: 'bunch',
-    imageUrl: 'https://via.placeholder.com/80x80?text=🥬',
-  },
-];
+import { useCartStore } from '../stores/cartStore';
 
 export default function CartScreen() {
-  const cartTotal = mockCartItems.reduce(
-    (total, item) => total + parseFloat(item.price) * item.quantity,
-    0
-  ).toFixed(2);
+  const { items, updateQuantity, removeItem, getTotalPrice } = useCartStore();
+  
+  const cartTotal = getTotalPrice().toFixed(2);
 
-  const updateQuantity = (id: string, change: number) => {
-    // TODO: Implement quantity update
-    console.log('Update quantity:', id, change);
+  const handleUpdateQuantity = (productId: string, change: number) => {
+    const item = items.find(i => i.productId === productId);
+    if (item) {
+      updateQuantity(productId, item.quantity + change);
+    }
   };
 
-  const removeItem = (id: string) => {
-    // TODO: Implement item removal
-    console.log('Remove item:', id);
+  const handleRemoveItem = (productId: string) => {
+    removeItem(productId);
   };
 
   const handleCheckout = () => {
@@ -61,7 +42,7 @@ export default function CartScreen() {
         <View style={styles.quantityContainer}>
           <TouchableOpacity
             style={styles.quantityButton}
-            onPress={() => updateQuantity(item.id, -1)}
+            onPress={() => handleUpdateQuantity(item.productId, -1)}
           >
             <Ionicons name="remove" size={16} color="#059669" />
           </TouchableOpacity>
@@ -70,7 +51,7 @@ export default function CartScreen() {
           
           <TouchableOpacity
             style={styles.quantityButton}
-            onPress={() => updateQuantity(item.id, 1)}
+            onPress={() => handleUpdateQuantity(item.productId, 1)}
           >
             <Ionicons name="add" size={16} color="#059669" />
           </TouchableOpacity>
@@ -83,7 +64,7 @@ export default function CartScreen() {
         </Text>
         <TouchableOpacity
           style={styles.removeButton}
-          onPress={() => removeItem(item.id)}
+          onPress={() => handleRemoveItem(item.productId)}
         >
           <Ionicons name="trash-outline" size={20} color="#EF4444" />
         </TouchableOpacity>
@@ -91,7 +72,7 @@ export default function CartScreen() {
     </View>
   );
 
-  if (mockCartItems.length === 0) {
+  if (items.length === 0) {
     return (
       <View style={styles.emptyContainer}>
         <Ionicons name="basket-outline" size={64} color="#D1D5DB" />
@@ -106,7 +87,7 @@ export default function CartScreen() {
   return (
     <View style={styles.container}>
       <FlatList
-        data={mockCartItems}
+        data={items}
         renderItem={renderCartItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.cartList}

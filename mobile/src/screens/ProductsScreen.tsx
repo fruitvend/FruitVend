@@ -10,9 +10,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { ProductCard } from '../components/ProductCard';
+import { useCartStore } from '../stores/cartStore';
 
 export default function ProductsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const { addItem } = useCartStore();
   
   // Fetch all products
   const { data: products = [], isLoading, error } = useQuery({
@@ -25,9 +27,8 @@ export default function ProductsScreen() {
     product.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAddToCart = (productId: string) => {
-    // TODO: Implement add to cart functionality
-    console.log('Add to cart:', productId);
+  const handleAddToCart = (product: any) => {
+    addItem(product);
   };
 
   if (error) {
@@ -82,7 +83,7 @@ export default function ProductsScreen() {
           renderItem={({ item }) => (
             <ProductCard
               product={item}
-              onAddToCart={() => handleAddToCart(item.id)}
+              onAddToCart={() => handleAddToCart(item)}
             />
           )}
           keyExtractor={(item) => item.id}

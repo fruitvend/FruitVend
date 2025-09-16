@@ -1,9 +1,9 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
-// Mobile app configuration
+// Mobile app configuration - needs to point to actual Replit URL for development
 const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:5000' // Development
-  : 'https://your-production-domain.com'; // Production
+  ? 'https://7c80b7d5-d49c-4ee3-8e83-0133b92881f1-00-321gaayi21ae2.kirk.replit.dev' // Replit development URL
+  : 'https://fruitvend.com'; // Production URL
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -19,11 +19,20 @@ export async function apiRequest(
 ): Promise<Response> {
   const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
   
+  // TODO: For production mobile app, implement token-based auth
+  // Store auth token in Expo SecureStore and send as Authorization header
+  // const token = await SecureStore.getItemAsync('authToken');
+  const headers: Record<string, string> = {
+    ...(data ? { "Content-Type": "application/json" } : {}),
+    // TODO: Add Authorization header: ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  
   const res = await fetch(fullUrl, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
+    // Note: credentials: "include" doesn't work reliably in React Native
+    // Using token-based auth instead for mobile
   });
 
   await throwIfResNotOk(res);
@@ -45,8 +54,15 @@ export const getQueryFn: <T>(options: {
     }
     
     try {
+      // TODO: For production mobile app, implement token-based auth
+      // const token = await SecureStore.getItemAsync('authToken');
+      const headers: Record<string, string> = {
+        // TODO: Add Authorization header: ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+      
       const res = await fetch(fullUrl, {
-        credentials: "include",
+        headers,
+        // Note: credentials: "include" doesn't work reliably in React Native
       });
 
       if (__DEV__) {

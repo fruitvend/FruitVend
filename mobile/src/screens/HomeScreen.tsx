@@ -10,9 +10,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ProductCard } from '../components/ProductCard';
 import { useAuth } from '../hooks/useAuth';
+import { useCartStore } from '../stores/cartStore';
 
 export default function HomeScreen() {
   const { user, isAuthenticated } = useAuth();
+  const { addItem } = useCartStore();
   
   // Fetch featured products
   const { data: products = [], isLoading } = useQuery({
@@ -20,9 +22,8 @@ export default function HomeScreen() {
     select: (data: any[]) => data?.filter(p => p.isFeatured).slice(0, 6) || [],
   });
 
-  const handleAddToCart = (productId: string) => {
-    // TODO: Implement add to cart functionality
-    console.log('Add to cart:', productId);
+  const handleAddToCart = (product: any) => {
+    addItem(product);
   };
 
   return (
@@ -58,7 +59,7 @@ export default function HomeScreen() {
             renderItem={({ item }) => (
               <ProductCard
                 product={item}
-                onAddToCart={() => handleAddToCart(item.id)}
+                onAddToCart={() => handleAddToCart(item)}
               />
             )}
             keyExtractor={(item) => item.id}

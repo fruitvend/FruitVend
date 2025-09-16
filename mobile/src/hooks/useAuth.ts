@@ -1,18 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "../services/queryClient";
+import type { User } from "../../../shared/schema";
 
-export interface User {
-  id: string;
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  profileImageUrl?: string;
-  location?: string;
-  role?: string;
-  emailVerified?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
+// Import shared User type instead of duplicating it
 
 export function useAuth() {
   const { data: user, isLoading, error } = useQuery({
