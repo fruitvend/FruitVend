@@ -103,7 +103,7 @@ export default function EditProduct() {
 
   const updateProductMutation = useMutation({
     mutationFn: async (data: EditProductForm) => {
-      return apiRequest(`/api/products/${productId}`, "PATCH", data);
+      return apiRequest("PATCH", `/api/products/${productId}`, data);
     },
     onSuccess: () => {
       toast({
@@ -137,7 +137,7 @@ export default function EditProduct() {
 
   const deleteProductMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest(`/api/products/${productId}`, "DELETE");
+      return apiRequest("DELETE", `/api/products/${productId}`);
     },
     onSuccess: () => {
       toast({
