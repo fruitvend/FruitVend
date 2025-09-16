@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Plus, Calendar, ShoppingCart, Video, Phone, PhoneCall } from "lucide-react";
+import { Users, Plus, Calendar, ShoppingCart } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
 export default function TeamWorkspace() {
@@ -26,75 +26,16 @@ export default function TeamWorkspace() {
   console.log("User authenticated:", isAuthenticated);
   console.log("=== END TEAM WORKSPACE DEBUG ===");
 
-  // Handle call button functionality
-  const handleVideoCall = (teamId: string, teamName: string) => {
-    console.log("=== VIDEO CALL BUTTON CLICKED ===");
-    console.log("Team ID:", teamId);
-    console.log("Team Name:", teamName);
-    console.log("User ID:", isAuthenticated ? "45750584" : "not authenticated");
+  // Handle create team functionality
+  const handleCreateTeam = () => {
+    console.log("=== CREATE TEAM BUTTON CLICKED ===");
+    console.log("User authenticated:", isAuthenticated);
     
-    // Check if video call is supported
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast({
-        title: "Video Call Not Supported",
-        description: "Your browser doesn't support video calls",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Test media permissions
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(stream => {
-        console.log("Media permissions granted:", stream);
-        toast({
-          title: "Starting Video Call",
-          description: `Connecting to ${teamName}...`,
-        });
-        // Here would be WebRTC signaling logic
-        stream.getTracks().forEach(track => track.stop()); // Clean up test stream
-      })
-      .catch(error => {
-        console.error("Media permission error:", error);
-        toast({
-          title: "Permission Denied",
-          description: "Please allow camera and microphone access",
-          variant: "destructive",
-        });
-      });
-  };
-
-  const handleAudioCall = (teamId: string, teamName: string) => {
-    console.log("=== AUDIO CALL BUTTON CLICKED ===");
-    console.log("Team ID:", teamId);
-    console.log("Team Name:", teamName);
-    
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast({
-        title: "Audio Call Not Supported",
-        description: "Your browser doesn't support audio calls",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    navigator.mediaDevices.getUserMedia({ audio: true })
-      .then(stream => {
-        console.log("Audio permissions granted:", stream);
-        toast({
-          title: "Starting Audio Call",
-          description: `Connecting to ${teamName}...`,
-        });
-        stream.getTracks().forEach(track => track.stop()); // Clean up test stream
-      })
-      .catch(error => {
-        console.error("Audio permission error:", error);
-        toast({
-          title: "Permission Denied",
-          description: "Please allow microphone access",
-          variant: "destructive",
-        });
-      });
+    // This would typically open a modal or navigate to a form
+    toast({
+      title: "Create Team",
+      description: "Team creation form will open here",
+    });
   };
 
   // Handle unauthorized errors at page level
@@ -161,7 +102,11 @@ export default function TeamWorkspace() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-8">
             <h2 className="text-2xl font-bold text-gray-900">My Teams</h2>
-            <Button className="bg-fresh-green hover:bg-deep-green">
+            <Button 
+              className="bg-fresh-green hover:bg-deep-green"
+              onClick={handleCreateTeam}
+              data-testid="button-create-team"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Create Team
             </Button>
@@ -180,7 +125,11 @@ export default function TeamWorkspace() {
               <p className="text-gray-600 dark:text-gray-400 mb-6">
                 Create your first team to start collaborating on fruit orders
               </p>
-              <Button className="bg-fresh-green hover:bg-deep-green">
+              <Button 
+                className="bg-fresh-green hover:bg-deep-green"
+                onClick={handleCreateTeam}
+                data-testid="button-create-first-team"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Create Your First Team
               </Button>
@@ -218,48 +167,24 @@ export default function TeamWorkspace() {
                           {team.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </div>
-                      <div className="pt-3 space-y-2">
-                        <div className="flex space-x-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
-                            className="flex-1"
-                            data-testid={`button-plan-order-${team.id}`}
-                          >
-                            <Calendar className="h-3 w-3 mr-1" />
-                            Plan Order
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            className="flex-1 bg-fresh-green hover:bg-deep-green"
-                            data-testid={`button-view-cart-${team.id}`}
-                          >
-                            <ShoppingCart className="h-3 w-3 mr-1" />
-                            View Cart
-                          </Button>
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            className="flex-1 border-blue-300 text-blue-600 hover:bg-blue-50"
-                            onClick={() => handleVideoCall(team.id, team.name)}
-                            data-testid={`button-video-call-${team.id}`}
-                          >
-                            <Video className="h-3 w-3 mr-1" />
-                            Video Call
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            className="flex-1 border-green-300 text-green-600 hover:bg-green-50"
-                            onClick={() => handleAudioCall(team.id, team.name)}
-                            data-testid={`button-audio-call-${team.id}`}
-                          >
-                            <Phone className="h-3 w-3 mr-1" />
-                            Audio Call
-                          </Button>
-                        </div>
+                      <div className="pt-3 flex space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1"
+                          data-testid={`button-plan-order-${team.id}`}
+                        >
+                          <Calendar className="h-3 w-3 mr-1" />
+                          Plan Order
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          className="flex-1 bg-fresh-green hover:bg-deep-green"
+                          data-testid={`button-view-cart-${team.id}`}
+                        >
+                          <ShoppingCart className="h-3 w-3 mr-1" />
+                          View Cart
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
