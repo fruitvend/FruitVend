@@ -479,12 +479,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeamsByUser(userId: string): Promise<Team[]> {
-    return await db
-      .select({ teams })
+    // Get teams where user is owner OR member
+    const ownedTeams = await db
+      .select()
+      .from(teams)
+      .where(eq(teams.ownerId, userId));
+    
+    const memberTeams = await db
+      .select({ 
+        id: teams.id,
+        name: teams.name,
+        description: teams.description,
+        ownerId: teams.ownerId,
+        type: teams.type,
+        isActive: teams.isActive,
+        createdAt: teams.createdAt,
+        updatedAt: teams.updatedAt
+      })
       .from(teams)
       .innerJoin(teamMemberships, eq(teams.id, teamMemberships.teamId))
-      .where(eq(teamMemberships.userId, userId))
-      .then(rows => rows.map(row => row.teams));
+      .where(eq(teamMemberships.userId, userId));
+    
+    // Combine and deduplicate
+    const allTeams = [...ownedTeams];
+    for (const memberTeam of memberTeams) {
+      if (!allTeams.some(t => t.id === memberTeam.id)) {
+        allTeams.push(memberTeam);
+      }
+    }
+    
+    console.log(`[TEAMS] getTeamsByUser(${userId}) found ${allTeams.length} teams:`, allTeams.map(t => ({ id: t.id, name: t.name, ownerId: t.ownerId })));
+    return allTeams;
   }
 
   async updateTeam(id: string, team: Partial<InsertTeam>): Promise<Team> {
