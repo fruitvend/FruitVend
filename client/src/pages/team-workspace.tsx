@@ -1,19 +1,43 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Plus, Calendar, ShoppingCart } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users, Plus, Calendar, ShoppingCart, X } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+import { insertTeamSchema, type Team, type InsertTeam } from "@shared/schema";
+
+// Extend shared schema for UI validation
+const createTeamSchema = insertTeamSchema.pick({
+  name: true,
+  description: true,
+  type: true,
+}).extend({
+  name: z.string().min(1, "Team name is required").max(50, "Team name must be under 50 characters"),
+  description: z.string().max(200, "Description must be under 200 characters").optional(),
+});
+
+type CreateTeamForm = z.infer<typeof createTeamSchema>;
 
 export default function TeamWorkspace() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const queryClient = useQueryClient();
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
 
-  const { data: teams, isLoading: teamsLoading, error } = useQuery({
+  const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     enabled: isAuthenticated,
   });
@@ -26,16 +50,70 @@ export default function TeamWorkspace() {
   console.log("User authenticated:", isAuthenticated);
   console.log("=== END TEAM WORKSPACE DEBUG ===");
 
-  // Handle create team functionality
+  // Form setup
+  const form = useForm<CreateTeamForm>({
+    resolver: zodResolver(createTeamSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      type: undefined,
+    },
+  });
+
+  // Create team mutation
+  const createTeamMutation = useMutation({
+    mutationFn: async (data: CreateTeamForm): Promise<Team> => {
+      console.log("=== CREATING TEAM ===");
+      console.log("Team data:", data);
+      
+      return await apiRequest("/api/teams", {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+    },
+    onSuccess: (newTeam: Team) => {
+      console.log("=== TEAM CREATED SUCCESSFULLY ===");
+      console.log("New team:", newTeam);
+      
+      // Refresh teams list
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      
+      // Close dialog and reset form
+      setShowCreateDialog(false);
+      form.reset();
+      
+      toast({
+        title: "Team Created!",
+        description: `Your team "${newTeam.name}" has been created successfully.`,
+      });
+    },
+    onError: (error) => {
+      console.error("=== TEAM CREATION ERROR ===");
+      console.error("Error:", error);
+      
+      toast({
+        title: "Failed to Create Team",
+        description: "There was an error creating your team. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle form submission
+  const onSubmit = (data: CreateTeamForm) => {
+    console.log("=== FORM SUBMITTED ===");
+    console.log("Form data:", data);
+    createTeamMutation.mutate(data);
+  };
+
+  // Handle create team button click
   const handleCreateTeam = () => {
     console.log("=== CREATE TEAM BUTTON CLICKED ===");
     console.log("User authenticated:", isAuthenticated);
-    
-    // This would typically open a modal or navigate to a form
-    toast({
-      title: "Create Team",
-      description: "Team creation form will open here",
-    });
+    setShowCreateDialog(true);
   };
 
   // Handle unauthorized errors at page level
@@ -116,7 +194,7 @@ export default function TeamWorkspace() {
             <div className="text-center py-8">
               <p className="text-gray-600 dark:text-gray-400">Loading your teams...</p>
             </div>
-          ) : !teams || teams.length === 0 ? (
+          ) : !teams || (Array.isArray(teams) && teams.length === 0) ? (
             <div className="text-center py-16">
               <Users className="h-16 w-16 text-gray-400 mx-auto mb-4" />
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
@@ -136,7 +214,7 @@ export default function TeamWorkspace() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {teams.map((team: any) => (
+              {Array.isArray(teams) && teams.map((team: any) => (
                 <Card key={team.id} className="hover:shadow-lg transition-shadow">
                   <CardHeader>
                     <div className="flex items-start justify-between">
@@ -196,6 +274,98 @@ export default function TeamWorkspace() {
       </section>
 
       <Footer />
+
+      {/* Create Team Dialog */}
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New Team</DialogTitle>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Team Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Enter team name..." 
+                        {...field}
+                        data-testid="input-team-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Team Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-team-type">
+                          <SelectValue placeholder="Select team type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="family">Family</SelectItem>
+                        <SelectItem value="office">Office</SelectItem>
+                        <SelectItem value="community">Community</SelectItem>
+                        <SelectItem value="friends">Friends</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Describe your team's purpose..."
+                        className="resize-none"
+                        {...field}
+                        data-testid="textarea-team-description"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setShowCreateDialog(false)}
+                  data-testid="button-cancel-create-team"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="bg-fresh-green hover:bg-deep-green"
+                  disabled={createTeamMutation.isPending}
+                  data-testid="button-submit-create-team"
+                >
+                  {createTeamMutation.isPending ? "Creating..." : "Create Team"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

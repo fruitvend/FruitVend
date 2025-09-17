@@ -18,6 +18,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-07-30.basil",
 });
+import { z } from "zod";
 import { 
   insertVendorSchema,
   insertCategorySchema,
@@ -862,6 +863,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(team);
     } catch (error) {
+      // Handle validation errors specifically
+      if (error instanceof z.ZodError) {
+        console.log("Team creation validation error:", error.errors);
+        return res.status(400).json({
+          message: "Invalid team data",
+          errors: error.errors
+        });
+      }
+      
+      // Handle all other server errors
       console.error("Error creating team:", error);
       res.status(500).json({ message: "Failed to create team" });
     }
