@@ -66,13 +66,8 @@ export default function TeamWorkspace() {
       console.log("=== CREATING TEAM ===");
       console.log("Team data:", data);
       
-      return await apiRequest("/api/teams", {
-        method: "POST",
-        body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await apiRequest("POST", "/api/teams", data);
+      return await response.json();
     },
     onSuccess: (newTeam: Team) => {
       console.log("=== TEAM CREATED SUCCESSFULLY ===");
