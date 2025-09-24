@@ -38,6 +38,7 @@ export default function TeamWorkspace() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showPlanOrderDialog, setShowPlanOrderDialog] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [isPlanningActive, setIsPlanningActive] = useState(false);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -118,7 +119,20 @@ export default function TeamWorkspace() {
     console.log("=== PLAN ORDER BUTTON CLICKED ===");
     console.log("Team:", team);
     setSelectedTeam(team);
+    setIsPlanningActive(false); // Reset planning state
     setShowPlanOrderDialog(true);
+  };
+
+  // Handle start planning button click
+  const handleStartPlanning = () => {
+    console.log("=== START PLANNING BUTTON CLICKED ===");
+    console.log("Selected Team:", selectedTeam);
+    setIsPlanningActive(true);
+    
+    toast({
+      title: "Planning Started!",
+      description: `You're now planning an order for ${selectedTeam?.name}`,
+    });
   };
 
   // Handle unauthorized errors at page level
@@ -400,29 +414,107 @@ export default function TeamWorkspace() {
                     Add products to your team's shared cart. Coordinate quantities and preferences with team members.
                   </p>
                   
-                  {/* Simple product browsing for now */}
-                  <div className="border rounded-lg p-4 text-center">
-                    <Calendar className="h-12 w-12 mx-auto text-fresh-green mb-2" />
-                    <h5 className="font-medium">Team Order Planning</h5>
-                    <p className="text-sm text-gray-600 mb-4">
-                      Plan collaborative fruit orders with your team
-                    </p>
-                    <div className="space-x-2">
-                      <Button 
-                        variant="outline" 
-                        onClick={() => setShowPlanOrderDialog(false)}
-                        data-testid="button-close-plan-order"
-                      >
-                        Close
-                      </Button>
-                      <Button 
-                        className="bg-fresh-green hover:bg-deep-green"
-                        data-testid="button-start-planning"
-                      >
-                        Start Planning
-                      </Button>
+                  {!isPlanningActive ? (
+                    /* Planning Start Interface */
+                    <div className="border rounded-lg p-4 text-center">
+                      <Calendar className="h-12 w-12 mx-auto text-fresh-green mb-2" />
+                      <h5 className="font-medium">Team Order Planning</h5>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Plan collaborative fruit orders with your team
+                      </p>
+                      <div className="space-x-2">
+                        <Button 
+                          variant="outline" 
+                          onClick={() => setShowPlanOrderDialog(false)}
+                          data-testid="button-close-plan-order"
+                        >
+                          Close
+                        </Button>
+                        <Button 
+                          className="bg-fresh-green hover:bg-deep-green"
+                          onClick={handleStartPlanning}
+                          data-testid="button-start-planning"
+                        >
+                          Start Planning
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    /* Active Planning Interface */
+                    <div className="space-y-4">
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                            <span className="font-medium text-green-800">Planning Session Active</span>
+                          </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setIsPlanningActive(false)}
+                            data-testid="button-stop-planning"
+                          >
+                            Stop Planning
+                          </Button>
+                        </div>
+                        <p className="text-sm text-green-700 mt-2">
+                          You're now planning an order for <strong>{selectedTeam?.name}</strong>
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Card>
+                          <CardContent className="p-4">
+                            <h6 className="font-semibold mb-2">Browse Products</h6>
+                            <p className="text-sm text-gray-600 mb-3">
+                              Add fruits and vegetables to your team cart
+                            </p>
+                            <Button 
+                              variant="outline" 
+                              className="w-full"
+                              data-testid="button-browse-products"
+                            >
+                              <ShoppingCart className="h-4 w-4 mr-2" />
+                              Browse Marketplace
+                            </Button>
+                          </CardContent>
+                        </Card>
+
+                        <Card>
+                          <CardContent className="p-4">
+                            <h6 className="font-semibold mb-2">Team Coordination</h6>
+                            <p className="text-sm text-gray-600 mb-3">
+                              Coordinate with team members
+                            </p>
+                            <Button 
+                              variant="outline" 
+                              className="w-full"
+                              data-testid="button-coordinate-team"
+                            >
+                              <Users className="h-4 w-4 mr-2" />
+                              Manage Team Order
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      </div>
+
+                      <div className="flex justify-end space-x-2 pt-4">
+                        <Button 
+                          variant="outline"
+                          onClick={() => setShowPlanOrderDialog(false)}
+                          data-testid="button-close-planning"
+                        >
+                          Close
+                        </Button>
+                        <Button 
+                          className="bg-fresh-green hover:bg-deep-green"
+                          data-testid="button-finalize-order"
+                        >
+                          Finalize Order
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}
