@@ -36,6 +36,8 @@ export default function TeamWorkspace() {
   const { isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showPlanOrderDialog, setShowPlanOrderDialog] = useState(false);
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -109,6 +111,14 @@ export default function TeamWorkspace() {
     console.log("=== CREATE TEAM BUTTON CLICKED ===");
     console.log("User authenticated:", isAuthenticated);
     setShowCreateDialog(true);
+  };
+
+  // Handle plan order button click
+  const handlePlanOrder = (team: Team) => {
+    console.log("=== PLAN ORDER BUTTON CLICKED ===");
+    console.log("Team:", team);
+    setSelectedTeam(team);
+    setShowPlanOrderDialog(true);
   };
 
   // Handle unauthorized errors at page level
@@ -245,6 +255,7 @@ export default function TeamWorkspace() {
                           size="sm" 
                           variant="outline" 
                           className="flex-1"
+                          onClick={() => handlePlanOrder(team)}
                           data-testid={`button-plan-order-${team.id}`}
                         >
                           <Calendar className="h-3 w-3 mr-1" />
@@ -359,6 +370,63 @@ export default function TeamWorkspace() {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Plan Order Dialog */}
+      <Dialog open={showPlanOrderDialog} onOpenChange={setShowPlanOrderDialog}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Plan Order for {selectedTeam?.name}
+            </DialogTitle>
+            <p className="text-sm text-gray-600">
+              Browse and add products to your team's order. Coordinate quantities and preferences with your team members.
+            </p>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {selectedTeam && (
+              <>
+                <div className="bg-fresh-green/10 p-4 rounded-lg">
+                  <h3 className="font-semibold text-lg mb-2">Team: {selectedTeam.name}</h3>
+                  <p className="text-sm text-gray-600">Type: {selectedTeam.type}</p>
+                  <p className="text-sm text-gray-600">{selectedTeam.description}</p>
+                </div>
+                
+                <div className="space-y-4">
+                  <h4 className="font-semibold">Browse Products for Your Team</h4>
+                  <p className="text-sm text-gray-600">
+                    Add products to your team's shared cart. Coordinate quantities and preferences with team members.
+                  </p>
+                  
+                  {/* Simple product browsing for now */}
+                  <div className="border rounded-lg p-4 text-center">
+                    <Calendar className="h-12 w-12 mx-auto text-fresh-green mb-2" />
+                    <h5 className="font-medium">Team Order Planning</h5>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Plan collaborative fruit orders with your team
+                    </p>
+                    <div className="space-x-2">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setShowPlanOrderDialog(false)}
+                        data-testid="button-close-plan-order"
+                      >
+                        Close
+                      </Button>
+                      <Button 
+                        className="bg-fresh-green hover:bg-deep-green"
+                        data-testid="button-start-planning"
+                      >
+                        Start Planning
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>
