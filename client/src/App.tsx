@@ -43,6 +43,11 @@ function Router() {
         <>
           <Route path="/" component={Landing} />
           <Route path="/marketplace" component={Marketplace} />
+          <Route path="/team" component={() => {
+            // Redirect to login when trying to access team without authentication
+            window.location.href = "/api/login";
+            return <div>Redirecting to login...</div>;
+          }} />
           <Route path="/featured-products" component={FeaturedProducts} />
           <Route path="/all-categories" component={AllCategories} />
           <Route path="/categories" component={AllCategories} />
