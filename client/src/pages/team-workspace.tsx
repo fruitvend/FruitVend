@@ -138,6 +138,11 @@ export default function TeamWorkspace() {
     console.log("=== BROWSE MARKETPLACE BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
     
+    // Close all dialogs before navigating
+    setShowPlanOrderDialog(false);
+    setShowTeamCoordination(false);
+    setIsPlanningActive(false);
+    
     // Navigate to marketplace to browse products
     setLocation("/marketplace");
   };
