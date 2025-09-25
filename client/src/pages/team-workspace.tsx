@@ -131,22 +131,12 @@ export default function TeamWorkspace() {
     console.log("=== START PLANNING BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
     setIsPlanningActive(true);
-    
-    toast({
-      title: "Planning Started!",
-      description: `You're now planning an order for ${selectedTeam?.name}`,
-    });
   };
 
   // Handle browse marketplace button click
   const handleBrowseMarketplace = () => {
     console.log("=== BROWSE MARKETPLACE BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
-    
-    toast({
-      title: "Browse Marketplace",
-      description: `Opening product catalog for ${selectedTeam?.name}`,
-    });
     
     // Navigate to marketplace to browse products
     setLocation("/marketplace");
@@ -157,11 +147,6 @@ export default function TeamWorkspace() {
     console.log("=== MANAGE TEAM ORDER BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
     
-    toast({
-      title: "Team Coordination",
-      description: `Opening team order management for ${selectedTeam?.name}`,
-    });
-    
     // Show team coordination interface
     setShowTeamCoordination(true);
   };
@@ -170,11 +155,6 @@ export default function TeamWorkspace() {
   const handleFinalizeOrder = () => {
     console.log("=== FINALIZE ORDER BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
-    
-    toast({
-      title: "Order Finalized",
-      description: `Completing order for ${selectedTeam?.name}`,
-    });
     
     // Reset planning state and close dialog
     setIsPlanningActive(false);
