@@ -42,6 +42,7 @@ export default function TeamWorkspace() {
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [isPlanningActive, setIsPlanningActive] = useState(false);
   const [showTeamCoordination, setShowTeamCoordination] = useState(false);
+  const [showTeamMarketplace, setShowTeamMarketplace] = useState(false);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -138,13 +139,8 @@ export default function TeamWorkspace() {
     console.log("=== BROWSE MARKETPLACE BUTTON CLICKED ===");
     console.log("Selected Team:", selectedTeam);
     
-    // Close all dialogs before navigating
-    setShowPlanOrderDialog(false);
-    setShowTeamCoordination(false);
-    setIsPlanningActive(false);
-    
-    // Navigate to marketplace to browse products
-    setLocation("/marketplace");
+    // Show team marketplace instead of navigating away
+    setShowTeamMarketplace(true);
   };
 
   // Handle manage team order button click
@@ -662,6 +658,212 @@ export default function TeamWorkspace() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Team Marketplace Dialog */}
+      <Dialog open={showTeamMarketplace} onOpenChange={setShowTeamMarketplace}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <ShoppingCart className="h-5 w-5 text-fresh-green" />
+              <span>Browse Products for {selectedTeam?.name}</span>
+            </DialogTitle>
+          </DialogHeader>
+          
+          <TeamMarketplace 
+            selectedTeam={selectedTeam}
+            onClose={() => setShowTeamMarketplace(false)}
+            onReturnToPlanning={() => {
+              setShowTeamMarketplace(false);
+              // Keep the planning dialog open when returning
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// Team Marketplace Component
+function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning }: {
+  selectedTeam: Team | null;
+  onClose: () => void;
+  onReturnToPlanning: () => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch all products
+  const { data: products, isLoading } = useQuery({
+    queryKey: ["/api/products"],
+  });
+
+  // Team cart state (in the future this would be persisted)
+  const [teamCart, setTeamCart] = useState<any[]>([]);
+
+  // Add to team cart mutation
+  const addToTeamCartMutation = useMutation({
+    mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
+      // For now, just add to local team cart state
+      // In the future, this would hit a team cart API
+      return { productId, quantity };
+    },
+    onSuccess: (data, variables) => {
+      const product = Array.isArray(products) ? products.find((p: any) => p.id === variables.productId) : null;
+      if (product) {
+        setTeamCart(prev => {
+          const existing = prev.find(item => item.productId === variables.productId);
+          if (existing) {
+            return prev.map(item => 
+              item.productId === variables.productId 
+                ? { ...item, quantity: item.quantity + variables.quantity }
+                : item
+            );
+          } else {
+            return [...prev, {
+              productId: variables.productId,
+              quantity: variables.quantity,
+              product: product,
+              teamId: selectedTeam?.id
+            }];
+          }
+        });
+
+        toast({
+          title: "Added to Team Cart",
+          description: `${product.name} added to ${selectedTeam?.name}'s cart`,
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to add product to team cart",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddToTeamCart = (productId: string) => {
+    addToTeamCartMutation.mutate({ productId, quantity: 1 });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fresh-green mx-auto mb-4"></div>
+          <p>Loading products...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Team Cart Summary */}
+      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <ShoppingCart className="h-5 w-5 text-green-600" />
+            <span className="font-medium text-green-800">
+              {selectedTeam?.name} Cart ({teamCart.length} items)
+            </span>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setTeamCart([])}
+            disabled={teamCart.length === 0}
+            data-testid="button-clear-team-cart"
+          >
+            Clear
+          </Button>
+        </div>
+        {teamCart.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {teamCart.map((item, index) => (
+              <div key={index} className="flex items-center justify-between text-sm bg-white rounded p-2">
+                <span>{item.product?.name} x{item.quantity}</span>
+                <span className="font-medium">${(parseFloat(item.product?.price || "0") * item.quantity).toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Products Grid */}
+      <div className="space-y-4">
+        <h4 className="font-semibold">Available Products</h4>
+        
+        {products && Array.isArray(products) && products.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {products.map((product: any) => (
+              <Card key={product.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    <div>
+                      <h5 className="font-medium">{product.name}</h5>
+                      <p className="text-sm text-gray-600">{product.description}</p>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-lg font-bold text-fresh-green">
+                          ${product.price}
+                        </span>
+                        <span className="text-sm text-gray-500 ml-1">
+                          {product.unit}
+                        </span>
+                      </div>
+                      
+                      <Button
+                        size="sm"
+                        onClick={() => handleAddToTeamCart(product.id)}
+                        disabled={addToTeamCartMutation.isPending}
+                        className="bg-fresh-green hover:bg-deep-green"
+                        data-testid={`button-add-team-cart-${product.id}`}
+                      >
+                        {addToTeamCartMutation.isPending ? "Adding..." : "Add to Team Cart"}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-gray-500">
+            <p>No products available</p>
+          </div>
+        )}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex justify-between pt-4 border-t">
+        <Button 
+          variant="outline"
+          onClick={onClose}
+          data-testid="button-close-team-marketplace"
+        >
+          Close
+        </Button>
+        <div className="space-x-2">
+          <Button 
+            variant="outline"
+            onClick={onReturnToPlanning}
+            data-testid="button-return-to-planning"
+          >
+            Back to Planning
+          </Button>
+          <Button 
+            className="bg-fresh-green hover:bg-deep-green"
+            disabled={teamCart.length === 0}
+            data-testid="button-continue-with-team-cart"
+          >
+            Continue with Cart ({teamCart.length})
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
