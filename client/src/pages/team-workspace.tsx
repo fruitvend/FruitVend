@@ -43,6 +43,7 @@ export default function TeamWorkspace() {
   const [isPlanningActive, setIsPlanningActive] = useState(false);
   const [showTeamCoordination, setShowTeamCoordination] = useState(false);
   const [showTeamMarketplace, setShowTeamMarketplace] = useState(false);
+  const [teamCartData, setTeamCartData] = useState<any[]>([]);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -589,16 +590,52 @@ export default function TeamWorkspace() {
               <div className="border rounded-lg p-4">
                 <div className="flex items-center justify-between mb-4">
                   <h5 className="font-medium">Current Team Cart</h5>
-                  <Button variant="outline" size="sm" data-testid="button-clear-team-cart">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setTeamCartData([])}
+                    disabled={teamCartData.length === 0}
+                    data-testid="button-clear-team-cart"
+                  >
                     Clear Cart
                   </Button>
                 </div>
                 
-                <div className="text-center py-8 text-gray-500">
-                  <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p>No items in team cart yet</p>
-                  <p className="text-sm">Use "Browse Marketplace" to add products</p>
-                </div>
+                {teamCartData.length > 0 ? (
+                  <div className="space-y-3">
+                    {teamCartData.map((item, index) => (
+                      <div key={index} className="flex items-center justify-between bg-white border rounded-lg p-3">
+                        <div className="flex-1">
+                          <h6 className="font-medium">{item.product?.name}</h6>
+                          <p className="text-sm text-gray-600">
+                            Quantity: {item.quantity} • ${(parseFloat(item.product?.price || "0") * item.quantity).toFixed(2)}
+                          </p>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setTeamCartData(prev => prev.filter((_, i) => i !== index));
+                          }}
+                          data-testid={`button-remove-team-item-${index}`}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                    <div className="pt-3 border-t">
+                      <p className="font-semibold text-right">
+                        Total: ${teamCartData.reduce((sum, item) => sum + (parseFloat(item.product?.price || "0") * item.quantity), 0).toFixed(2)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                    <p>No items in team cart yet</p>
+                    <p className="text-sm">Use "Browse Marketplace" to add products</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -676,6 +713,13 @@ export default function TeamWorkspace() {
               setShowTeamMarketplace(false);
               // Keep the planning dialog open when returning
             }}
+            onContinueWithCart={(teamCart) => {
+              setShowTeamMarketplace(false);
+              // Pass team cart to coordination dialog
+              setShowTeamCoordination(true);
+              // Store team cart in parent state for coordination
+              setTeamCartData(teamCart);
+            }}
           />
         </DialogContent>
       </Dialog>
@@ -684,10 +728,11 @@ export default function TeamWorkspace() {
 }
 
 // Team Marketplace Component
-function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning }: {
+function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinueWithCart }: {
   selectedTeam: Team | null;
   onClose: () => void;
   onReturnToPlanning: () => void;
+  onContinueWithCart: (teamCart: any[]) => void;
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -745,6 +790,20 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning }: {
 
   const handleAddToTeamCart = (productId: string) => {
     addToTeamCartMutation.mutate({ productId, quantity: 1 });
+  };
+
+  // Handle continue with cart
+  const handleContinueWithCart = () => {
+    console.log("=== CONTINUE WITH CART BUTTON CLICKED ===");
+    console.log("Team Cart:", teamCart);
+    console.log("Selected Team:", selectedTeam);
+    
+    onContinueWithCart(teamCart);
+    
+    toast({
+      title: "Cart Ready",
+      description: `${teamCart.length} items ready for team coordination`,
+    });
   };
 
   if (isLoading) {
@@ -858,6 +917,7 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning }: {
           <Button 
             className="bg-fresh-green hover:bg-deep-green"
             disabled={teamCart.length === 0}
+            onClick={handleContinueWithCart}
             data-testid="button-continue-with-team-cart"
           >
             Continue with Cart ({teamCart.length})
