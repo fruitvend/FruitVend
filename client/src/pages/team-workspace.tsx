@@ -135,6 +135,52 @@ export default function TeamWorkspace() {
     });
   };
 
+  // Handle browse marketplace button click
+  const handleBrowseMarketplace = () => {
+    console.log("=== BROWSE MARKETPLACE BUTTON CLICKED ===");
+    console.log("Selected Team:", selectedTeam);
+    
+    toast({
+      title: "Browse Marketplace",
+      description: `Opening product catalog for ${selectedTeam?.name}`,
+    });
+    
+    // For now, show a message about marketplace integration
+    // In the future, this would navigate to products or open product selection
+  };
+
+  // Handle manage team order button click
+  const handleManageTeamOrder = () => {
+    console.log("=== MANAGE TEAM ORDER BUTTON CLICKED ===");
+    console.log("Selected Team:", selectedTeam);
+    
+    toast({
+      title: "Team Coordination",
+      description: `Managing order coordination for ${selectedTeam?.name}`,
+    });
+    
+    // For now, show a message about team coordination
+    // In the future, this would open team member management interface
+  };
+
+  // Handle finalize order button click
+  const handleFinalizeOrder = () => {
+    console.log("=== FINALIZE ORDER BUTTON CLICKED ===");
+    console.log("Selected Team:", selectedTeam);
+    
+    toast({
+      title: "Order Finalized",
+      description: `Completing order for ${selectedTeam?.name}`,
+    });
+    
+    // Reset planning state and close dialog
+    setIsPlanningActive(false);
+    setShowPlanOrderDialog(false);
+    
+    // For now, just end the session
+    // In the future, this would process the actual order
+  };
+
   // Handle unauthorized errors at page level
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -472,6 +518,7 @@ export default function TeamWorkspace() {
                             <Button 
                               variant="outline" 
                               className="w-full"
+                              onClick={handleBrowseMarketplace}
                               data-testid="button-browse-products"
                             >
                               <ShoppingCart className="h-4 w-4 mr-2" />
@@ -489,6 +536,7 @@ export default function TeamWorkspace() {
                             <Button 
                               variant="outline" 
                               className="w-full"
+                              onClick={handleManageTeamOrder}
                               data-testid="button-coordinate-team"
                             >
                               <Users className="h-4 w-4 mr-2" />
@@ -508,6 +556,7 @@ export default function TeamWorkspace() {
                         </Button>
                         <Button 
                           className="bg-fresh-green hover:bg-deep-green"
+                          onClick={handleFinalizeOrder}
                           data-testid="button-finalize-order"
                         >
                           Finalize Order
