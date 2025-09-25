@@ -18,6 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { insertTeamSchema, type Team, type InsertTeam } from "@shared/schema";
+import { useLocation } from "wouter";
 
 // Extend shared schema for UI validation
 const createTeamSchema = insertTeamSchema.pick({
@@ -35,10 +36,12 @@ export default function TeamWorkspace() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showPlanOrderDialog, setShowPlanOrderDialog] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [isPlanningActive, setIsPlanningActive] = useState(false);
+  const [showTeamCoordination, setShowTeamCoordination] = useState(false);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -145,8 +148,8 @@ export default function TeamWorkspace() {
       description: `Opening product catalog for ${selectedTeam?.name}`,
     });
     
-    // For now, show a message about marketplace integration
-    // In the future, this would navigate to products or open product selection
+    // Navigate to marketplace to browse products
+    setLocation("/marketplace");
   };
 
   // Handle manage team order button click
@@ -156,11 +159,11 @@ export default function TeamWorkspace() {
     
     toast({
       title: "Team Coordination",
-      description: `Managing order coordination for ${selectedTeam?.name}`,
+      description: `Opening team order management for ${selectedTeam?.name}`,
     });
     
-    // For now, show a message about team coordination
-    // In the future, this would open team member management interface
+    // Show team coordination interface
+    setShowTeamCoordination(true);
   };
 
   // Handle finalize order button click
@@ -567,6 +570,110 @@ export default function TeamWorkspace() {
                 </div>
               </>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Team Coordination Dialog */}
+      <Dialog open={showTeamCoordination} onOpenChange={setShowTeamCoordination}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <Users className="h-5 w-5 text-fresh-green" />
+              <span>Team Order Coordination - {selectedTeam?.name}</span>
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Team Information */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h4 className="font-semibold text-blue-800 mb-2">Team Details</h4>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="font-medium">Team Name:</span> {selectedTeam?.name}
+                </div>
+                <div>
+                  <span className="font-medium">Team Type:</span> {selectedTeam?.type}
+                </div>
+                <div className="col-span-2">
+                  <span className="font-medium">Description:</span> {selectedTeam?.description || "No description provided"}
+                </div>
+              </div>
+            </div>
+
+            {/* Team Cart Section */}
+            <div className="space-y-4">
+              <h4 className="font-semibold">Team Cart & Order Management</h4>
+              
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h5 className="font-medium">Current Team Cart</h5>
+                  <Button variant="outline" size="sm" data-testid="button-clear-team-cart">
+                    Clear Cart
+                  </Button>
+                </div>
+                
+                <div className="text-center py-8 text-gray-500">
+                  <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                  <p>No items in team cart yet</p>
+                  <p className="text-sm">Use "Browse Marketplace" to add products</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Team Member Coordination */}
+            <div className="space-y-4">
+              <h4 className="font-semibold">Member Coordination</h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card>
+                  <CardContent className="p-4">
+                    <h6 className="font-semibold mb-2">Team Members</h6>
+                    <p className="text-sm text-gray-600 mb-3">
+                      Manage who can participate in this order
+                    </p>
+                    <Button variant="outline" className="w-full" data-testid="button-manage-members">
+                      <Users className="h-4 w-4 mr-2" />
+                      Manage Members
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-4">
+                    <h6 className="font-semibold mb-2">Order Schedule</h6>
+                    <p className="text-sm text-gray-600 mb-3">
+                      Set order deadlines and delivery timing
+                    </p>
+                    <Button variant="outline" className="w-full" data-testid="button-set-schedule">
+                      <Calendar className="h-4 w-4 mr-2" />
+                      Set Schedule
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Button 
+                variant="outline"
+                onClick={() => setShowTeamCoordination(false)}
+                data-testid="button-close-coordination"
+              >
+                Close
+              </Button>
+              <Button 
+                onClick={() => {
+                  setShowTeamCoordination(false);
+                  setShowPlanOrderDialog(false);
+                }}
+                className="bg-fresh-green hover:bg-deep-green"
+                data-testid="button-return-planning"
+              >
+                Return to Planning
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
