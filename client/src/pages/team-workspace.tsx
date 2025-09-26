@@ -44,6 +44,8 @@ export default function TeamWorkspace() {
   const [showTeamCoordination, setShowTeamCoordination] = useState(false);
   const [showTeamMarketplace, setShowTeamMarketplace] = useState(false);
   const [teamCartData, setTeamCartData] = useState<any[]>([]);
+  const [showViewCart, setShowViewCart] = useState(false);
+  const [selectedTeamForCart, setSelectedTeamForCart] = useState<Team | null>(null);
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
@@ -126,6 +128,12 @@ export default function TeamWorkspace() {
     setSelectedTeam(team);
     setIsPlanningActive(false); // Reset planning state
     setShowPlanOrderDialog(true);
+  };
+
+  // Handle view cart button click
+  const handleViewCart = (team: Team) => {
+    setSelectedTeamForCart(team);
+    setShowViewCart(true);
   };
 
   // Handle start planning button click
@@ -309,6 +317,7 @@ export default function TeamWorkspace() {
                         <Button 
                           size="sm" 
                           className="flex-1 bg-fresh-green hover:bg-deep-green"
+                          onClick={() => handleViewCart(team)}
                           data-testid={`button-view-cart-${team.id}`}
                         >
                           <ShoppingCart className="h-3 w-3 mr-1" />
@@ -723,7 +732,224 @@ export default function TeamWorkspace() {
           />
         </DialogContent>
       </Dialog>
+
+      {/* View Team Cart Dialog */}
+      <ViewTeamCartDialog 
+        open={showViewCart}
+        onOpenChange={setShowViewCart}
+        team={selectedTeamForCart}
+      />
     </div>
+  );
+}
+
+// View Team Cart Dialog Component
+function ViewTeamCartDialog({ open, onOpenChange, team }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  team: Team | null;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch team cart items
+  const { data: teamCartItems = [], isLoading, error } = useQuery({
+    queryKey: ["/api/cart", { teamId: team?.id }],
+    queryFn: async () => {
+      if (!team?.id) return [];
+      const response = await fetch(`/api/cart?teamId=${team.id}`, {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch team cart');
+      }
+      return response.json();
+    },
+    enabled: !!team?.id && open,
+  });
+
+  // Update cart item quantity mutation
+  const updateQuantityMutation = useMutation({
+    mutationFn: async ({ cartItemId, quantity }: { cartItemId: string; quantity: number }) => {
+      if (quantity === 0) {
+        return fetch(`/api/cart/${cartItemId}`, { method: 'DELETE' });
+      }
+      return fetch(`/api/cart/${cartItemId}`, { 
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart", { teamId: team?.id }] });
+      toast({
+        title: "Cart Updated",
+        description: "Item quantity has been updated",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to update cart item",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Clear team cart mutation
+  const clearCartMutation = useMutation({
+    mutationFn: async () => {
+      return fetch(`/api/cart?teamId=${team?.id}`, { method: 'DELETE' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart", { teamId: team?.id }] });
+      toast({
+        title: "Cart Cleared",
+        description: "All items have been removed from the team cart",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error", 
+        description: "Failed to clear cart",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleQuantityChange = (cartItemId: string, newQuantity: number) => {
+    updateQuantityMutation.mutate({ cartItemId, quantity: newQuantity });
+  };
+
+  const handleClearCart = () => {
+    clearCartMutation.mutate();
+  };
+
+  const totalAmount = Array.isArray(teamCartItems) ? teamCartItems.reduce((total: number, item: any) => {
+    const price = parseFloat(item.product?.price || '0');
+    return total + (price * item.quantity);
+  }, 0) : 0;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-hidden flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <ShoppingCart className="h-5 w-5" />
+            <span>{team?.name} Team Cart</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fresh-green"></div>
+            </div>
+          ) : error ? (
+            <div className="text-center py-8 text-red-600">
+              <p>Error loading team cart</p>
+            </div>
+          ) : !Array.isArray(teamCartItems) || teamCartItems.length === 0 ? (
+            <div className="text-center py-12">
+              <ShoppingCart className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Cart is Empty</h3>
+              <p className="text-gray-600">This team hasn't added any products yet.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {Array.isArray(teamCartItems) && teamCartItems.map((item: any) => (
+                <div 
+                  key={item.id} 
+                  className="flex items-center justify-between bg-white border rounded-lg p-4"
+                >
+                  <div className="flex-1">
+                    <h4 className="font-medium">{item.product?.name}</h4>
+                    <p className="text-sm text-gray-600">
+                      ${item.product?.price} per {item.product?.unit}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      by {item.product?.vendor?.businessName}
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleQuantityChange(item.id, Math.max(0, item.quantity - 1))}
+                        disabled={updateQuantityMutation.isPending}
+                        data-testid={`button-decrease-quantity-${item.id}`}
+                      >
+                        -
+                      </Button>
+                      <span className="text-sm font-medium w-8 text-center">
+                        {item.quantity}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                        disabled={updateQuantityMutation.isPending}
+                        data-testid={`button-increase-quantity-${item.id}`}
+                      >
+                        +
+                      </Button>
+                    </div>
+                    
+                    <div className="text-right">
+                      <p className="font-medium">
+                        ${(parseFloat(item.product?.price || '0') * item.quantity).toFixed(2)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              <div className="border-t pt-4">
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-lg font-semibold">Total: ${totalAmount.toFixed(2)}</span>
+                  <Button 
+                    variant="outline" 
+                    onClick={handleClearCart}
+                    disabled={clearCartMutation.isPending}
+                    data-testid="button-clear-team-cart-dialog"
+                  >
+                    Clear Cart
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t pt-4">
+          <div className="flex justify-between">
+            <Button 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+              data-testid="button-close-view-cart"
+            >
+              Close
+            </Button>
+            {Array.isArray(teamCartItems) && teamCartItems.length > 0 && (
+              <Button 
+                className="bg-fresh-green hover:bg-deep-green"
+                onClick={() => {
+                  toast({
+                    title: "Coming Soon",
+                    description: "Checkout functionality for team orders will be available soon!",
+                  });
+                }}
+                data-testid="button-checkout-team-cart"
+              >
+                Proceed to Checkout
+              </Button>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -924,6 +1150,7 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinue
           </Button>
         </div>
       </div>
+
     </div>
   );
 }
