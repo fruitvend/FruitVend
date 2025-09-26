@@ -974,25 +974,39 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinue
   // Add to team cart mutation
   const addToTeamCartMutation = useMutation({
     mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
+      console.log("=== MUTATION FUNCTION CALLED ===");
+      console.log("ProductId:", productId, "Quantity:", quantity, "TeamId:", selectedTeam?.id);
+      
       // Call the server API to add item to team cart
+      const requestBody = {
+        productId,
+        quantity,
+        teamId: selectedTeam?.id,
+      };
+      
+      console.log("Request body:", requestBody);
+      
       const response = await fetch('/api/cart', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({
-          productId,
-          quantity,
-          teamId: selectedTeam?.id,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
+      console.log("Response status:", response.status);
+      console.log("Response ok:", response.ok);
+
       if (!response.ok) {
-        throw new Error(`Failed to add to team cart: ${response.status}`);
+        const errorText = await response.text();
+        console.error("Server error:", errorText);
+        throw new Error(`Failed to add to team cart: ${response.status} - ${errorText}`);
       }
 
-      return response.json();
+      const result = await response.json();
+      console.log("Server response:", result);
+      return result;
     },
     onSuccess: (data, variables) => {
       const product = Array.isArray(products) ? products.find((p: any) => p.id === variables.productId) : null;
@@ -1035,6 +1049,10 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinue
   });
 
   const handleAddToTeamCart = (productId: string) => {
+    console.log("=== ADD TO TEAM CART BUTTON CLICKED ===");
+    console.log("Product ID:", productId);
+    console.log("Selected Team:", selectedTeam);
+    console.log("Team ID:", selectedTeam?.id);
     addToTeamCartMutation.mutate({ productId, quantity: 1 });
   };
 
