@@ -936,10 +936,14 @@ function ViewTeamCartDialog({ open, onOpenChange, team }: {
               <Button 
                 className="bg-fresh-green hover:bg-deep-green"
                 onClick={() => {
-                  toast({
-                    title: "Coming Soon",
-                    description: "Checkout functionality for team orders will be available soon!",
-                  });
+                  // Store team checkout data in localStorage and navigate to checkout
+                  localStorage.setItem('team_checkout_data', JSON.stringify({
+                    teamId: team?.id,
+                    teamName: team?.name,
+                    cartItems: teamCartItems
+                  }));
+                  onOpenChange(false); // Close the dialog first
+                  window.location.href = '/checkout?team=true';
                 }}
                 data-testid="button-checkout-team-cart"
               >

@@ -1471,20 +1471,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe payment route for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
-      const { amount, shipping, cartItems } = req.body;
+      const { amount, shipping, cartItems, teamId, teamName } = req.body;
       
       if (!amount || amount <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
 
+      // Create metadata for payment intent
+      const metadata: any = {
+        userId: (req.user as any)?.claims?.sub || 'unknown',
+        cartItemsCount: cartItems?.length || 0,
+        customerEmail: shipping?.email || (req.user as any)?.claims?.email || '',
+        orderType: teamId ? 'team' : 'individual',
+      };
+
+      // Add team information to metadata if it's a team order
+      if (teamId) {
+        metadata.teamId = teamId;
+        metadata.teamName = teamName || '';
+      }
+
       const paymentIntent = await stripe.paymentIntents.create({
         amount: Math.round(amount * 100), // Convert to cents
         currency: "usd",
-        metadata: {
-          userId: (req.user as any)?.claims?.sub || 'unknown',
-          cartItemsCount: cartItems?.length || 0,
-          customerEmail: shipping?.email || (req.user as any)?.claims?.email || '',
-        },
+        metadata,
         shipping: shipping ? {
           name: `${shipping.firstName} ${shipping.lastName}`,
           address: {

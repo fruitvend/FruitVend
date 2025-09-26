@@ -16,7 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useState, useEffect } from "react";
-import { ShoppingCart, MapPin, CreditCard, Package, ArrowLeft, Apple } from "lucide-react";
+import { ShoppingCart, MapPin, CreditCard, Package, ArrowLeft, Apple, Users } from "lucide-react";
 import { Link } from "wouter";
 
 // Load Stripe
@@ -130,10 +130,41 @@ export default function Checkout() {
   const [clientSecret, setClientSecret] = useState("");
   const [currentStep, setCurrentStep] = useState<"shipping" | "payment">("shipping");
 
+  // Check if this is a team checkout
+  const isTeamCheckout = new URLSearchParams(window.location.search).get('team') === 'true';
+  const [teamCheckoutData, setTeamCheckoutData] = useState<any>(null);
+
+  // Get team checkout data from localStorage
+  useEffect(() => {
+    if (isTeamCheckout) {
+      try {
+        const teamData = localStorage.getItem('team_checkout_data');
+        if (teamData) {
+          const parsedData = JSON.parse(teamData);
+          setTeamCheckoutData(parsedData);
+          console.log('Team checkout data loaded:', parsedData);
+        }
+      } catch (error) {
+        console.error('Error reading team checkout data:', error);
+      }
+    }
+  }, [isTeamCheckout]);
+
   // Fetch cart items (only for authenticated users)
   const { data: serverCartItems = [], isLoading: cartLoading } = useQuery<any[]>({
-    queryKey: ["/api/cart"],
-    enabled: !!user,
+    queryKey: isTeamCheckout && teamCheckoutData?.teamId 
+      ? ["/api/cart", { teamId: teamCheckoutData.teamId }]
+      : ["/api/cart"],
+    queryFn: isTeamCheckout && teamCheckoutData?.teamId 
+      ? async () => {
+          const response = await fetch(`/api/cart?teamId=${teamCheckoutData.teamId}`, {
+            credentials: 'include',
+          });
+          if (!response.ok) throw new Error('Failed to fetch team cart');
+          return response.json();
+        }
+      : undefined,
+    enabled: !!user && (!isTeamCheckout || !!teamCheckoutData?.teamId),
   });
 
   // Get local cart items for non-authenticated users
@@ -148,8 +179,10 @@ export default function Checkout() {
     }
   };
 
-  // Use server cart for authenticated users, local cart for non-authenticated
-  const cartItems = user ? serverCartItems : getLocalCartItems();
+  // Use appropriate cart based on checkout type
+  const cartItems = isTeamCheckout && teamCheckoutData?.cartItems 
+    ? teamCheckoutData.cartItems 
+    : (user ? serverCartItems : getLocalCartItems());
 
   // Shipping form
   const form = useForm<ShippingFormData>({
@@ -179,10 +212,13 @@ export default function Checkout() {
       return apiRequest('POST', '/api/create-payment-intent', {
         amount: total,
         shipping: shippingData,
+        teamId: isTeamCheckout ? teamCheckoutData?.teamId : null,
+        teamName: isTeamCheckout ? teamCheckoutData?.teamName : null,
         cartItems: cartItems.map((item: any) => ({
           id: item.id,
           productId: item.productId,
           quantity: item.quantity,
+          teamId: isTeamCheckout ? teamCheckoutData?.teamId : null,
         })),
       });
     },
@@ -208,7 +244,14 @@ export default function Checkout() {
 
   // Handle successful payment
   const handlePaymentSuccess = () => {
-    queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+    // Invalidate appropriate cart queries
+    if (isTeamCheckout && teamCheckoutData?.teamId) {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart', { teamId: teamCheckoutData.teamId }] });
+      // Clear team checkout data from localStorage
+      localStorage.removeItem('team_checkout_data');
+    } else {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+    }
     window.location.href = "/order-confirmation";
   };
 
@@ -230,13 +273,17 @@ export default function Checkout() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ShoppingCart className="h-6 w-6" />
-                Your Cart is Empty
+                {isTeamCheckout ? 'Team Cart is Empty' : 'Your Cart is Empty'}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-center space-y-4">
-              <p>Add some fresh products to your cart before checking out.</p>
+              <p>{isTeamCheckout 
+                ? 'No items found in the team cart. Return to team workspace to add products.' 
+                : 'Add some fresh products to your cart before checking out.'}</p>
               <Button asChild>
-                <Link href="/marketplace">Browse Products</Link>
+                <Link href={isTeamCheckout ? "/team" : "/marketplace"}>
+                  {isTeamCheckout ? 'Back to Teams' : 'Browse Products'}
+                </Link>
               </Button>
             </CardContent>
           </Card>
@@ -256,13 +303,25 @@ export default function Checkout() {
         {/* Header */}
         <div className="mb-8">
           <Button variant="ghost" asChild className="mb-4">
-            <Link href="/">
+            <Link href={isTeamCheckout ? "/team" : "/"}>
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Shopping
+              {isTeamCheckout ? 'Back to Team Workspace' : 'Back to Shopping'}
             </Link>
           </Button>
-          <h1 className="text-3xl font-bold text-gray-900">Checkout</h1>
-          <p className="text-gray-600">Complete your fresh produce order</p>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isTeamCheckout ? 'Team Checkout' : 'Checkout'}
+          </h1>
+          <p className="text-gray-600">
+            {isTeamCheckout 
+              ? `Complete order for ${teamCheckoutData?.teamName || 'your team'}` 
+              : 'Complete your fresh produce order'}
+          </p>
+          {isTeamCheckout && teamCheckoutData?.teamName && (
+            <div className="mt-2 inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800">
+              <Users className="h-4 w-4 mr-1" />
+              {teamCheckoutData.teamName}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -272,8 +331,14 @@ export default function Checkout() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ShoppingCart className="h-5 w-5" />
-                  Order Summary
+                  {isTeamCheckout ? 'Team Order Summary' : 'Order Summary'}
                 </CardTitle>
+                {isTeamCheckout && teamCheckoutData?.teamName && (
+                  <p className="text-sm text-gray-600 flex items-center gap-1">
+                    <Users className="h-4 w-4" />
+                    For {teamCheckoutData.teamName}
+                  </p>
+                )}
               </CardHeader>
               <CardContent className="space-y-4">
                 {cartItems.map((item: any) => {
