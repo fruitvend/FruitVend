@@ -16,7 +16,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-07-30.basil",
+  apiVersion: "2024-06-20",
 });
 import { z } from "zod";
 import { 
@@ -1471,28 +1471,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe payment route for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
-      const { amount, shipping, cartItems, teamId, teamName } = req.body;
-      
-      if (!amount || amount <= 0) {
-        return res.status(400).json({ message: "Invalid amount" });
+      const { shipping, teamId, teamName } = req.body;
+      const userId = (req.user as any)?.claims?.sub;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
       }
 
-      // Create metadata for payment intent
-      const metadata: any = {
-        userId: (req.user as any)?.claims?.sub || 'unknown',
-        cartItemsCount: cartItems?.length || 0,
+      // Get cart items from server (never trust client-supplied amount)
+      let cartItems;
+      if (teamId) {
+        // Verify user is a member of the team
+        const team = await storage.getTeam(teamId);
+        if (!team) {
+          return res.status(404).json({ message: "Team not found" });
+        }
+        
+        const teamMembers = await storage.getTeamMembers(teamId);
+        const isMember = teamMembers.some((member: any) => member.userId === userId) || team.ownerId === userId;
+        if (!isMember) {
+          return res.status(403).json({ message: "Access denied: not a team member" });
+        }
+
+        cartItems = await storage.getCartItems(userId, teamId);
+      } else {
+        cartItems = await storage.getCartItems(userId);
+      }
+
+      if (!cartItems || cartItems.length === 0) {
+        return res.status(400).json({ message: "Cart is empty" });
+      }
+
+      // Calculate total from server data (secure)
+      const total = cartItems.reduce((sum, item) => {
+        const product = item.product || item;
+        return sum + (parseFloat(product.price || '0') * (item.quantity || 1));
+      }, 0);
+
+      if (total <= 0) {
+        return res.status(400).json({ message: "Invalid cart total" });
+      }
+
+      // Create metadata (strings only for Stripe)
+      const metadata: Record<string, string> = {
+        userId: userId,
+        cartItemsCount: String(cartItems.length),
         customerEmail: shipping?.email || (req.user as any)?.claims?.email || '',
         orderType: teamId ? 'team' : 'individual',
       };
 
       // Add team information to metadata if it's a team order
       if (teamId) {
-        metadata.teamId = teamId;
-        metadata.teamName = teamName || '';
+        metadata.teamId = String(teamId);
+        metadata.teamName = String(teamName || '');
+        metadata.cartItemsJson = JSON.stringify(cartItems.map(item => ({
+          id: item.id,
+          productId: item.productId,
+          quantity: item.quantity,
+        })));
       }
 
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
+        amount: Math.round(total * 100), // Convert to cents
         currency: "usd",
         metadata,
         shipping: shipping ? {

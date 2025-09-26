@@ -114,10 +114,7 @@ function CheckoutForm({
         className="w-full bg-fresh-green hover:bg-deep-green text-white py-3 text-lg"
         size="lg"
       >
-        {isProcessing ? "Processing..." : `Complete Order - $${cartItems.reduce((sum, item) => {
-          const product = item.product || item;
-          return sum + (parseFloat(product.price || '0') * (item.quantity || 1));
-        }, 0).toFixed(2)}`}
+        {isProcessing ? "Processing..." : "Complete Order"}
       </Button>
     </form>
   );
@@ -180,9 +177,7 @@ export default function Checkout() {
   };
 
   // Use appropriate cart based on checkout type
-  const cartItems = isTeamCheckout && teamCheckoutData?.cartItems 
-    ? teamCheckoutData.cartItems 
-    : (user ? serverCartItems : getLocalCartItems());
+  const cartItems = user ? serverCartItems : getLocalCartItems();
 
   // Shipping form
   const form = useForm<ShippingFormData>({
@@ -204,22 +199,10 @@ export default function Checkout() {
   // Create payment intent
   const createPaymentIntent = useMutation({
     mutationFn: async (shippingData: ShippingFormData) => {
-      const total = cartItems.reduce((sum: number, item: any) => {
-        const product = item.product || item;
-        return sum + (parseFloat(product.price || '0') * (item.quantity || 1));
-      }, 0);
-
       return apiRequest('POST', '/api/create-payment-intent', {
-        amount: total,
         shipping: shippingData,
         teamId: isTeamCheckout ? teamCheckoutData?.teamId : null,
         teamName: isTeamCheckout ? teamCheckoutData?.teamName : null,
-        cartItems: cartItems.map((item: any) => ({
-          id: item.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          teamId: isTeamCheckout ? teamCheckoutData?.teamId : null,
-        })),
       });
     },
     onSuccess: async (response: Response) => {
