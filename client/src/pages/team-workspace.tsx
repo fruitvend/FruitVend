@@ -974,13 +974,30 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinue
   // Add to team cart mutation
   const addToTeamCartMutation = useMutation({
     mutationFn: async ({ productId, quantity = 1 }: { productId: string; quantity?: number }) => {
-      // For now, just add to local team cart state
-      // In the future, this would hit a team cart API
-      return { productId, quantity };
+      // Call the server API to add item to team cart
+      const response = await fetch('/api/cart', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          productId,
+          quantity,
+          teamId: selectedTeam?.id,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to add to team cart: ${response.status}`);
+      }
+
+      return response.json();
     },
     onSuccess: (data, variables) => {
       const product = Array.isArray(products) ? products.find((p: any) => p.id === variables.productId) : null;
       if (product) {
+        // Update local state for immediate UI feedback
         setTeamCart(prev => {
           const existing = prev.find(item => item.productId === variables.productId);
           if (existing) {
@@ -998,6 +1015,9 @@ function TeamMarketplace({ selectedTeam, onClose, onReturnToPlanning, onContinue
             }];
           }
         });
+
+        // Invalidate team cart queries to refresh server data
+        queryClient.invalidateQueries({ queryKey: ["/api/cart", { teamId: selectedTeam?.id }] });
 
         toast({
           title: "Added to Team Cart",
