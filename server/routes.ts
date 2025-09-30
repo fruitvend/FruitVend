@@ -1559,6 +1559,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Complete payment and create order
+  app.post("/api/payment/complete", async (req, res) => {
+    try {
+      const { paymentIntentId, shipping, teamId } = req.body;
+      const userId = (req.user as any)?.claims?.sub;
+
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!paymentIntentId) {
+        return res.status(400).json({ message: "Payment intent ID is required" });
+      }
+
+      // Check if order already exists for this payment (idempotency)
+      const existingOrders = await storage.getOrdersByUser(userId);
+      const existingOrder = existingOrders.find((order: any) => order.paymentIntentId === paymentIntentId);
+      if (existingOrder) {
+        console.log("Order already exists for payment intent:", paymentIntentId);
+        return res.json({ orderId: existingOrder.id, message: "Order already created" });
+      }
+
+      // Verify payment with Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ message: "Payment not completed" });
+      }
+
+      // Get cart items
+      let cartItems;
+      if (teamId) {
+        // Verify user is a member of the team
+        const team = await storage.getTeam(teamId);
+        if (!team) {
+          return res.status(404).json({ message: "Team not found" });
+        }
+        
+        const teamMembers = await storage.getTeamMembers(teamId);
+        const isMember = teamMembers.some((member: any) => member.userId === userId) || team.ownerId === userId;
+        if (!isMember) {
+          return res.status(403).json({ message: "Access denied: not a team member" });
+        }
+
+        cartItems = await storage.getCartItems(userId, teamId);
+      } else {
+        cartItems = await storage.getCartItems(userId);
+      }
+
+      if (!cartItems || cartItems.length === 0) {
+        return res.status(400).json({ message: "Cart is empty" });
+      }
+
+      // Calculate total
+      const total = cartItems.reduce((sum, item) => {
+        const product = item.product || item;
+        return sum + (parseFloat(product.price || '0') * (item.quantity || 1));
+      }, 0);
+
+      // Get vendor ID from first cart item (assume single vendor for now)
+      const vendorId = cartItems[0].product?.vendorId || cartItems[0].product?.vendor?.vendorId;
+
+      // Create order
+      const orderData = {
+        userId,
+        vendorId: vendorId || null,
+        teamId: teamId || null,
+        paymentIntentId,
+        status: 'confirmed',
+        totalAmount: total.toFixed(2),
+        deliveryType: 'delivery',
+        shippingFirstName: shipping?.firstName,
+        shippingLastName: shipping?.lastName,
+        shippingEmail: shipping?.email,
+        shippingPhone: shipping?.phone,
+        shippingAddress: shipping?.address,
+        shippingCity: shipping?.city,
+        shippingState: shipping?.state,
+        shippingZipCode: shipping?.zipCode,
+        shippingCountry: shipping?.country,
+        deliveryAddress: `${shipping?.address}, ${shipping?.city}, ${shipping?.state} ${shipping?.zipCode}, ${shipping?.country}`,
+        notes: shipping?.deliveryInstructions,
+      };
+
+      const order = await storage.createOrder(orderData);
+
+      // Create order items
+      for (const cartItem of cartItems) {
+        const product = cartItem.product || cartItem;
+        await storage.addOrderItem({
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: product.price,
+          totalPrice: (parseFloat(product.price || '0') * cartItem.quantity).toFixed(2),
+        });
+      }
+
+      // Clear cart
+      await storage.clearCart(userId, teamId);
+
+      console.log("Order created successfully:", order.id);
+      res.json({ orderId: order.id, message: "Order created successfully" });
+    } catch (error: any) {
+      console.error("Payment completion error:", error);
+      res.status(500).json({ 
+        message: "Error completing payment: " + error.message 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   // Setup WebSocket server for live chat

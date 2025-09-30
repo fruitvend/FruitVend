@@ -197,6 +197,7 @@ export const orders = pgTable("orders", {
   userId: varchar("user_id").references(() => users.id),
   vendorId: varchar("vendor_id").references(() => vendors.id),
   teamId: varchar("team_id").references(() => teams.id),
+  paymentIntentId: varchar("payment_intent_id").unique(), // Stripe payment intent ID for idempotency
   status: varchar("status").default("pending"), // pending, confirmed, packed, in_transit, delivered, cancelled
   totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
   deliveryFee: decimal("delivery_fee", { precision: 10, scale: 2 }).default("0"),
@@ -204,6 +205,15 @@ export const orders = pgTable("orders", {
   deliveryAddress: text("delivery_address"),
   deliveryDate: timestamp("delivery_date"),
   deliveryTimeSlot: varchar("delivery_time_slot"),
+  shippingFirstName: varchar("shipping_first_name"),
+  shippingLastName: varchar("shipping_last_name"),
+  shippingEmail: varchar("shipping_email"),
+  shippingPhone: varchar("shipping_phone"),
+  shippingAddress: text("shipping_address"),
+  shippingCity: varchar("shipping_city"),
+  shippingState: varchar("shipping_state"),
+  shippingZipCode: varchar("shipping_zip_code"),
+  shippingCountry: varchar("shipping_country"),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

@@ -126,6 +126,7 @@ export default function Checkout() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [clientSecret, setClientSecret] = useState("");
+  const [paymentIntentId, setPaymentIntentId] = useState("");
   const [currentStep, setCurrentStep] = useState<"shipping" | "payment">("shipping");
 
   // Check if this is a team checkout
@@ -210,6 +211,7 @@ export default function Checkout() {
       const data = await response.json();
       console.log("Payment intent response:", data);
       setClientSecret(data.clientSecret);
+      setPaymentIntentId(data.paymentIntentId);
       setCurrentStep("payment");
     },
     onError: (error: any) => {
@@ -226,17 +228,38 @@ export default function Checkout() {
     createPaymentIntent.mutate(data);
   };
 
+  // Complete payment mutation
+  const completePayment = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/payment/complete', {
+        paymentIntentId,
+        shipping: form.getValues(),
+        teamId: isTeamCheckout ? teamCheckoutData?.teamId : null,
+      });
+    },
+    onSuccess: () => {
+      // Invalidate appropriate cart queries
+      if (isTeamCheckout && teamCheckoutData?.teamId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/cart', { teamId: teamCheckoutData.teamId }] });
+        // Clear team checkout data from localStorage
+        localStorage.removeItem('team_checkout_data');
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      }
+      window.location.href = "/order-confirmation";
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Order Creation Failed",
+        description: error.message || "Unable to complete order. Please contact support.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Handle successful payment
   const handlePaymentSuccess = () => {
-    // Invalidate appropriate cart queries
-    if (isTeamCheckout && teamCheckoutData?.teamId) {
-      queryClient.invalidateQueries({ queryKey: ['/api/cart', { teamId: teamCheckoutData.teamId }] });
-      // Clear team checkout data from localStorage
-      localStorage.removeItem('team_checkout_data');
-    } else {
-      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
-    }
-    window.location.href = "/order-confirmation";
+    completePayment.mutate();
   };
 
   // Show loading state
