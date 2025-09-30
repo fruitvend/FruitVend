@@ -191,7 +191,7 @@ export default function Checkout() {
       city: "",
       state: "",
       zipCode: "",
-      country: "United States",
+      country: "US",
       deliveryInstructions: "",
     },
   });
