@@ -44,12 +44,67 @@ export class EmailService {
         return { success: false, message: 'Email service not configured' };
       }
 
+      const itemsHtml = orderDetails.items?.map((item: any) => `
+        <tr>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity} × ${item.productName || item.name || 'Product'}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${parseFloat(item.totalPrice || item.unitPrice * item.quantity).toFixed(2)}</td>
+        </tr>
+      `).join('') || '';
+
       const msg = {
         to: userEmail,
         from: { email: this.FROM_EMAIL, name: 'FruitVend Team' },
-        subject: 'Order Confirmation - FruitVend',
-        html: `<h1>Order Confirmed!</h1><p>Your order has been placed successfully.</p>`,
-        text: 'Your order has been placed successfully.'
+        subject: `Order Confirmation #${orderDetails.id.slice(0, 8)} - FruitVend`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>Order Confirmation</title>
+          </head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <div style="font-size: 28px; font-weight: bold; color: #059669;">🍎 FruitVend</div>
+            </div>
+            
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+              <h1 style="color: #059669; margin-top: 0;">Order Confirmed!</h1>
+              <p>Thank you for your order! We've received it and will start processing it right away.</p>
+              <p><strong>Order #${orderDetails.id.slice(0, 8)}</strong></p>
+              <p>Total: <strong style="font-size: 24px; color: #059669;">$${parseFloat(orderDetails.total).toFixed(2)}</strong></p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <h2 style="color: #1f2937;">Order Details</h2>
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #f3f4f6;">
+                    <th style="padding: 10px; text-align: left;">Item</th>
+                    <th style="padding: 10px; text-align: right;">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${itemsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0;">Shipping Information</h3>
+              <p style="margin: 5px 0;">${orderDetails.shipping?.firstName} ${orderDetails.shipping?.lastName}</p>
+              <p style="margin: 5px 0;">${orderDetails.shipping?.address}</p>
+              <p style="margin: 5px 0;">${orderDetails.shipping?.city}, ${orderDetails.shipping?.state} ${orderDetails.shipping?.zipCode}</p>
+              <p style="margin: 5px 0;">${orderDetails.shipping?.country}</p>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #666; font-size: 14px;">
+              <p>Thank you for supporting local fruit vendors!</p>
+              <p>© 2025 FruitVend. Fresh produce, delivered.</p>
+            </div>
+          </body>
+          </html>
+        `,
+        text: `Order Confirmed! Order #${orderDetails.id.slice(0, 8)} - Total: $${parseFloat(orderDetails.total).toFixed(2)}. Thank you for your order!`
       };
 
       await sgMail.send(msg);
@@ -66,12 +121,75 @@ export class EmailService {
         return { success: false, message: 'Email service not configured' };
       }
 
+      const itemsHtml = orderDetails.items?.map((item: any) => `
+        <tr>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity} × ${item.productName || item.name || 'Product'}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: right;">$${parseFloat(item.totalPrice || item.unitPrice * item.quantity).toFixed(2)}</td>
+        </tr>
+      `).join('') || '';
+
       const msg = {
         to: vendorEmail,
         from: { email: this.FROM_EMAIL, name: 'FruitVend Team' },
-        subject: 'New Order Received - FruitVend',
-        html: `<h1>New Order!</h1><p>You have received a new order.</p>`,
-        text: 'You have received a new order.'
+        subject: `New Order #${orderDetails.id.slice(0, 8)} - FruitVend`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>New Order</title>
+          </head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <div style="font-size: 28px; font-weight: bold; color: #059669;">🍎 FruitVend</div>
+            </div>
+            
+            <div style="background: #eff6ff; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #2563eb;">
+              <h1 style="color: #2563eb; margin-top: 0;">New Order Received!</h1>
+              <p>You have received a new order. Please log in to your vendor dashboard to process it.</p>
+              <p><strong>Order #${orderDetails.id.slice(0, 8)}</strong></p>
+              <p>Total: <strong style="font-size: 24px; color: #2563eb;">$${parseFloat(orderDetails.total).toFixed(2)}</strong></p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <h2 style="color: #1f2937;">Order Items</h2>
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #f3f4f6;">
+                    <th style="padding: 10px; text-align: left;">Item</th>
+                    <th style="padding: 10px; text-align: right;">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${itemsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0;">Customer Information</h3>
+              <p style="margin: 5px 0;"><strong>Name:</strong> ${orderDetails.customer?.name || 'N/A'}</p>
+              <p style="margin: 5px 0;"><strong>Email:</strong> ${orderDetails.customer?.email || 'N/A'}</p>
+              <p style="margin: 5px 0;"><strong>Delivery Address:</strong></p>
+              <p style="margin: 5px 0; padding-left: 15px;">
+                ${orderDetails.shipping?.address}<br>
+                ${orderDetails.shipping?.city}, ${orderDetails.shipping?.state} ${orderDetails.shipping?.zipCode}<br>
+                ${orderDetails.shipping?.country}
+              </p>
+            </div>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.VERIFICATION_URL_BASE}/vendor-orders" style="display: inline-block; background: #059669; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">View Order Details</a>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #666; font-size: 14px;">
+              <p>Log in to your vendor dashboard to manage this order</p>
+              <p>© 2025 FruitVend. Empowering local vendors.</p>
+            </div>
+          </body>
+          </html>
+        `,
+        text: `New Order! Order #${orderDetails.id.slice(0, 8)} - Total: $${parseFloat(orderDetails.total).toFixed(2)}. Log in to your vendor dashboard to process this order.`
       };
 
       await sgMail.send(msg);

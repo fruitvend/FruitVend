@@ -326,20 +326,31 @@ export default function VendorDashboard() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>Recent Orders</CardTitle>
-                  <Button variant="outline" size="sm">
-                    View All
-                  </Button>
+                  <Link href="/vendor-orders">
+                    <Button variant="outline" size="sm">
+                      View All
+                    </Button>
+                  </Link>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="text-center py-8">
                   <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                   <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    No orders yet
+                    {vendorStats?.totalOrders > 0 ? 'You have orders!' : 'No orders yet'}
                   </h3>
-                  <p className="text-gray-600">
-                    Orders from customers will appear here
+                  <p className="text-gray-600 mb-4">
+                    {vendorStats?.totalOrders > 0 
+                      ? `You have ${vendorStats.totalOrders} total order${vendorStats.totalOrders !== 1 ? 's' : ''}`
+                      : 'Orders from customers will appear here'}
                   </p>
+                  {vendorStats?.totalOrders > 0 && (
+                    <Link href="/vendor-orders">
+                      <Button className="bg-fresh-green hover:bg-deep-green">
+                        Manage Orders
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </CardContent>
             </Card>

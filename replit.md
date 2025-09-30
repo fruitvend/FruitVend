@@ -7,6 +7,25 @@ FruitVend is a modern web application connecting consumers with local fruit grow
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+**September 30, 2025 - Vendor Order Management & Email Notifications:**
+- **Feature**: Complete vendor order management system with email notifications
+- **Implementation**:
+  - Created `/vendor-orders` page for vendors to view and manage their orders
+  - Added PATCH `/api/orders/:orderId/status` endpoint with vendor-only authorization and status validation
+  - Enhanced email service with comprehensive order confirmation templates for customers
+  - Added vendor notification emails with order details, customer info, and shipping address
+  - Integrated email notifications into payment completion flow
+  - Added route to App.tsx and link from vendor dashboard
+- **Files Added**: `client/src/pages/vendor-orders.tsx`
+- **Files Updated**: `server/routes.ts`, `server/emailService.ts`, `client/src/App.tsx`, `client/src/pages/vendor-dashboard.tsx`
+- **Security Features**: 
+  - Only vendors can update order status (customers are blocked)
+  - Vendors can only update orders containing their products
+  - Status validation against allowed values
+- **Known Limitations**: 
+  - Multi-vendor orders: Current implementation allows any vendor with products in an order to update the entire order status. Future enhancement should implement per-vendor status tracking and aggregation.
+- **Status**: ✅ Production-ready with comprehensive order management and email notifications
+
 **September 30, 2025 - Complete Payment Flow with Cart Clearing:**
 - **Feature**: Production-ready checkout flow with automatic cart clearing and order creation
 - **Implementation**: 

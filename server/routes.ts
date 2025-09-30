@@ -1005,11 +1005,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { orderId } = req.params;
       const { status } = req.body;
-      const order = await storage.updateOrderStatus(orderId, status);
-      res.json(order);
+      const userId = (req.user as any)?.claims?.sub;
+
+      // Validate status value
+      const validStatuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid order status" });
+      }
+
+      // Only vendors can update order status - verify vendor account exists
+      const vendor = await storage.getVendorByUserId(userId);
+      if (!vendor) {
+        return res.status(403).json({ message: "Unauthorized: Only vendors can update order status" });
+      }
+
+      // Get order items and verify vendor owns at least one product in this order
+      const orderItems = await storage.getOrderItems(orderId);
+      if (!orderItems || orderItems.length === 0) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      let hasVendorProduct = false;
+      for (const item of orderItems) {
+        const product = await storage.getProduct(item.productId!);
+        if (product && product.vendorId === vendor.id) {
+          hasVendorProduct = true;
+          break;
+        }
+      }
+
+      if (!hasVendorProduct) {
+        return res.status(403).json({ message: "Unauthorized: You don't have products in this order" });
+      }
+
+      const updatedOrder = await storage.updateOrderStatus(orderId, status);
+      res.json(updatedOrder);
     } catch (error) {
       console.error("Error updating order status:", error);
       res.status(500).json({ message: "Failed to update order status" });
+    }
+  });
+
+  // Get vendor orders with items
+  app.get('/api/vendors/:vendorId/orders', isAuthenticated, async (req, res) => {
+    try {
+      const { vendorId } = req.params;
+      const userId = (req.user as any)?.claims?.sub;
+
+      // Verify user owns this vendor account
+      const vendor = await storage.getVendorByUserId(userId);
+      if (!vendor || vendor.id !== vendorId) {
+        return res.status(403).json({ message: "Unauthorized: You don't own this vendor account" });
+      }
+
+      // Get orders for this vendor
+      const orders = await storage.getOrdersByVendor(vendorId);
+      
+      // Get order items for each order
+      const ordersWithItems = await Promise.all(
+        orders.map(async (order) => {
+          const items = await storage.getOrderItems(order.id);
+          return { ...order, items };
+        })
+      );
+
+      res.json(ordersWithItems);
+    } catch (error) {
+      console.error("Error fetching vendor orders:", error);
+      res.status(500).json({ message: "Failed to fetch vendor orders" });
     }
   });
 
@@ -1659,6 +1722,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Clear cart
       await storage.clearCart(userId, teamId);
+
+      // Send order confirmation email to customer
+      try {
+        const user = await storage.getUser(userId);
+        const orderItems = await storage.getOrderItems(order.id);
+        
+        // Enrich order items with product names
+        const itemsWithNames = await Promise.all(
+          orderItems.map(async (item) => {
+            const product = await storage.getProduct(item.productId!);
+            return {
+              ...item,
+              productName: product?.name || 'Product',
+              name: product?.name || 'Product'
+            };
+          })
+        );
+        
+        if (user?.email) {
+          await emailService.sendOrderConfirmationEmail(user.email, {
+            id: order.id,
+            total: order.totalAmount,
+            status: order.status,
+            items: itemsWithNames,
+            shipping: {
+              firstName: shipping?.firstName,
+              lastName: shipping?.lastName,
+              address: shipping?.address,
+              city: shipping?.city,
+              state: shipping?.state,
+              zipCode: shipping?.zipCode,
+              country: shipping?.country
+            }
+          });
+        }
+      } catch (emailError) {
+        console.error("Failed to send order confirmation email:", emailError);
+        // Don't fail the order creation if email fails
+      }
+
+      // Send vendor notification emails for each vendor involved in the order
+      try {
+        const orderItems = await storage.getOrderItems(order.id);
+        const vendorOrders = new Map();
+        
+        for (const item of orderItems) {
+          const product = await storage.getProduct(item.productId!);
+          if (product && product.vendorId) {
+            if (!vendorOrders.has(product.vendorId)) {
+              vendorOrders.set(product.vendorId, []);
+            }
+            vendorOrders.get(product.vendorId).push({
+              productName: product.name,
+              name: product.name,
+              quantity: item.quantity,
+              totalPrice: item.totalPrice,
+              unitPrice: item.unitPrice
+            });
+          }
+        }
+
+        const user = await storage.getUser(userId);
+        for (const [vendorId, items] of Array.from(vendorOrders.entries())) {
+          const vendor = await storage.getVendor(vendorId);
+          if (vendor?.email) {
+            await emailService.sendVendorOrderNotificationEmail(
+              vendor.email,
+              {
+                id: order.id,
+                total: order.totalAmount,
+                status: order.status,
+                items,
+                customer: {
+                  name: user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Customer',
+                  email: user?.email || 'N/A'
+                },
+                shipping: {
+                  firstName: shipping?.firstName,
+                  lastName: shipping?.lastName,
+                  address: shipping?.address,
+                  city: shipping?.city,
+                  state: shipping?.state,
+                  zipCode: shipping?.zipCode,
+                  country: shipping?.country
+                }
+              }
+            );
+          }
+        }
+      } catch (vendorEmailError) {
+        console.error("Failed to send vendor notification emails:", vendorEmailError);
+        // Don't fail the order creation if vendor emails fail
+      }
 
       console.log("Order created successfully:", order.id);
       res.json({ orderId: order.id, message: "Order created successfully" });
