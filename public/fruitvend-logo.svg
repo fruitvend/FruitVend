@@ -1,0 +1,35 @@
+<svg width="400" height="120" viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg">
+  <!-- Apple Icon -->
+  <g id="apple-icon">
+    <!-- Apple body -->
+    <path d="M50 30 C30 30, 20 45, 20 60 C20 75, 30 90, 50 90 C70 90, 80 75, 80 60 C80 45, 70 30, 50 30 Z" 
+          fill="#059669" stroke="none"/>
+    
+    <!-- Apple highlight -->
+    <ellipse cx="40" cy="50" rx="12" ry="18" fill="#10b981" opacity="0.6"/>
+    
+    <!-- Stem -->
+    <path d="M50 30 Q52 22, 54 18" stroke="#059669" stroke-width="3" fill="none" stroke-linecap="round"/>
+    
+    <!-- Leaf -->
+    <path d="M54 18 Q62 16, 66 20 Q62 24, 56 22 Z" fill="#10b981"/>
+  </g>
+  
+  <!-- Text: FruitVend -->
+  <g id="brand-text">
+    <!-- Fruit -->
+    <text x="100" y="70" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#059669">
+      Fruit
+    </text>
+    
+    <!-- Vend -->
+    <text x="212" y="70" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#1f2937">
+      Vend
+    </text>
+  </g>
+  
+  <!-- Tagline (optional) -->
+  <text x="100" y="90" font-family="Arial, sans-serif" font-size="12" fill="#6b7280">
+    Fresh produce, locally sourced
+  </text>
+</svg>
