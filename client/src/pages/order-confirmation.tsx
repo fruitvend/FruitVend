@@ -1,9 +1,88 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Package, Home, ArrowRight } from "lucide-react";
+import { CheckCircle, Package, Home, ArrowRight, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function OrderConfirmation() {
+  const [isCompleting, setIsCompleting] = useState(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Complete payment mutation
+  const completePayment = useMutation({
+    mutationFn: async (paymentIntentId: string) => {
+      // Get shipping data from sessionStorage if available
+      const shippingData = sessionStorage.getItem('checkout_shipping');
+      const teamCheckoutData = localStorage.getItem('team_checkout_data');
+      
+      return apiRequest('POST', '/api/payment/complete', {
+        paymentIntentId,
+        shipping: shippingData ? JSON.parse(shippingData) : undefined,
+        teamId: teamCheckoutData ? JSON.parse(teamCheckoutData).teamId : null,
+      });
+    },
+    onSuccess: () => {
+      // Clear cart queries
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      localStorage.removeItem('team_checkout_data');
+      sessionStorage.removeItem('checkout_shipping');
+      setIsCompleting(false);
+    },
+    onError: (error: any) => {
+      setCompletionError(error.message || "Failed to complete order");
+      setIsCompleting(false);
+    },
+  });
+
+  // Handle Stripe redirect completion
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentIntentId = urlParams.get('payment_intent');
+    const paymentIntentClientSecret = urlParams.get('payment_intent_client_secret');
+
+    if (paymentIntentId && paymentIntentClientSecret) {
+      setIsCompleting(true);
+      completePayment.mutate(paymentIntentId);
+    }
+  }, []);
+
+  if (isCompleting) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50 py-12 flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="pt-6 text-center">
+            <div className="animate-spin w-12 h-12 border-4 border-fresh-green border-t-transparent rounded-full mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Completing Your Order...</h2>
+            <p className="text-gray-600">Please wait while we finalize your purchase.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (completionError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50 py-12 flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="pt-6 text-center">
+            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Order Completion Failed</h2>
+            <p className="text-gray-600 mb-4">{completionError}</p>
+            <p className="text-sm text-gray-500 mb-4">Please contact support if the issue persists.</p>
+            <Button asChild>
+              <Link href="/">Back to Home</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-orange-50 py-12">
       <div className="container mx-auto px-4 max-w-2xl">

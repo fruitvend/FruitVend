@@ -225,6 +225,8 @@ export default function Checkout() {
 
   // Handle shipping form submission
   const onShippingSubmit = (data: ShippingFormData) => {
+    // Save shipping data to sessionStorage for redirect fallback
+    sessionStorage.setItem('checkout_shipping', JSON.stringify(data));
     createPaymentIntent.mutate(data);
   };
 
