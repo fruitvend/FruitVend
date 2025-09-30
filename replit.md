@@ -7,6 +7,21 @@ FruitVend is a modern web application connecting consumers with local fruit grow
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+**September 30, 2025 - Complete Payment Flow with Cart Clearing:**
+- **Feature**: Production-ready checkout flow with automatic cart clearing and order creation
+- **Implementation**: 
+  - Added `paymentIntentId` (unique) and shipping fields to `orders` table for payment tracking and idempotency
+  - Created POST `/api/payment/complete` endpoint that verifies Stripe payment, creates order, and clears cart
+  - Updated checkout page to call completion endpoint after successful payment
+  - Added redirect fallback to order confirmation page to handle 3DS authentication flows
+  - Implemented sessionStorage persistence for shipping data across redirects
+- **Files Updated**: `server/routes.ts`, `client/src/pages/checkout.tsx`, `client/src/pages/order-confirmation.tsx`, `shared/schema.ts`
+- **Database Schema Updates**:
+  - `orders` table: Added `payment_intent_id` (unique), `shipping_first_name`, `shipping_last_name`, `shipping_email`, `shipping_phone`, `shipping_address`, `shipping_city`, `shipping_state`, `shipping_zip_code`, `shipping_country`
+- **Security Features**: Server-side payment verification with Stripe, idempotency checks to prevent duplicate orders, team membership authorization before checkout
+- **User Experience**: Expanded country dropdown to 190+ countries (including Palestine, excluding Israel), state field conditional based on US selection
+- **Status**: ✅ Production-ready with complete order creation and cart clearing functionality
+
 **August 31, 2025 - Password Reset System Complete:**
 - **Feature**: Complete password reset functionality with email verification
 - **Implementation**: SendGrid integration with 2-hour expiring tokens and one-time use security
