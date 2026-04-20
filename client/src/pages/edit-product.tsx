@@ -60,10 +60,10 @@ export default function EditProduct() {
   }) as { data: any, isLoading: boolean };
 
   // Check if user is the owner of this product
-  const { data: userVendor } = useQuery({
+  const { data: userVendor, isLoading: userVendorLoading } = useQuery({
     queryKey: ["/api/vendors/by-user", user?.id],
     enabled: !!user?.id,
-  }) as { data: any };
+  }) as { data: any; isLoading: boolean };
 
   const form = useForm<EditProductForm>({
     resolver: zodResolver(editProductSchema),
@@ -82,6 +82,16 @@ export default function EditProduct() {
     },
   });
 
+  // Helper to format a date value to YYYY-MM-DD for date inputs
+  const toDateInputValue = (val: string | null | undefined): string => {
+    if (!val) return "";
+    try {
+      return new Date(val).toISOString().split("T")[0];
+    } catch {
+      return "";
+    }
+  };
+
   // Populate form when product data loads
   useEffect(() => {
     if (product) {
@@ -91,12 +101,12 @@ export default function EditProduct() {
         price: parseFloat(product.price) || 0,
         unit: product.unit || "",
         categoryId: product.categoryId || "",
-        stockQuantity: product.stockQuantity || 0,
-        isOrganic: product.isOrganic || false,
-        isInSeason: product.isInSeason || true,
-        isFeatured: product.isFeatured || false,
-        availableFrom: product.availableFrom || "",
-        availableUntil: product.availableUntil || "",
+        stockQuantity: product.stockQuantity ?? 0,
+        isOrganic: product.isOrganic ?? false,
+        isInSeason: product.isInSeason ?? true,
+        isFeatured: product.isFeatured ?? false,
+        availableFrom: toDateInputValue(product.availableFrom),
+        availableUntil: toDateInputValue(product.availableUntil),
       });
     }
   }, [product, form]);
@@ -189,7 +199,7 @@ export default function EditProduct() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  if (isLoading || !isAuthenticated || productLoading) {
+  if (isLoading || !isAuthenticated || productLoading || userVendorLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Navigation />
