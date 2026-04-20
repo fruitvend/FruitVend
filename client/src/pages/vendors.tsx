@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { MapPin, Star, Clock, Truck, Search, X } from "lucide-react";
+import { MapPin, Star, Clock, Truck, Search, X, ChevronRight } from "lucide-react";
 
 export default function Vendors() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -103,45 +104,50 @@ export default function Vendors() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredVendors.map((vendor: any) => (
-                <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
-                  <CardContent className="p-6">
-                    <div className="flex items-start space-x-4">
-                      <div className="w-16 h-16 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
-                        <MapPin className="h-8 w-8 text-fresh-green" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-semibold text-gray-900 truncate">
-                          {vendor.businessName}
-                        </h3>
-                        <p className="text-sm text-gray-600 mt-1">
-                          {vendor.description || "Fresh local produce"}
-                        </p>
-                        <div className="flex items-center mt-2">
-                          <Star className="h-4 w-4 text-fruit-yellow fill-current" />
-                          <span className="text-sm text-gray-600 ml-1">
-                            {vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)
-                          </span>
+                <Link key={vendor.id} href={`/vendor/${vendor.id}`}>
+                  <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
+                    <CardContent className="p-6">
+                      <div className="flex items-start space-x-4">
+                        <div className="w-16 h-16 bg-fresh-green/10 rounded-full flex items-center justify-center flex-shrink-0">
+                          <MapPin className="h-8 w-8 text-fresh-green" />
                         </div>
-                        <p className="text-sm text-gray-600 mt-1 flex items-center">
-                          <MapPin className="h-3 w-3 mr-1" />
-                          {vendor.address}
-                        </p>
-                        <div className="flex items-center mt-2 space-x-4 text-xs text-gray-600">
-                          <div className="flex items-center">
-                            <Clock className="h-3 w-3 mr-1" />
-                            <span>Open today</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-gray-900 truncate group-hover:text-fresh-green transition-colors">
+                              {vendor.businessName}
+                            </h3>
+                            <ChevronRight className="h-4 w-4 text-gray-400 group-hover:text-fresh-green transition-colors flex-shrink-0 ml-2" />
                           </div>
-                          {vendor.deliveryAvailable && (
+                          <p className="text-sm text-gray-600 mt-1">
+                            {vendor.description || "Fresh local produce"}
+                          </p>
+                          <div className="flex items-center mt-2">
+                            <Star className="h-4 w-4 text-fruit-yellow fill-current" />
+                            <span className="text-sm text-gray-600 ml-1">
+                              {vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-600 mt-1 flex items-center">
+                            <MapPin className="h-3 w-3 mr-1" />
+                            {vendor.address}
+                          </p>
+                          <div className="flex items-center mt-2 space-x-4 text-xs text-gray-600">
                             <div className="flex items-center">
-                              <Truck className="h-3 w-3 mr-1" />
-                              <span>Delivery</span>
+                              <Clock className="h-3 w-3 mr-1" />
+                              <span>Open today</span>
                             </div>
-                          )}
+                            {vendor.deliveryAvailable && (
+                              <div className="flex items-center">
+                                <Truck className="h-3 w-3 mr-1" />
+                                <span>Delivery</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </Link>
               ))}
             </div>
           )}

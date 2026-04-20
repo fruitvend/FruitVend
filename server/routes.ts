@@ -571,6 +571,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get a single vendor by ID (public) — must be after specific /by-user and /nearby routes
+  app.get('/api/vendors/:vendorId', async (req, res) => {
+    try {
+      const { vendorId } = req.params;
+      const vendor = await storage.getVendor(vendorId);
+      if (!vendor) {
+        return res.status(404).json({ message: "Vendor not found" });
+      }
+      res.json(vendor);
+    } catch (error) {
+      console.error("Error fetching vendor:", error);
+      res.status(500).json({ message: "Failed to fetch vendor" });
+    }
+  });
+
   app.post('/api/vendors', isAuthenticated, async (req: any, res) => {
     try {
       const vendorData = insertVendorSchema.parse({

@@ -34,6 +34,7 @@ import VerifyEmail from "@/pages/verify-email";
 import CustomAuth from "@/pages/custom-auth";
 import ForgotPassword from "@/pages/forgot-password";
 import ResetPassword from "@/pages/reset-password";
+import VendorShop from "@/pages/vendor-shop";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -54,6 +55,7 @@ function Router() {
           <Route path="/categories" component={AllCategories} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/order-confirmation" component={OrderConfirmation} />
+          <Route path="/vendor/:id" component={VendorShop} />
           <Route path="/vendor-registration" component={VendorRegistration} />
           <Route path="/auth-help" component={AuthHelp} />
           <Route path="/auth-test" component={AuthTest} />
@@ -67,6 +69,7 @@ function Router() {
         <>
           <Route path="/" component={Marketplace} />
           <Route path="/vendors" component={Vendors} />
+          <Route path="/vendor/:id" component={VendorShop} />
           <Route path="/team" component={TeamWorkspace} />
           <Route path="/orders" component={Orders} />
           <Route path="/user-settings" component={UserSettings} />
