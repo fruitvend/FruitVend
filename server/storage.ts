@@ -386,6 +386,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteProduct(id: string): Promise<void> {
+    // Remove cart items referencing this product (FK constraint)
+    await db.delete(cartItems).where(eq(cartItems.productId, id));
+    // Nullify productId in order items to preserve order history
+    await db.update(orderItems).set({ productId: null }).where(eq(orderItems.productId, id));
     await db.delete(products).where(eq(products.id, id));
   }
 
