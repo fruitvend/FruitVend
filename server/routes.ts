@@ -488,34 +488,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ predictions: [] });
       }
 
-      // Use Google Places API for location autocomplete
-      const googleApiKey = process.env.GOOGLE_MAPS_API_KEY;
+      // Use OpenStreetMap Nominatim API (free, no billing required)
+      const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(input)}&format=json&addressdetails=1&limit=7&featuretype=city&accept-language=en`;
       
-      if (!googleApiKey) {
-        console.error('Google Maps API key not found');
-        return res.status(500).json({ message: 'Location service unavailable - API key missing' });
+      const response = await fetch(nominatimUrl, {
+        headers: {
+          'User-Agent': 'FruitVend/1.0 (fruitvend123@gmail.com)',
+          'Accept': 'application/json',
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Nominatim API error: ${response.status}`);
       }
 
-      // Use Google Places API with broader search parameters
-      const googleUrl = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(input)}&key=${googleApiKey}&types=(cities)&language=en`;
-      
-      console.log('Google Places API request:', googleUrl.replace(googleApiKey, 'API_KEY_HIDDEN'));
-      
-      const response = await fetch(googleUrl);
       const data = await response.json();
-      
-      console.log('Google Places API response status:', data.status);
-      console.log('Google Places API predictions count:', data.predictions?.length || 0);
-      
-      if (data.status === 'OK') {
-        res.json({ predictions: data.predictions || [] });
-      } else {
-        console.error('Google Places API error:', data.status, data.error_message);
-        res.status(500).json({ 
-          message: `Location service error: ${data.error_message || data.status}`,
-          status: data.status 
+
+      // Transform Nominatim results to match the expected prediction format
+      const predictions = data
+        .filter((item: any) => item.addresstype === 'city' || item.addresstype === 'town' || item.addresstype === 'village' || item.addresstype === 'municipality' || item.type === 'city' || item.type === 'administrative' || item.class === 'place' || item.class === 'boundary')
+        .slice(0, 5)
+        .map((item: any) => {
+          const addr = item.address || {};
+          const cityName = addr.city || addr.town || addr.village || addr.municipality || addr.county || item.name || item.display_name.split(',')[0].trim();
+          const stateParts = [addr.state, addr.country].filter(Boolean).join(', ');
+          
+          return {
+            description: item.display_name,
+            place_id: String(item.place_id),
+            structured_formatting: {
+              main_text: cityName,
+              secondary_text: stateParts,
+            }
+          };
         });
-      }
+
+      res.json({ predictions });
     } catch (error) {
       console.error('Location autocomplete error:', error);
       res.status(500).json({ message: 'Failed to fetch location suggestions' });

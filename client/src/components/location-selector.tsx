@@ -320,7 +320,7 @@ export default function LocationSelector({
 
               {/* Footer */}
               <div className="flex justify-between items-center p-6 pt-4 border-t bg-gray-50">
-                <p className="text-xs text-gray-500">Powered by Google Maps</p>
+                <p className="text-xs text-gray-500">Powered by OpenStreetMap</p>
                 <div className="flex space-x-3">
                   <Button variant="outline" onClick={handleClose} size="sm">
                     Cancel
