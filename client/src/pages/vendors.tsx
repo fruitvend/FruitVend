@@ -1,13 +1,23 @@
+import { useState } from "react";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Star, Clock, Truck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { MapPin, Star, Clock, Truck, Search, X } from "lucide-react";
 
 export default function Vendors() {
+  const [searchQuery, setSearchQuery] = useState("");
+
   const { data: vendors, isLoading } = useQuery({
     queryKey: ["/api/vendors"],
   });
+
+  const filteredVendors = vendors
+    ? vendors.filter((vendor: any) =>
+        vendor.businessName?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : [];
 
   if (isLoading) {
     return (
@@ -33,27 +43,66 @@ export default function Vendors() {
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             Find Local Fruit Vendors
           </h1>
-          <p className="text-xl text-gray-700">
+          <p className="text-xl text-gray-700 mb-8">
             Connect with trusted local growers and vendors in your area
           </p>
+
+          {/* Search Bar */}
+          <div className="max-w-lg mx-auto relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
+            <Input
+              type="text"
+              placeholder="Search vendors by name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-12 pr-10 h-12 text-base bg-white border-0 shadow-md rounded-xl focus:ring-2 focus:ring-white/50"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Vendors Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Results count */}
+          {searchQuery && (
+            <p className="text-sm text-gray-500 mb-6">
+              {filteredVendors.length === 0
+                ? "No vendors found"
+                : `${filteredVendors.length} vendor${filteredVendors.length !== 1 ? "s" : ""} found for "${searchQuery}"`}
+            </p>
+          )}
+
           {!vendors || vendors.length === 0 ? (
             <div className="text-center py-16">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">
                 No vendors found
               </h2>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-gray-600">
                 Be the first to register as a vendor in your area!
+              </p>
+            </div>
+          ) : filteredVendors.length === 0 ? (
+            <div className="text-center py-16">
+              <Search className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                No vendors match "{searchQuery}"
+              </h2>
+              <p className="text-gray-600">
+                Try a different name or clear the search to see all vendors.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {vendors.map((vendor: any) => (
+              {filteredVendors.map((vendor: any) => (
                 <Card key={vendor.id} className="hover:shadow-lg transition-shadow">
                   <CardContent className="p-6">
                     <div className="flex items-start space-x-4">
@@ -64,20 +113,20 @@ export default function Vendors() {
                         <h3 className="text-lg font-semibold text-gray-900 truncate">
                           {vendor.businessName}
                         </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        <p className="text-sm text-gray-600 mt-1">
                           {vendor.description || "Fresh local produce"}
                         </p>
                         <div className="flex items-center mt-2">
                           <Star className="h-4 w-4 text-fruit-yellow fill-current" />
-                          <span className="text-sm text-gray-600 dark:text-gray-400 ml-1">
+                          <span className="text-sm text-gray-600 ml-1">
                             {vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)
                           </span>
                         </div>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 flex items-center">
+                        <p className="text-sm text-gray-600 mt-1 flex items-center">
                           <MapPin className="h-3 w-3 mr-1" />
                           {vendor.address}
                         </p>
-                        <div className="flex items-center mt-2 space-x-4 text-xs text-gray-600 dark:text-gray-400">
+                        <div className="flex items-center mt-2 space-x-4 text-xs text-gray-600">
                           <div className="flex items-center">
                             <Clock className="h-3 w-3 mr-1" />
                             <span>Open today</span>
