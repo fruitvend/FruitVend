@@ -142,6 +142,9 @@ export default function Marketplace() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
+
+      {/* Hero search bar — only shown when not currently viewing search results */}
+      {!hasSearchParams && <HeroSection />}
       
       {/* Search Results Section or All Products */}
       {(hasSearchParams || !hasSearchParams) && (

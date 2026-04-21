@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function HeroSection() {
   const [searchQuery, setSearchQuery] = useState("");
   const [locationInput, setLocationInput] = useState("");
   const [radius, setRadius] = useState("10");
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
+
+  // Pre-fill location from user's saved profile location
+  useEffect(() => {
+    if (user?.location && !locationInput) {
+      // Extract city name (first part before comma) for cleaner display
+      const city = user.location.split(',')[0].trim();
+      setLocationInput(city);
+    }
+  }, [user?.location]);
 
   const handleSearch = () => {
     if (!searchQuery.trim() && !locationInput.trim()) {

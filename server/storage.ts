@@ -447,10 +447,26 @@ export class DatabaseStorage implements IStorage {
     
     // Add location-based filtering
     if (location) {
-      // For now, we'll search by address/business name that contains the location
-      // In a real implementation, you'd use geocoding and distance calculations
-      conditions.push(sql`(LOWER(${vendors.address}) LIKE LOWER(${`%${location}%`}) 
-                          OR LOWER(${vendors.businessName}) LIKE LOWER(${`%${location}%`}))`);
+      // Split the location string by commas to get meaningful parts (city, state, country)
+      // e.g. "Minneapolis, Hennepin County, Minnesota, United States" → ["Minneapolis", "Minnesota", ...]
+      // We search for any of these parts in vendor address or business name so partial matches work.
+      const locationParts = location
+        .split(',')
+        .map((p: string) => p.trim())
+        .filter((p: string) => p.length > 2); // ignore very short tokens like "US"
+
+      if (locationParts.length > 0) {
+        const locationConditions = locationParts.flatMap((part: string) => [
+          sql`LOWER(${vendors.address}) LIKE LOWER(${`%${part}%`})`,
+          sql`LOWER(${vendors.businessName}) LIKE LOWER(${`%${part}%`})`,
+        ]);
+
+        // Build OR chain: match any part in address or business name
+        const locationOr = locationConditions.reduce((acc: any, cond: any) =>
+          sql`${acc} OR ${cond}`
+        );
+        conditions.push(sql`(${locationOr})`);
+      }
     }
     
     // Apply conditions if any
