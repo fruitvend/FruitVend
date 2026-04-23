@@ -173,6 +173,7 @@ export default function AddProduct() {
         description: "Your product has been added to the marketplace",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/products", "featured"] });
       queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
       setLocation("/vendor-dashboard");
     },

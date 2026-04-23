@@ -122,6 +122,7 @@ export default function EditProduct() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products", productId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/products", "featured"] });
       queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
       navigate("/vendor-dashboard");
     },

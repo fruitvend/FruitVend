@@ -26,9 +26,14 @@ export default function FeaturedProducts() {
     retry: false,
   });
 
-  // Fetch all products (since we don't have featured filtering yet)
+  // Fetch only featured products
   const { data: products, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/products", "featured"],
+    queryFn: async () => {
+      const res = await fetch("/api/products?isFeatured=true", { credentials: "include" });
+      if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
+      return res.json();
+    },
     retry: false,
   });
 
