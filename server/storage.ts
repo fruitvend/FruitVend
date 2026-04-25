@@ -360,8 +360,15 @@ export class DatabaseStorage implements IStorage {
     return product;
   }
 
-  async getProductsByVendor(vendorId: string): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.vendorId, vendorId));
+  async getProductsByVendor(vendorId: string): Promise<any[]> {
+    const rows = await db
+      .select({ product: products, category: categories })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(eq(products.vendorId, vendorId))
+      .orderBy(desc(products.createdAt));
+    // Flatten: attach category object onto each product for easy frontend use
+    return rows.map(({ product, category }) => ({ ...product, category }));
   }
 
   async getProductsByCategory(categoryId: string): Promise<Product[]> {

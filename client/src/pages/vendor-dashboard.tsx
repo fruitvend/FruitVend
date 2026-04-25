@@ -311,9 +311,11 @@ export default function VendorDashboard() {
                     ))}
                     {vendorProducts.length > 3 && (
                       <div className="text-center pt-2">
-                        <p className="text-sm text-gray-600">
-                          +{vendorProducts.length - 3} more products
-                        </p>
+                        <Link href="/vendor-products">
+                          <Button variant="outline" size="sm" className="w-full">
+                            View All {vendorProducts.length} Products
+                          </Button>
+                        </Link>
                       </div>
                     )}
                   </div>
