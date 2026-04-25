@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { User, Settings, Shield, Trash2, Eye, EyeOff, MapPin } from "lucide-react";
+import { User, Settings, Shield, Trash2, Eye, EyeOff, MapPin, Info } from "lucide-react";
+import Navigation from "@/components/navigation";
 
 interface UpdateProfileRequest {
   firstName?: string;
@@ -44,6 +45,17 @@ export default function UserSettings() {
     lastName: user?.lastName || "",
     email: user?.email || ""
   });
+
+  // Sync form when user data loads (useState only runs once on mount)
+  useEffect(() => {
+    if (user) {
+      setProfileData({
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
+        email: user.email || "",
+      });
+    }
+  }, [user?.id]);
   
   // Password form state
   const [passwordData, setPasswordData] = useState({
@@ -200,6 +212,7 @@ export default function UserSettings() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-fresh-green/5 to-deep-green/10">
+      <Navigation />
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -327,6 +340,17 @@ export default function UserSettings() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {!(user as any).hasPassword ? (
+                  <div className="flex items-start space-x-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <Info className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-medium text-blue-800">Password managed by your sign-in provider</p>
+                      <p className="text-sm text-blue-700 mt-1">
+                        Your account uses social sign-in (Google, GitHub, etc.). To change your password, please visit your provider's account settings directly.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
                 <form onSubmit={handlePasswordSubmit} className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="currentPassword">Current Password</Label>
@@ -407,6 +431,7 @@ export default function UserSettings() {
                     </Button>
                   </div>
                 </form>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

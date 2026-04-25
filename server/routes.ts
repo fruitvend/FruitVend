@@ -76,7 +76,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user);
+      // Strip sensitive fields before sending to the client; expose hasPassword so the
+      // frontend can conditionally show the password-change form
+      const { passwordHash, emailVerificationToken, emailVerificationExpiry, ...safeUser } = user as any;
+      res.json({ ...safeUser, hasPassword: !!passwordHash });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -100,8 +103,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastName: lastName?.trim(),
         email: email?.trim()
       });
-      
-      res.json(updatedUser);
+
+      // Strip sensitive fields before sending to the client
+      const { passwordHash, emailVerificationToken, emailVerificationExpiry, ...safeUser } = updatedUser as any;
+      res.json(safeUser);
     } catch (error) {
       console.error("Error updating profile:", error);
       res.status(500).json({ message: "Failed to update profile" });
