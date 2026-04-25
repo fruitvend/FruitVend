@@ -10,8 +10,8 @@ import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { User, Settings, Shield, Trash2, Eye, EyeOff, MapPin } from "lucide-react";
 
 interface UpdateProfileRequest {
@@ -30,6 +30,13 @@ export default function UserSettings() {
   const { user, isLoading: userLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Check if the user has a vendor profile
+  const { data: userVendor } = useQuery({
+    queryKey: ["/api/vendors/by-user", user?.id],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+    enabled: !!user?.id,
+  });
   
   // Profile form state
   const [profileData, setProfileData] = useState({
@@ -430,15 +437,36 @@ export default function UserSettings() {
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete your account
-                            and remove all your data from our servers, including:
-                            <ul className="list-disc list-inside mt-2 space-y-1">
-                              <li>Your profile information</li>
-                              <li>Order history</li>
-                              <li>Vendor information (if applicable)</li>
-                              <li>All associated data</li>
-                            </ul>
+                          <AlertDialogDescription asChild>
+                            <div>
+                              <p className="mb-2">
+                                This action cannot be undone. This will permanently delete your account
+                                and remove all your data from our servers, including:
+                              </p>
+                              <ul className="list-disc list-inside space-y-1 text-sm">
+                                <li>Your profile and login credentials</li>
+                                <li>Your order history</li>
+                                <li>Your cart items</li>
+                                {userVendor && (
+                                  <>
+                                    <li className="font-semibold text-red-700">
+                                      Your vendor profile ({(userVendor as any).businessName})
+                                    </li>
+                                    <li className="font-semibold text-red-700">
+                                      All of your listed products and inventory
+                                    </li>
+                                    <li className="font-semibold text-red-700">
+                                      Your active subscription and billing
+                                    </li>
+                                  </>
+                                )}
+                              </ul>
+                              {userVendor && (
+                                <p className="mt-3 text-sm font-medium text-red-800 bg-red-50 border border-red-200 rounded p-2">
+                                  As a vendor, deleting your account will remove your shop and all products from the marketplace immediately.
+                                </p>
+                              )}
+                            </div>
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

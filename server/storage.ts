@@ -220,22 +220,58 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: string): Promise<void> {
-    // Delete user's cart items
+    // --- Vendor cleanup (must happen before deleting the user) ---
+    const vendor = await this.getVendorByUserId(id);
+    if (vendor) {
+      // 1. For each product this vendor owns, clean up references first
+      const vendorProductRows = await db
+        .select({ id: products.id })
+        .from(products)
+        .where(eq(products.vendorId, vendor.id));
+
+      for (const { id: productId } of vendorProductRows) {
+        // Remove this product from any user's cart
+        await db.delete(cartItems).where(eq(cartItems.productId, productId));
+        // Nullify product reference in order items to preserve order history
+        await db.update(orderItems).set({ productId: null }).where(eq(orderItems.productId, productId));
+      }
+
+      // 2. Delete all vendor's products
+      await db.delete(products).where(eq(products.vendorId, vendor.id));
+
+      // 3. Delete vendor subscription and fee structure
+      await db.delete(vendorSubscriptions).where(eq(vendorSubscriptions.vendorId, vendor.id));
+      await db.delete(feeStructure).where(eq(feeStructure.vendorId, vendor.id));
+
+      // 4. Nullify vendorId on orders to preserve customers' order history
+      await db.update(orders).set({ vendorId: null }).where(eq(orders.vendorId, vendor.id));
+
+      // 5. Delete the vendor record
+      await db.delete(vendors).where(eq(vendors.id, vendor.id));
+    }
+
+    // --- User cleanup ---
+    // Delete user's own cart items
     await db.delete(cartItems).where(eq(cartItems.userId, id));
-    
-    // Delete user's orders
+
+    // Delete user's own orders
     await db.delete(orders).where(eq(orders.userId, id));
-    
+
     // Delete user's team memberships
     await db.delete(teamMemberships).where(eq(teamMemberships.userId, id));
-    
-    // Delete user's teams (if they are the owner)
+
+    // Delete teams where user is the owner (also clean up memberships first)
+    const ownedTeams = await db.select({ id: teams.id }).from(teams).where(eq(teams.ownerId, id));
+    for (const { id: teamId } of ownedTeams) {
+      await db.delete(teamMemberships).where(eq(teamMemberships.teamId, teamId));
+    }
     await db.delete(teams).where(eq(teams.ownerId, id));
-    
-    // Delete user's vendor profile (if they have one)
-    await db.delete(vendors).where(eq(vendors.userId, id));
-    
-    // Finally delete the user
+
+    // Delete email verification and password reset tokens
+    await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, id));
+    await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, id));
+
+    // Finally delete the user record
     await db.delete(users).where(eq(users.id, id));
   }
 
