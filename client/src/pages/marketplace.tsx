@@ -33,6 +33,8 @@ export default function Marketplace() {
   const location = urlParams.get('location') || '';
   const radius = urlParams.get('radius') || '';
   const categoryId = urlParams.get('categoryId') || '';
+  const lat = urlParams.get('lat') || '';
+  const lng = urlParams.get('lng') || '';
   
   // Update search input when URL query changes
   useEffect(() => {
@@ -45,11 +47,13 @@ export default function Marketplace() {
 
   // Fetch all products when no search parameters, or search results when we have parameters
   const { data: products, isLoading } = useQuery({
-    queryKey: ["/api/products", searchQuery, location, radius, categoryId],
+    queryKey: ["/api/products", searchQuery, location, lat, lng, radius, categoryId],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery) params.set('q', searchQuery);
       if (location) params.set('location', location);
+      if (lat) params.set('lat', lat);
+      if (lng) params.set('lng', lng);
       if (radius) params.set('radius', radius);
       if (categoryId) params.set('categoryId', categoryId);
       

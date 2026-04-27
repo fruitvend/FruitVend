@@ -82,7 +82,7 @@ export interface IStorage {
   getFeaturedProducts(): Promise<Product[]>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
-  searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<Product[]>;
+  searchProducts(params: { query?: string; location?: string; lat?: number; lng?: number; radius?: number; categoryId?: string }): Promise<any[]>;
   getVendorStatistics(vendorId: string): Promise<{ totalOrders: number; revenue: number; totalProducts: number; rating: number }>;
   
   // Team operations
@@ -455,10 +455,33 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async searchProducts(params: { query?: string; location?: string; radius?: number; categoryId?: string }): Promise<any[]> {
+  async searchProducts(params: { query?: string; location?: string; lat?: number; lng?: number; radius?: number; categoryId?: string }): Promise<any[]> {
     const { query, location, radius = 25, categoryId } = params;
+    let searchLat = params.lat;
+    let searchLng = params.lng;
+
     if (process.env.NODE_ENV === 'development') {
       console.log('SearchProducts called with params:', params);
+    }
+
+    // If location string provided but no lat/lng, geocode it via Nominatim
+    if (location && searchLat === undefined && searchLng === undefined) {
+      try {
+        const geo = await fetch(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`,
+          { headers: { 'User-Agent': 'FruitVend/1.0 (fruitvend123@gmail.com)', 'Accept': 'application/json' } }
+        );
+        if (geo.ok) {
+          const geoData = await geo.json();
+          if (geoData.length > 0) {
+            searchLat = parseFloat(geoData[0].lat);
+            searchLng = parseFloat(geoData[0].lon);
+            console.log(`Geocoded "${location}" → lat:${searchLat} lng:${searchLng}`);
+          }
+        }
+      } catch (e) {
+        console.warn('Geocoding failed, falling back to text search:', e);
+      }
     }
     
     let baseQuery = db
@@ -471,7 +494,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .leftJoin(vendors, eq(products.vendorId, vendors.id));
     
-    let conditions = [];
+    let conditions: any[] = [];
     
     // Add text search condition
     if (query) {
@@ -490,35 +513,46 @@ export class DatabaseStorage implements IStorage {
     
     // Add location-based filtering
     if (location) {
-      // Split the location string by commas to get meaningful parts (city, state, country)
-      // e.g. "Minneapolis, Hennepin County, Minnesota, United States" → ["Minneapolis", "Minnesota", ...]
-      // We search for any of these parts in vendor address or business name so partial matches work.
-      const locationParts = location
-        .split(',')
-        .map((p: string) => p.trim())
-        .filter((p: string) => p.length > 2); // ignore very short tokens like "US"
+      if (searchLat !== undefined && searchLng !== undefined) {
+        // Use Haversine distance formula (in miles) to filter vendors within radius
+        // Vendors without lat/lng fall back to text matching via OR clause
+        const radiusMiles = radius;
+        conditions.push(sql`(
+          (${vendors.latitude} IS NOT NULL AND ${vendors.longitude} IS NOT NULL AND
+           3958.8 * acos(
+             LEAST(1.0, cos(radians(${searchLat})) * cos(radians(CAST(${vendors.latitude} AS float)))
+             * cos(radians(CAST(${vendors.longitude} AS float)) - radians(${searchLng}))
+             + sin(radians(${searchLat})) * sin(radians(CAST(${vendors.latitude} AS float))))
+           ) <= ${radiusMiles})
+          OR
+          (${vendors.latitude} IS NULL OR ${vendors.longitude} IS NULL)
+        )`);
+        console.log(`Using distance filter: radius=${radiusMiles}mi from (${searchLat},${searchLng})`);
+      } else {
+        // Fall back to text LIKE matching when geocoding failed
+        const locationParts = location
+          .split(',')
+          .map((p: string) => p.trim())
+          .filter((p: string) => p.length > 2);
 
-      if (locationParts.length > 0) {
-        const locationConditions = locationParts.flatMap((part: string) => [
-          sql`LOWER(${vendors.address}) LIKE LOWER(${`%${part}%`})`,
-          sql`LOWER(${vendors.businessName}) LIKE LOWER(${`%${part}%`})`,
-        ]);
-
-        // Build OR chain: match any part in address or business name
-        const locationOr = locationConditions.reduce((acc: any, cond: any) =>
-          sql`${acc} OR ${cond}`
-        );
-        conditions.push(sql`(${locationOr})`);
+        if (locationParts.length > 0) {
+          const locationConditions = locationParts.flatMap((part: string) => [
+            sql`LOWER(${vendors.address}) LIKE LOWER(${`%${part}%`})`,
+            sql`LOWER(${vendors.businessName}) LIKE LOWER(${`%${part}%`})`,
+          ]);
+          const locationOr = locationConditions.reduce((acc: any, cond: any) =>
+            sql`${acc} OR ${cond}`
+          );
+          conditions.push(sql`(${locationOr})`);
+        }
       }
     }
     
     // Apply conditions if any
     if (conditions.length > 0) {
-      const whereCondition = conditions.length === 1 
-        ? conditions[0] 
-        : conditions.reduce((acc, condition, index) => 
-            index === 1 ? sql`${acc} AND ${condition}` : sql`${acc} AND ${condition}`);
-      
+      const whereCondition = conditions.reduce((acc: any, cond: any) =>
+        sql`${acc} AND ${cond}`
+      );
       const results = await baseQuery.where(whereCondition).limit(50);
       console.log('SearchProducts returning filtered results, count:', results.length);
       return results;
