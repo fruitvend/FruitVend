@@ -175,12 +175,10 @@ export default function LocationSelector({
               setQuery(currentLocation || "");
             }}
             onBlur={() => {
-              // Delay hiding dropdown to allow for selection
-              setTimeout(() => {
-                if (!showDropdown) return;
-                setShowDropdown(false);
-                setQuery("");
-              }, 150);
+              // Only close if focus didn't move to a dropdown item.
+              // containerRef click-outside handler covers the real close.
+              // We use a short delay only as a safety net for non-item focus losses.
+              setTimeout(() => setShowDropdown(false), 200);
             }}
             onKeyDown={handleKeyDown}
             className="w-48 h-9 pl-8 pr-8 text-sm border-gray-200 focus:border-fresh-green"
@@ -194,12 +192,17 @@ export default function LocationSelector({
 
         {/* Predictions dropdown */}
         {showDropdown && predictions.length > 0 && (
-          <Card className="absolute top-full left-0 right-0 mt-1 z-50 max-h-60 overflow-y-auto shadow-lg border border-gray-200">
+          <Card className="absolute top-full left-0 right-0 mt-1 z-[200] max-h-60 overflow-y-auto shadow-lg border border-gray-200">
             <CardContent className="p-0">
               {predictions.map((prediction) => (
                 <button
                   key={prediction.place_id}
-                  onClick={() => handleLocationSelect(prediction)}
+                  // onMouseDown fires before onBlur — prevents the input blur from
+                  // closing the dropdown before the selection is registered.
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // keep focus on input, skip blur entirely
+                    handleLocationSelect(prediction);
+                  }}
                   className="w-full text-left p-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors"
                 >
                   <div className="flex items-start space-x-3">
