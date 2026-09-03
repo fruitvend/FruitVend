@@ -1,0 +1,1 @@
+- [Stripe test payments](stripe-test-payments.md) — use Stripe’s success test method to validate checkout; decline-card errors can be intentional test behavior.
