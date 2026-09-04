@@ -1094,7 +1094,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get order items for each order
       const ordersWithItems = await Promise.all(
         orders.map(async (order) => {
-          const items = await storage.getOrderItems(order.id);
+          const orderItems = await storage.getOrderItems(order.id);
+          const items = await Promise.all(
+            orderItems.map(async (item) => {
+              const product = item.productId ? await storage.getProduct(item.productId) : undefined;
+              return {
+                ...item,
+                productName: product?.name || null,
+              };
+            }),
+          );
           return { ...order, items };
         })
       );

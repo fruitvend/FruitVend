@@ -201,7 +201,9 @@ export default function VendorOrders() {
                         <div className="space-y-2">
                           {order.items?.map((item: any) => (
                             <div key={item.id} className="flex justify-between text-sm">
-                              <span>{item.productId} × {item.quantity}</span>
+                              <span>
+                                {item.productName || item.productId || "Unknown product"} × {item.quantity}
+                              </span>
                               <span className="font-medium">${parseFloat(item.totalPrice).toFixed(2)}</span>
                             </div>
                           ))}
