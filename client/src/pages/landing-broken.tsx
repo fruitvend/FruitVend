@@ -373,6 +373,8 @@ export default function Landing() {
 
 
         {/* Features Grid */}
+        {cartItemsCount > 0 && (
+          <div>
             <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 text-center mb-8">
               Your Shopping Cart
             </h2>
