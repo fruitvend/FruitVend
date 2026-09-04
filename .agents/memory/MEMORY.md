@@ -1,1 +1,2 @@
 - [Stripe test payments](stripe-test-payments.md) — use Stripe’s success test method to validate checkout; decline-card errors can be intentional test behavior.
+- [Post-merge dependency installs](post-merge-dependency-installs.md) — keep Google Cloud Storage on a Node-20-compatible release when the package firewall blocks older XML parser tarballs.
