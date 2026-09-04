@@ -39,7 +39,8 @@ export default function VendorDashboard() {
     enabled: !!userVendor?.id,
   });
 
-  const recentOrders = ((vendorOrders as any[]) || []).slice(0, 2);
+  const allVendorOrders = (vendorOrders as any[]) || [];
+  const recentOrders = allVendorOrders.slice(0, 2);
 
   // Get vendor subscription status
   const { data: vendorSubscription } = useQuery({
@@ -122,7 +123,7 @@ export default function VendorDashboard() {
                     <ShoppingCart className="h-6 w-6 text-fresh-green" />
                   </div>
                   <div className="ml-4">
-                    <p className="text-2xl font-bold text-gray-900">{vendorStats?.totalOrders ?? 0}</p>
+                     <p className="text-2xl font-bold text-gray-900">{allVendorOrders.length}</p>
                     <p className="text-sm text-gray-600">Total Orders</p>
                   </div>
                 </div>
