@@ -947,7 +947,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         orders = await storage.getOrdersByUser(userId);
       }
       
-      res.json(orders);
+      const ordersWithItems = await Promise.all(
+        orders.map(async (order) => ({
+          ...order,
+          items: await storage.getOrderItems(order.id),
+        })),
+      );
+
+      res.json(ordersWithItems);
     } catch (error) {
       console.error("Error fetching orders:", error);
       res.status(500).json({ message: "Failed to fetch orders" });

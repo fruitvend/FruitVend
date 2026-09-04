@@ -3,10 +3,12 @@ import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Package,
   Truck,
@@ -17,6 +19,8 @@ import {
   Phone,
 } from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+import { useGlobalCart } from "@/hooks/useGlobalCart";
 import {
   Dialog,
   DialogContent,
@@ -29,15 +33,21 @@ import {
 export default function Orders() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const { openCart } = useGlobalCart();
+  const queryClient = useQueryClient();
   const [trackingOrder, setTrackingOrder] = useState<any | null>(null);
   const [contactOrder, setContactOrder] = useState<any | null>(null);
+  const [reviewOrder, setReviewOrder] = useState<any | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
 
   const { data: orders, isLoading: ordersLoading, error } = useQuery({
     queryKey: ["/api/orders"],
     enabled: isAuthenticated,
   });
 
-  const vendorId = contactOrder?.vendorId;
+  const selectedVendorOrder = contactOrder || reviewOrder;
+  const vendorId = selectedVendorOrder?.vendorId;
   const {
     data: vendor,
     isLoading: vendorLoading,
@@ -46,6 +56,73 @@ export default function Orders() {
     queryKey: [`/api/vendors/${vendorId || "none"}`],
     enabled: Boolean(vendorId),
   });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (order: any) => {
+      if (!Array.isArray(order.items) || order.items.length === 0) {
+        throw new Error("This order does not have any available items to reorder.");
+      }
+
+      await Promise.all(
+        order.items.map((item: any) => {
+          if (!item.productId) {
+            throw new Error("One of the products in this order is no longer available.");
+          }
+
+          return apiRequest("POST", "/api/cart", {
+            productId: item.productId,
+            quantity: item.quantity,
+          });
+        }),
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      openCart();
+      toast({
+        title: "Items added to cart",
+        description: "The items from your order are ready to review.",
+      });
+    },
+    onError: (reorderError: any) => {
+      toast({
+        title: "Unable to reorder",
+        description: reorderError?.message || "Some items could not be added to your cart.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleOpenReview = (order: any) => {
+    setReviewOrder(order);
+    setReviewRating(5);
+    setReviewComment("");
+  };
+
+  const handleSendReview = () => {
+    if (!reviewOrder) return;
+
+    if (!vendor?.email) {
+      toast({
+        title: "Vendor email unavailable",
+        description: "This vendor does not have an email address for review submission.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const orderNumber = reviewOrder.id.slice(-8).toUpperCase();
+    const subject = `Review for order #${orderNumber}`;
+    const body = [
+      `Order: #${orderNumber}`,
+      `Rating: ${reviewRating}/5`,
+      "",
+      reviewComment.trim() || "No written comment provided.",
+    ].join("\n");
+
+    window.location.href = `mailto:${vendor.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setReviewOrder(null);
+  };
 
   // Handle unauthorized errors at page level
   useEffect(() => {
@@ -243,10 +320,19 @@ export default function Orders() {
                       
                       {order.status === 'delivered' && (
                         <div className="flex space-x-3">
-                          <Button variant="outline" size="sm">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => reorderMutation.mutate(order)}
+                            disabled={reorderMutation.isPending}
+                          >
                             Reorder
                           </Button>
-                          <Button size="sm" className="bg-fresh-green hover:bg-deep-green">
+                          <Button
+                            size="sm"
+                            className="bg-fresh-green hover:bg-deep-green"
+                            onClick={() => handleOpenReview(order)}
+                          >
                             Leave Review
                           </Button>
                         </div>
@@ -419,6 +505,70 @@ export default function Orders() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setContactOrder(null)}>
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(reviewOrder)}
+        onOpenChange={(open) => !open && setReviewOrder(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Leave a Review</DialogTitle>
+            <DialogDescription>
+              Share feedback about your experience with this vendor. Your email app will open with the review ready to send.
+            </DialogDescription>
+          </DialogHeader>
+
+          {vendorLoading ? (
+            <div className="py-8 text-center text-sm text-gray-600">
+              Loading vendor details...
+            </div>
+          ) : (
+            <div className="space-y-5 py-2">
+              <div>
+                <Label>Rating</Label>
+                <div className="mt-2 flex gap-2" role="group" aria-label="Rating">
+                  {[1, 2, 3, 4, 5].map((rating) => (
+                    <Button
+                      key={rating}
+                      type="button"
+                      variant={reviewRating === rating ? "default" : "outline"}
+                      className={reviewRating === rating ? "bg-fresh-green hover:bg-deep-green" : ""}
+                      onClick={() => setReviewRating(rating)}
+                      aria-label={`${rating} out of 5 stars`}
+                    >
+                      {rating}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="review-comment">Comments</Label>
+                <Textarea
+                  id="review-comment"
+                  className="mt-2"
+                  placeholder="Tell the vendor about your experience..."
+                  value={reviewComment}
+                  onChange={(event) => setReviewComment(event.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewOrder(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendReview}
+              disabled={vendorLoading || !vendor?.email}
+              className="bg-fresh-green hover:bg-deep-green"
+            >
+              Send Review by Email
             </Button>
           </DialogFooter>
         </DialogContent>
