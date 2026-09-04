@@ -33,6 +33,14 @@ export default function VendorDashboard() {
     enabled: !!userVendor?.id,
   });
 
+  // Get the vendor's orders for the recent orders dashboard card
+  const { data: vendorOrders = [], isLoading: vendorOrdersLoading } = useQuery({
+    queryKey: ["/api/vendors", userVendor?.id, "orders"],
+    enabled: !!userVendor?.id,
+  });
+
+  const recentOrders = ((vendorOrders as any[]) || []).slice(0, 2);
+
   // Get vendor subscription status
   const { data: vendorSubscription } = useQuery({
     queryKey: ["/api/vendor-subscription", userVendor?.id],
@@ -336,24 +344,57 @@ export default function VendorDashboard() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {vendorStats?.totalOrders > 0 ? 'You have orders!' : 'No orders yet'}
-                  </h3>
-                  <p className="text-gray-600 mb-4">
-                    {vendorStats?.totalOrders > 0 
-                      ? `You have ${vendorStats.totalOrders} total order${vendorStats.totalOrders !== 1 ? 's' : ''}`
-                      : 'Orders from customers will appear here'}
-                  </p>
-                  {vendorStats?.totalOrders > 0 && (
+                {vendorOrdersLoading ? (
+                  <div className="py-8 text-center text-gray-600">
+                    Loading recent orders...
+                  </div>
+                ) : recentOrders.length === 0 ? (
+                  <div className="text-center py-8">
+                    <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                      No orders yet
+                    </h3>
+                    <p className="text-gray-600">
+                      Orders from customers will appear here
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {recentOrders.map((order: any) => (
+                      <div
+                        key={order.id}
+                        className="rounded-lg border border-gray-200 p-4"
+                        data-testid={`recent-order-${order.id}`}
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-semibold text-gray-900">
+                                Order #{order.id.slice(0, 8)}
+                              </h3>
+                              <Badge variant="secondary">
+                                {(order.status || "pending").replace("_", " ").toUpperCase()}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-sm text-gray-600">
+                              {new Date(order.createdAt).toLocaleDateString()} ·{" "}
+                              {order.items?.length || 0} item
+                              {order.items?.length === 1 ? "" : "s"}
+                            </p>
+                          </div>
+                          <p className="text-lg font-bold text-fresh-green">
+                            ${parseFloat(order.totalAmount || "0").toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                     <Link href="/vendor-orders">
-                      <Button className="bg-fresh-green hover:bg-deep-green">
+                      <Button className="w-full bg-fresh-green hover:bg-deep-green">
                         Manage Orders
                       </Button>
                     </Link>
-                  )}
-                </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
