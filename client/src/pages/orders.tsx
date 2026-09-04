@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Navigation from "@/components/navigation";
 import Footer from "@/components/footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,16 +7,44 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Package, Truck, Clock, CheckCircle } from "lucide-react";
+import {
+  Package,
+  Truck,
+  Clock,
+  CheckCircle,
+  Mail,
+  MapPin,
+  Phone,
+} from "lucide-react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function Orders() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const [trackingOrder, setTrackingOrder] = useState<any | null>(null);
+  const [contactOrder, setContactOrder] = useState<any | null>(null);
 
   const { data: orders, isLoading: ordersLoading, error } = useQuery({
     queryKey: ["/api/orders"],
     enabled: isAuthenticated,
+  });
+
+  const vendorId = contactOrder?.vendorId;
+  const {
+    data: vendor,
+    isLoading: vendorLoading,
+    error: vendorError,
+  } = useQuery({
+    queryKey: [`/api/vendors/${vendorId || "none"}`],
+    enabled: Boolean(vendorId),
   });
 
   // Handle unauthorized errors at page level
@@ -70,8 +98,10 @@ export default function Orders() {
         return 'bg-yellow-100 text-yellow-800';
       case 'confirmed':
       case 'packed':
+      case 'processing':
         return 'bg-blue-100 text-blue-800';
       case 'in_transit':
+      case 'shipped':
         return 'bg-purple-100 text-purple-800';
       case 'delivered':
         return 'bg-green-100 text-green-800';
@@ -80,6 +110,20 @@ export default function Orders() {
       default:
         return 'bg-gray-100 text-gray-800';
     }
+  };
+
+  const trackingSteps = [
+    { status: "pending", label: "Order placed", icon: Clock },
+    { status: "confirmed", label: "Order confirmed", icon: CheckCircle },
+    { status: "packed", label: "Order packed", icon: Package },
+    { status: "in_transit", label: "Out for delivery", icon: Truck },
+    { status: "delivered", label: "Delivered", icon: CheckCircle },
+  ];
+
+  const getTrackingStepIndex = (status: string) => {
+    if (status === "processing") return 2;
+    if (status === "shipped") return 3;
+    return trackingSteps.findIndex((step) => step.status === status);
   };
 
   if (isLoading || !isAuthenticated) {
@@ -177,11 +221,21 @@ export default function Orders() {
                       </div>
                       
                       {order.status !== 'delivered' && order.status !== 'cancelled' && (
-                        <div className="flex space-x-3">
-                          <Button variant="outline" size="sm">
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                            onClick={() => setTrackingOrder(order)}
+                          >
                             Track Order
                           </Button>
-                          <Button variant="outline" size="sm">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                            onClick={() => setContactOrder(order)}
+                          >
                             Contact Vendor
                           </Button>
                         </div>
@@ -207,6 +261,168 @@ export default function Orders() {
       </section>
 
       <Footer />
+
+      <Dialog
+        open={Boolean(trackingOrder)}
+        onOpenChange={(open) => !open && setTrackingOrder(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Track Order #{trackingOrder?.id?.slice(-8).toUpperCase()}
+            </DialogTitle>
+            <DialogDescription>
+              Follow the progress of your order from confirmation to delivery.
+            </DialogDescription>
+          </DialogHeader>
+
+          {trackingOrder && (
+            <div className="space-y-5 py-2">
+              {trackingOrder.status === "cancelled" ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  This order was cancelled.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {trackingSteps.map((step, index) => {
+                    const currentIndex = getTrackingStepIndex(trackingOrder.status);
+                    const isComplete = currentIndex >= index;
+                    const StepIcon = step.icon;
+
+                    return (
+                      <div key={step.status} className="flex items-start gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                            isComplete
+                              ? "bg-fresh-green text-white"
+                              : "bg-gray-100 text-gray-400"
+                          }`}
+                        >
+                          <StepIcon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 pt-1">
+                          <p
+                            className={`font-medium ${
+                              isComplete ? "text-gray-900" : "text-gray-500"
+                            }`}
+                          >
+                            {step.label}
+                          </p>
+                          {step.status === trackingOrder.status && (
+                            <p className="text-sm text-fresh-green">
+                              Current status
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
+                <p>
+                  <span className="font-medium text-gray-900">Delivery type:</span>{" "}
+                  {trackingOrder.deliveryType || "Delivery"}
+                </p>
+                {trackingOrder.deliveryDate && (
+                  <p className="mt-1">
+                    <span className="font-medium text-gray-900">Scheduled:</span>{" "}
+                    {new Date(trackingOrder.deliveryDate).toLocaleDateString()}
+                    {trackingOrder.deliveryTimeSlot &&
+                      ` • ${trackingOrder.deliveryTimeSlot}`}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTrackingOrder(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(contactOrder)}
+        onOpenChange={(open) => !open && setContactOrder(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Contact Vendor</DialogTitle>
+            <DialogDescription>
+              Contact the vendor about order #
+              {contactOrder?.id?.slice(-8).toUpperCase()}.
+            </DialogDescription>
+          </DialogHeader>
+
+          {vendorLoading ? (
+            <div className="py-8 text-center text-sm text-gray-600">
+              Loading vendor contact details...
+            </div>
+          ) : vendorError || !vendor ? (
+            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+              Vendor contact details are not available for this order.
+            </div>
+          ) : (
+            <div className="space-y-4 py-2">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {vendor.businessName}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  We recommend including your order number in any message.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {vendor.email && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-auto w-full justify-start whitespace-normal py-3 text-left"
+                  >
+                    <a
+                      href={`mailto:${vendor.email}?subject=${encodeURIComponent(
+                        `Question about order #${contactOrder?.id?.slice(-8).toUpperCase()}`
+                      )}`}
+                    >
+                      <Mail className="mr-2 shrink-0" />
+                      <span className="break-all">{vendor.email}</span>
+                    </a>
+                  </Button>
+                )}
+                {vendor.phone && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-auto w-full justify-start py-3 text-left"
+                  >
+                    <a href={`tel:${vendor.phone}`}>
+                      <Phone className="mr-2 shrink-0" />
+                      <span>{vendor.phone}</span>
+                    </a>
+                  </Button>
+                )}
+                {vendor.address && (
+                  <div className="flex items-start gap-2 rounded-md bg-gray-50 p-3 text-sm text-gray-700">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+                    <span>{vendor.address}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setContactOrder(null)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
