@@ -124,7 +124,10 @@ export default function Vendors() {
                           <div className="flex items-center mt-2">
                             <Star className="h-4 w-4 text-fruit-yellow fill-current" />
                             <span className="text-sm text-gray-600 ml-1">
-                              {vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)
+                              {Number(vendor.reviewCount || 0) > 0
+                                ? Number(vendor.rating || 0).toFixed(1)
+                                : "New"}{" "}
+                              ({vendor.reviewCount || 0} reviews)
                             </span>
                           </div>
                           <p className="text-sm text-gray-600 mt-1 flex items-center">

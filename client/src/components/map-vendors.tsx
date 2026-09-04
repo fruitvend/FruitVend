@@ -115,6 +115,9 @@ export default function MapAndVendors() {
                             ))}
                           </div>
                           <span className="text-sm text-gray-500 ml-1">
+                            {Number(vendor.reviewCount || 0) > 0
+                              ? `${Number(vendor.rating || 0).toFixed(1)} · `
+                              : ""}
                             ({vendor.reviewCount || 0} reviews)
                           </span>
                         </div>

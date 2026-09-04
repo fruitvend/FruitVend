@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   index,
+  uniqueIndex,
   jsonb,
   pgTable,
   timestamp,
@@ -229,6 +230,31 @@ export const orderItems = pgTable("order_items", {
   totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
 });
 
+// Customer reviews for completed vendor orders
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    vendorId: varchar("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    orderId: varchar("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("reviews_user_order_unique").on(table.userId, table.orderId),
+    index("reviews_vendor_created_idx").on(table.vendorId, table.createdAt),
+  ],
+);
+
 // Cart items table
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -261,6 +287,7 @@ export const vendorsRelations = relations(vendors, ({ one, many }) => ({
   user: one(users, { fields: [vendors.userId], references: [users.id] }),
   products: many(products),
   orders: many(orders),
+  reviews: many(reviews),
   subscription: one(vendorSubscriptions),
 }));
 
@@ -292,11 +319,18 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
   vendor: one(vendors, { fields: [orders.vendorId], references: [vendors.id] }),
   team: one(teams, { fields: [orders.teamId], references: [teams.id] }),
   items: many(orderItems),
+  review: one(reviews),
 }));
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
   product: one(products, { fields: [orderItems.productId], references: [products.id] }),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  vendor: one(vendors, { fields: [reviews.vendorId], references: [vendors.id] }),
+  user: one(users, { fields: [reviews.userId], references: [users.id] }),
+  order: one(orders, { fields: [reviews.orderId], references: [orders.id] }),
 }));
 
 export const cartItemsRelations = relations(cartItems, ({ one }) => ({
@@ -316,6 +350,11 @@ export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, creat
 export const insertTeamMembershipSchema = createInsertSchema(teamMemberships).omit({ id: true, joinedAt: true });
 export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true });
+export const insertReviewSchema = createInsertSchema(reviews).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertFeeStructureSchema = createInsertSchema(feeStructure).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertEmailVerificationTokenSchema = createInsertSchema(emailVerificationTokens).omit({ id: true, createdAt: true });
@@ -342,6 +381,8 @@ export type InsertOrder = z.infer<typeof insertOrderSchema>;
 export type Order = typeof orders.$inferSelect;
 export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Review = typeof reviews.$inferSelect;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 export type InsertFeeStructure = z.infer<typeof insertFeeStructureSchema>;

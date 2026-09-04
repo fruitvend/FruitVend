@@ -7,6 +7,7 @@ import {
   teamMemberships,
   orders,
   orderItems,
+  reviews,
   cartItems,
   subscriptionPlans,
   vendorSubscriptions,
@@ -29,6 +30,8 @@ import {
   type InsertOrder,
   type OrderItem,
   type InsertOrderItem,
+  type Review,
+  type InsertReview,
   type CartItem,
   type InsertCartItem,
   type SubscriptionPlan,
@@ -84,6 +87,11 @@ export interface IStorage {
   deleteProduct(id: string): Promise<void>;
   searchProducts(params: { query?: string; location?: string; lat?: number; lng?: number; radius?: number; categoryId?: string }): Promise<any[]>;
   getVendorStatistics(vendorId: string): Promise<{ totalOrders: number; revenue: number; totalProducts: number; rating: number }>;
+
+  // Review operations
+  createReview(review: InsertReview): Promise<Review>;
+  getReviewByOrderAndUser(orderId: string, userId: string): Promise<Review | undefined>;
+  getReviewsByVendor(vendorId: string): Promise<Review[]>;
   
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
@@ -445,7 +453,8 @@ export class DatabaseStorage implements IStorage {
     // In a real implementation, you'd query orders table and calculate real statistics
     const totalOrders = 0;
     const revenue = 0;
-    const rating = 4.5; // Default rating
+    const vendor = await this.getVendor(vendorId);
+    const rating = Number(vendor?.rating || 0);
 
     return {
       totalOrders,
@@ -453,6 +462,47 @@ export class DatabaseStorage implements IStorage {
       totalProducts,
       rating
     };
+  }
+
+  // Review operations
+  async createReview(review: InsertReview): Promise<Review> {
+    return await db.transaction(async (tx) => {
+      const [newReview] = await tx.insert(reviews).values(review).returning();
+      const [summary] = await tx
+        .select({
+          average: sql<string>`coalesce(avg(${reviews.rating}), 0)`,
+          count: sql<string>`count(*)`,
+        })
+        .from(reviews)
+        .where(eq(reviews.vendorId, review.vendorId));
+
+      await tx
+        .update(vendors)
+        .set({
+          rating: Number(summary.average).toFixed(2),
+          reviewCount: Number(summary.count),
+          updatedAt: new Date(),
+        })
+        .where(eq(vendors.id, review.vendorId));
+
+      return newReview;
+    });
+  }
+
+  async getReviewByOrderAndUser(orderId: string, userId: string): Promise<Review | undefined> {
+    const [review] = await db
+      .select()
+      .from(reviews)
+      .where(and(eq(reviews.orderId, orderId), eq(reviews.userId, userId)));
+    return review;
+  }
+
+  async getReviewsByVendor(vendorId: string): Promise<Review[]> {
+    return await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.vendorId, vendorId))
+      .orderBy(desc(reviews.createdAt));
   }
 
   async searchProducts(params: { query?: string; location?: string; lat?: number; lng?: number; radius?: number; categoryId?: string }): Promise<any[]> {

@@ -27,6 +27,7 @@ import {
   insertTeamMembershipSchema,
   insertOrderSchema,
   insertOrderItemSchema,
+  insertReviewSchema,
   insertCartItemSchema,
   insertSubscriptionPlanSchema,
   insertVendorSubscriptionSchema,
@@ -576,6 +577,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/vendors/:vendorId/reviews', async (req, res) => {
+    try {
+      const reviews = await storage.getReviewsByVendor(req.params.vendorId);
+      res.json(
+        reviews.map(({ id, rating, comment, createdAt }) => ({
+          id,
+          rating,
+          comment,
+          createdAt,
+        })),
+      );
+    } catch (error) {
+      console.error("Error fetching vendor reviews:", error);
+      res.status(500).json({ message: "Failed to fetch vendor reviews" });
+    }
+  });
+
+  app.post('/api/vendors/:vendorId/reviews', isAuthenticated, async (req: any, res) => {
+    try {
+      const vendorId = req.params.vendorId;
+      const userId = req.user.claims.sub;
+      const reviewData = insertReviewSchema
+        .pick({ orderId: true, rating: true, comment: true })
+        .parse(req.body);
+      const order = await storage.getOrder(reviewData.orderId);
+
+      if (!order || order.userId !== userId || order.vendorId !== vendorId) {
+        return res.status(403).json({ message: "You can only review your own order for this vendor" });
+      }
+
+      if (order.status !== "delivered") {
+        return res.status(400).json({ message: "Reviews are available after an order is delivered" });
+      }
+
+      const existingReview = await storage.getReviewByOrderAndUser(order.id, userId);
+      if (existingReview) {
+        return res.status(409).json({ message: "You have already reviewed this order" });
+      }
+
+      const review = await storage.createReview({
+        ...reviewData,
+        vendorId,
+        userId,
+      });
+      res.status(201).json(review);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Rating must be a whole number from 1 to 5 and the comment must be 2,000 characters or fewer" });
+      }
+      console.error("Error creating vendor review:", error);
+      res.status(500).json({ message: "Failed to create vendor review" });
+    }
+  });
+
   // Get a single vendor by ID (public) — must be after specific /by-user and /nearby routes
   app.get('/api/vendors/:vendorId', async (req, res) => {
     try {
@@ -948,10 +1003,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const ordersWithItems = await Promise.all(
-        orders.map(async (order) => ({
-          ...order,
-          items: await storage.getOrderItems(order.id),
-        })),
+        orders.map(async (order) => {
+          const [items, review] = await Promise.all([
+            storage.getOrderItems(order.id),
+            storage.getReviewByOrderAndUser(order.id, userId),
+          ]);
+          return { ...order, items, review: review || null };
+        }),
       );
 
       res.json(ordersWithItems);

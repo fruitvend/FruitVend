@@ -116,7 +116,12 @@ export default function VendorShop() {
               <div className="flex flex-wrap items-center gap-4 mt-3">
                 <div className="flex items-center text-gray-700 text-sm">
                   <Star className="h-4 w-4 text-fruit-yellow fill-current mr-1" />
-                  <span>{vendor.rating || "New"} ({vendor.reviewCount || 0} reviews)</span>
+                  <span>
+                    {Number(vendor.reviewCount || 0) > 0
+                      ? Number(vendor.rating || 0).toFixed(1)
+                      : "New"}{" "}
+                    ({vendor.reviewCount || 0} reviews)
+                  </span>
                 </div>
                 {vendor.address && (
                   <div className="flex items-center text-gray-700 text-sm">

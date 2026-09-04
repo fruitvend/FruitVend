@@ -93,36 +93,48 @@ export default function Orders() {
     },
   });
 
+  const reviewMutation = useMutation({
+    mutationFn: async () => {
+      if (!reviewOrder) {
+        throw new Error("Choose an order to review.");
+      }
+
+      const response = await apiRequest(
+        "POST",
+        `/api/vendors/${reviewOrder.vendorId}/reviews`,
+        {
+          orderId: reviewOrder.id,
+          rating: reviewRating,
+          comment: reviewComment.trim() || null,
+        },
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      setReviewOrder(null);
+      toast({
+        title: "Review submitted",
+        description: "Thank you for helping other customers choose a vendor.",
+      });
+    },
+    onError: (reviewError: any) => {
+      toast({
+        title: "Unable to submit review",
+        description: reviewError?.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleOpenReview = (order: any) => {
     setReviewOrder(order);
     setReviewRating(5);
     setReviewComment("");
   };
 
-  const handleSendReview = () => {
-    if (!reviewOrder) return;
-
-    if (!vendor?.email) {
-      toast({
-        title: "Vendor email unavailable",
-        description: "This vendor does not have an email address for review submission.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const orderNumber = reviewOrder.id.slice(-8).toUpperCase();
-    const subject = `Review for order #${orderNumber}`;
-    const body = [
-      `Order: #${orderNumber}`,
-      `Rating: ${reviewRating}/5`,
-      "",
-      reviewComment.trim() || "No written comment provided.",
-    ].join("\n");
-
-    window.location.href = `mailto:${vendor.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setReviewOrder(null);
-  };
+  const handleSendReview = () => reviewMutation.mutate();
 
   // Handle unauthorized errors at page level
   useEffect(() => {
@@ -319,7 +331,14 @@ export default function Orders() {
                       )}
                       
                       {order.status === 'delivered' && (
-                        <div className="flex space-x-3">
+                        <div className="flex flex-wrap gap-3">
+                          {order.review && (
+                            <Badge variant="secondary">
+                              Reviewed ({order.review.rating}/5)
+                            </Badge>
+                          )}
+                          {!order.review && (
+                            <>
                           <Button
                             variant="outline"
                             size="sm"
@@ -335,6 +354,8 @@ export default function Orders() {
                           >
                             Leave Review
                           </Button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -518,7 +539,7 @@ export default function Orders() {
           <DialogHeader>
             <DialogTitle>Leave a Review</DialogTitle>
             <DialogDescription>
-              Share feedback about your experience with this vendor. Your email app will open with the review ready to send.
+              Share feedback about your experience with this vendor. Your rating will appear on vendor cards.
             </DialogDescription>
           </DialogHeader>
 
@@ -565,10 +586,10 @@ export default function Orders() {
             </Button>
             <Button
               onClick={handleSendReview}
-              disabled={vendorLoading || !vendor?.email}
+              disabled={vendorLoading || reviewMutation.isPending}
               className="bg-fresh-green hover:bg-deep-green"
             >
-              Send Review by Email
+              {reviewMutation.isPending ? "Submitting..." : "Submit Review"}
             </Button>
           </DialogFooter>
         </DialogContent>
