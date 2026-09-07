@@ -39,6 +39,7 @@ export default function VendorShop() {
     },
     enabled: !!id,
   });
+  const isOwnVendor = Boolean(user && vendor?.userId === user.id);
 
   const addToCartMutation = useMutation({
     mutationFn: async (productId: string) => {
@@ -55,6 +56,15 @@ export default function VendorShop() {
   });
 
   const handleAddToCart = (product: any) => {
+    if (isOwnVendor) {
+      toast({
+        title: "Self-order unavailable",
+        description: "You cannot order products from your own vendor account.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (user) {
       addToCartMutation.mutate(product.productId || product.id);
     } else {
@@ -193,10 +203,10 @@ export default function VendorShop() {
                         size="sm"
                         className="bg-fresh-green hover:bg-deep-green"
                         onClick={() => handleAddToCart(product)}
-                        disabled={addToCartMutation.isPending}
+                        disabled={isOwnVendor || addToCartMutation.isPending}
                       >
                         <ShoppingCart className="h-4 w-4 mr-1" />
-                        Add
+                        {isOwnVendor ? "Your Shop" : "Add"}
                       </Button>
                     </div>
                   </CardContent>

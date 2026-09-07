@@ -6,7 +6,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,10 +54,60 @@ export default function TeamWorkspace() {
   const [teamCartData, setTeamCartData] = useState<any[]>([]);
   const [showViewCart, setShowViewCart] = useState(false);
   const [selectedTeamForCart, setSelectedTeamForCart] = useState<Team | null>(null);
+  const [showMembersDialog, setShowMembersDialog] = useState(false);
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [newMemberId, setNewMemberId] = useState("");
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("");
 
   const { data: teams, isLoading: teamsLoading, error } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     enabled: isAuthenticated,
+  });
+
+  const { data: teamMembers = [], isLoading: teamMembersLoading } = useQuery<any[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "members"],
+    queryFn: async () => {
+      const response = await fetch(`/api/teams/${selectedTeam?.id}/members`, {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load team members");
+      }
+      return response.json();
+    },
+    enabled: showMembersDialog && Boolean(selectedTeam?.id),
+  });
+
+  const addMemberMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedTeam?.id || !newMemberId.trim()) {
+        throw new Error("Enter a user ID to add.");
+      }
+      const response = await apiRequest(
+        "POST",
+        `/api/teams/${selectedTeam.id}/members`,
+        { userId: newMemberId.trim(), role: "member" },
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["/api/teams", selectedTeam?.id, "members"],
+      });
+      setNewMemberId("");
+      toast({
+        title: "Member added",
+        description: "The user can now participate in this team order.",
+      });
+    },
+    onError: (memberError: any) => {
+      toast({
+        title: "Unable to add member",
+        description: memberError?.message || "Check the user ID and try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Debugging for teams data
@@ -159,6 +217,49 @@ export default function TeamWorkspace() {
     
     // Show team coordination interface
     setShowTeamCoordination(true);
+  };
+
+  const handleManageMembers = () => {
+    if (!selectedTeam) return;
+    setShowMembersDialog(true);
+  };
+
+  const handleSetSchedule = () => {
+    if (!selectedTeam) return;
+    const savedSchedule = localStorage.getItem(`fruitvend_team_schedule_${selectedTeam.id}`);
+    if (savedSchedule) {
+      try {
+        const parsedSchedule = JSON.parse(savedSchedule);
+        setScheduleDate(parsedSchedule.date || "");
+        setScheduleTime(parsedSchedule.time || "");
+      } catch {
+        setScheduleDate("");
+        setScheduleTime("");
+      }
+    }
+    setShowScheduleDialog(true);
+  };
+
+  const handleSaveSchedule = () => {
+    if (!selectedTeam) return;
+    if (!scheduleDate || !scheduleTime) {
+      toast({
+        title: "Schedule is incomplete",
+        description: "Choose both a date and a time.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    localStorage.setItem(
+      `fruitvend_team_schedule_${selectedTeam.id}`,
+      JSON.stringify({ date: scheduleDate, time: scheduleTime }),
+    );
+    setShowScheduleDialog(false);
+    toast({
+      title: "Schedule saved",
+      description: `The team order is planned for ${scheduleDate} at ${scheduleTime}.`,
+    });
   };
 
   // Handle finalize order button click
@@ -340,6 +441,9 @@ export default function TeamWorkspace() {
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Create New Team</DialogTitle>
+            <DialogDescription>
+              Create a shared team space for coordinating produce orders.
+            </DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -434,9 +538,9 @@ export default function TeamWorkspace() {
             <DialogTitle>
               Plan Order for {selectedTeam?.name}
             </DialogTitle>
-            <p className="text-sm text-gray-600">
+            <DialogDescription>
               Browse and add products to your team's order. Coordinate quantities and preferences with your team members.
-            </p>
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-6">
@@ -573,6 +677,9 @@ export default function TeamWorkspace() {
               <Users className="h-5 w-5 text-fresh-green" />
               <span>Team Order Coordination - {selectedTeam?.name}</span>
             </DialogTitle>
+            <DialogDescription>
+              Coordinate members, products, and timing for this team order.
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-6">
@@ -659,7 +766,12 @@ export default function TeamWorkspace() {
                     <p className="text-sm text-gray-600 mb-3">
                       Manage who can participate in this order
                     </p>
-                    <Button variant="outline" className="w-full" data-testid="button-manage-members">
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={handleManageMembers}
+                      data-testid="button-manage-members"
+                    >
                       <Users className="h-4 w-4 mr-2" />
                       Manage Members
                     </Button>
@@ -672,7 +784,12 @@ export default function TeamWorkspace() {
                     <p className="text-sm text-gray-600 mb-3">
                       Set order deadlines and delivery timing
                     </p>
-                    <Button variant="outline" className="w-full" data-testid="button-set-schedule">
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={handleSetSchedule}
+                      data-testid="button-set-schedule"
+                    >
                       <Calendar className="h-4 w-4 mr-2" />
                       Set Schedule
                     </Button>
@@ -705,6 +822,116 @@ export default function TeamWorkspace() {
         </DialogContent>
       </Dialog>
 
+      {/* Manage Members Dialog */}
+      <Dialog open={showMembersDialog} onOpenChange={setShowMembersDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Manage Members</DialogTitle>
+            <DialogDescription>
+              Add users who should be able to participate in the {selectedTeam?.name} team order.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="new-member-id" className="text-sm font-medium">
+                User ID
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  id="new-member-id"
+                  value={newMemberId}
+                  onChange={(event) => setNewMemberId(event.target.value)}
+                  placeholder="Enter a user's ID"
+                />
+                <Button
+                  onClick={() => addMemberMutation.mutate()}
+                  disabled={addMemberMutation.isPending || !newMemberId.trim()}
+                >
+                  {addMemberMutation.isPending ? "Adding..." : "Add"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="rounded-lg border p-3">
+              <h4 className="mb-2 font-medium">Current members</h4>
+              {teamMembersLoading ? (
+                <p className="text-sm text-gray-500">Loading members...</p>
+              ) : teamMembers.length === 0 ? (
+                <p className="text-sm text-gray-500">No members found.</p>
+              ) : (
+                <div className="space-y-2">
+                  {teamMembers.map((member: any) => (
+                    <div
+                      key={member.id}
+                      className="flex items-center justify-between rounded-md bg-gray-50 px-3 py-2 text-sm"
+                    >
+                      <span>{member.userId}</span>
+                      <span className="text-gray-500">{member.role || "member"}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowMembersDialog(false)}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Set Schedule Dialog */}
+      <Dialog open={showScheduleDialog} onOpenChange={setShowScheduleDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Set Order Schedule</DialogTitle>
+            <DialogDescription>
+              Choose when the team plans to place this order. The schedule is saved for this team on this device.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="team-schedule-date" className="text-sm font-medium">
+                Order date
+              </label>
+              <Input
+                id="team-schedule-date"
+                type="date"
+                value={scheduleDate}
+                onChange={(event) => setScheduleDate(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="team-schedule-time" className="text-sm font-medium">
+                Order time
+              </label>
+              <Input
+                id="team-schedule-time"
+                type="time"
+                value={scheduleTime}
+                onChange={(event) => setScheduleTime(event.target.value)}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowScheduleDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveSchedule}
+              className="bg-fresh-green hover:bg-deep-green"
+            >
+              Save Schedule
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Team Marketplace Dialog */}
       <Dialog open={showTeamMarketplace} onOpenChange={setShowTeamMarketplace}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
@@ -713,6 +940,9 @@ export default function TeamWorkspace() {
               <ShoppingCart className="h-5 w-5 text-fresh-green" />
               <span>Browse Products for {selectedTeam?.name}</span>
             </DialogTitle>
+            <DialogDescription>
+              Add products to the shared cart for this team order.
+            </DialogDescription>
           </DialogHeader>
           
           <TeamMarketplace 
@@ -838,6 +1068,9 @@ function ViewTeamCartDialog({ open, onOpenChange, team }: {
             <ShoppingCart className="h-5 w-5" />
             <span>{team?.name} Team Cart</span>
           </DialogTitle>
+          <DialogDescription>
+            Review and update the products in this team&apos;s shared cart.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">

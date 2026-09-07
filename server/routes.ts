@@ -1199,6 +1199,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         userId: req.user.claims.sub
       });
+      const product = await storage.getProduct(cartItemData.productId!);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      const userVendor = await storage.getVendorByUserId(req.user.claims.sub);
+      if (userVendor && product.vendorId === userVendor.id) {
+        return res.status(403).json({ message: "You cannot order from your own vendor account" });
+      }
+
       const cartItem = await storage.addToCart(cartItemData);
       res.status(201).json(cartItem);
     } catch (error) {
@@ -1669,6 +1679,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Cart is empty" });
       }
 
+      const userVendor = await storage.getVendorByUserId(userId);
+      const hasOwnProduct = userVendor && cartItems.some((item) => {
+        const product = item.product || item;
+        return product.vendorId === userVendor.id || product.vendor?.vendorId === userVendor.id;
+      });
+      if (hasOwnProduct) {
+        return res.status(403).json({ message: "You cannot order from your own vendor account" });
+      }
+
       // Calculate total from server data (secure)
       const total = cartItems.reduce((sum, item) => {
         const product = item.product || item;
@@ -1777,6 +1796,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!cartItems || cartItems.length === 0) {
         return res.status(400).json({ message: "Cart is empty" });
+      }
+
+      const userVendor = await storage.getVendorByUserId(userId);
+      const hasOwnProduct = userVendor && cartItems.some((item) => {
+        const product = item.product || item;
+        return product.vendorId === userVendor.id || product.vendor?.vendorId === userVendor.id;
+      });
+      if (hasOwnProduct) {
+        return res.status(403).json({ message: "You cannot order from your own vendor account" });
       }
 
       // Calculate total
