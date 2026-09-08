@@ -40,6 +40,14 @@ const createTeamSchema = insertTeamSchema.pick({
 
 type CreateTeamForm = z.infer<typeof createTeamSchema>;
 
+const getTodayInputValue = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function TeamWorkspace() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
@@ -230,8 +238,16 @@ export default function TeamWorkspace() {
     if (savedSchedule) {
       try {
         const parsedSchedule = JSON.parse(savedSchedule);
-        setScheduleDate(parsedSchedule.date || "");
-        setScheduleTime(parsedSchedule.time || "");
+        const savedDateTime = parsedSchedule.date && parsedSchedule.time
+          ? new Date(`${parsedSchedule.date}T${parsedSchedule.time}`)
+          : null;
+        if (savedDateTime && !Number.isNaN(savedDateTime.getTime()) && savedDateTime > new Date()) {
+          setScheduleDate(parsedSchedule.date);
+          setScheduleTime(parsedSchedule.time);
+        } else {
+          setScheduleDate("");
+          setScheduleTime("");
+        }
       } catch {
         setScheduleDate("");
         setScheduleTime("");
@@ -246,6 +262,16 @@ export default function TeamWorkspace() {
       toast({
         title: "Schedule is incomplete",
         description: "Choose both a date and a time.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const scheduledAt = new Date(`${scheduleDate}T${scheduleTime}`);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
+      toast({
+        title: "Schedule must be in the future",
+        description: "Choose a date and time that has not passed yet.",
         variant: "destructive",
       });
       return;
@@ -901,6 +927,7 @@ export default function TeamWorkspace() {
               <Input
                 id="team-schedule-date"
                 type="date"
+                min={getTodayInputValue()}
                 value={scheduleDate}
                 onChange={(event) => setScheduleDate(event.target.value)}
               />
