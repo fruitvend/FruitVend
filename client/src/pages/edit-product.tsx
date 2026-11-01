@@ -14,12 +14,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ArrowLeft, Save, Trash2, Calendar, Package, Info } from "lucide-react";
+import { ArrowLeft, Save, Trash2, Calendar, Package, Info, Image, Upload, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 const editProductSchema = z.object({
   name: z.string().min(1, "Product name is required"),
@@ -33,6 +35,7 @@ const editProductSchema = z.object({
   isFeatured: z.boolean().default(false),
   availableFrom: z.string().optional(),
   availableUntil: z.string().optional(),
+  imageUrl: z.string().optional(),
 });
 
 type EditProductForm = z.infer<typeof editProductSchema>;
@@ -45,6 +48,7 @@ export default function EditProduct() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
   const queryClient = useQueryClient();
+  const [isImageUploading, setIsImageUploading] = useState(false);
 
   // Get categories for the select dropdown
   const { data: categories = [], isLoading: categoriesLoading } = useQuery({
@@ -79,6 +83,7 @@ export default function EditProduct() {
       isFeatured: false,
       availableFrom: "",
       availableUntil: "",
+      imageUrl: "",
     },
   });
 
@@ -107,9 +112,56 @@ export default function EditProduct() {
         isFeatured: product.isFeatured ?? false,
         availableFrom: toDateInputValue(product.availableFrom),
         availableUntil: toDateInputValue(product.availableUntil),
+        imageUrl: product.imageUrl || "",
       });
     }
   }, [product, form]);
+
+  const handleGetUploadParameters = async () => {
+    setIsImageUploading(true);
+    try {
+      const response = await apiRequest("POST", "/api/objects/upload");
+      const data = await response.json();
+      return {
+        method: "PUT" as const,
+        url: data.uploadURL,
+      };
+    } catch (error) {
+      setIsImageUploading(false);
+      toast({
+        title: "Upload Error",
+        description: "Failed to get an upload URL. Please try again.",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (
+    result: UploadResult<Record<string, unknown>, Record<string, unknown>>,
+  ) => {
+    try {
+      if (!result.successful?.length) return;
+
+      const response = await apiRequest("PUT", "/api/product-images", {
+        imageURL: result.successful[0].uploadURL,
+      });
+      const data = await response.json();
+      form.setValue("imageUrl", data.objectPath, { shouldDirty: true, shouldValidate: true });
+      toast({
+        title: "Image uploaded",
+        description: "Save your product to apply the new image.",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload Error",
+        description: "The image uploaded, but could not be attached to the product.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsImageUploading(false);
+    }
+  };
 
   const updateProductMutation = useMutation({
     mutationFn: async (data: EditProductForm) => {
@@ -351,6 +403,72 @@ export default function EditProduct() {
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name="imageUrl"
+                  render={({ field }) => {
+                    const imageSrc = field.value?.startsWith("/objects/")
+                      ? `/api${field.value}`
+                      : field.value;
+
+                    return (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Image className="h-4 w-4" />
+                          Product Image
+                        </FormLabel>
+                        <div className="space-y-4">
+                          {imageSrc ? (
+                            <div className="flex flex-wrap items-center gap-4">
+                              <img
+                                src={imageSrc}
+                                alt={`${product.name} product`}
+                                className="h-28 w-28 rounded-lg border object-cover"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => field.onChange("")}
+                              >
+                                <X className="mr-2 h-4 w-4" />
+                                Remove image
+                              </Button>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-gray-600">No product image added.</p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-3">
+                            <ObjectUploader
+                              maxNumberOfFiles={1}
+                              maxFileSize={10485760}
+                              onGetUploadParameters={handleGetUploadParameters}
+                              onComplete={handleUploadComplete}
+                              buttonClassName="bg-fresh-green text-white hover:bg-deep-green"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Upload className="h-4 w-4" />
+                                Upload replacement image
+                              </span>
+                            </ObjectUploader>
+                            <span className="text-xs text-gray-500">One image, up to 10 MB.</span>
+                          </div>
+
+                          <FormControl>
+                            <Input
+                              type="url"
+                              placeholder="Or enter an image URL"
+                              {...field}
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <FormField
                     control={form.control}
@@ -562,10 +680,14 @@ export default function EditProduct() {
               <Button 
                 type="submit" 
                 className="bg-fresh-green hover:bg-deep-green"
-                disabled={updateProductMutation.isPending}
+                disabled={updateProductMutation.isPending || isImageUploading}
               >
                 <Save className="h-4 w-4 mr-2" />
-                {updateProductMutation.isPending ? "Saving..." : "Save Changes"}
+                {isImageUploading
+                  ? "Uploading image..."
+                  : updateProductMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
               </Button>
             </div>
           </form>
