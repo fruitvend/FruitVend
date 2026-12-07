@@ -435,9 +435,13 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   console.log('Available strategies:', Object.keys((passport as any)._strategies || {}));
   console.log('=== End Auth Debug ===');
 
-  if (!req.isAuthenticated() || !user?.expires_at) {
-    console.log('Authentication failed: Not authenticated or no expires_at');
+  if (!req.isAuthenticated() || !user) {
     return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  // Allow email/password users (they don't have an OAuth expires_at timestamp)
+  if (user.authProvider === "local" || !user.expires_at) {
+    return next();
   }
 
   const now = Math.floor(Date.now() / 1000);
