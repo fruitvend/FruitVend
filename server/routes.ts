@@ -34,6 +34,18 @@ import {
   insertFeeStructureSchema
 } from "@shared/schema";
 
+function buildLocalSessionUser(user: any) {
+  return {
+    ...user,
+    authProvider: "local",
+    claims: {
+      sub: user.id,
+      email: user.email,
+      first_name: user.firstName,
+      last_name: user.lastName,
+    },
+  };
+}
 export async function registerRoutes(app: Express): Promise<Server> {
   // Rate limiting for authentication endpoints
   const authRateLimit = rateLimit({
@@ -417,7 +429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // For email authentication, we need to create a session manually
       // Since this is email auth (not OAuth), we'll create a minimal session
-      req.login(user, (err) => {
+      req.login(buildLocalSessionUser(user), (err) => {
         if (err) {
           console.error("Error creating session:", err);
           return res.status(500).json({ 
